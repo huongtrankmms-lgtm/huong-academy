@@ -1,0 +1,76 @@
+{
+ "_huong_dan": "Bản sao dự phòng, tự tạo từ Google Sheet nội dung. Muốn sửa nội dung: sửa Google Sheet (xem docs/HUONG-DAN-SUA-NOI-DUNG.md), không sửa file này.",
+ "id": "posm",
+ "code": "POSM",
+ "title": "Nghệ thuật trưng bày và sắp đặt vật phẩm quảng cáo POSM tại điểm bán",
+ "semester": "Năm 3 · HK6",
+ "cover": "assets/img/cover-posm.svg",
+ "tagline": "Nghệ thuật sắp đặt và trưng bày, hành trình khách hàng, ánh sáng, Key Visual, vật liệu POSM và làm việc với brand – agency – xưởng.",
+ "intro": [
+  "Môn **Nghệ thuật sắp đặt và trưng bày sản phẩm** đưa tư duy nghệ thuật sắp đặt vào điểm bán: từ Installation Art đến Visual Merchandising và POSM, \"người bán hàng im lặng\".",
+  "Câu của môn học: **nghệ thuật phục vụ thương mại**. Mỗi nhóm làm một thương hiệu suốt môn, từ khảo sát, concept, Key Visual đến 5 POSM và mock-up thật."
+ ],
+ "objectives": [
+  "Kiến thức: hiểu triết lý \"nghệ thuật phục vụ thương mại\" để ứng dụng sáng tạo cho các sản phẩm thiết kế.",
+  "Kỹ năng: thành thạo quy trình thiết kế từ concept, sketch, mock-up đến sản phẩm thực tế cho các sản phẩm POSM.",
+  "Thái độ: tư duy lấy khách hàng làm trung tâm, tích hợp yếu tố bền vững và hiện đại vào thiết kế POSM sáng tạo."
+ ],
+ "assessment": [
+  "**Quá trình – 20%:** tham gia học tập đầy đủ.",
+  "**Giữa kỳ – 20%:** cuối tuần 7, nộp sản phẩm design của nhóm + 1 bản review cá nhân.",
+  "**Cuối kỳ – 60%:** trình bày sản phẩm thật 15 phút + bài phản tỉnh cá nhân 800–1000 từ. Chấm: Concept 30% · Design 30% · Kỹ thuật 20% · Trình bày 20%."
+ ],
+ "chapters": [
+  {
+   "title": "Nền tảng trưng bày",
+   "lessons": [
+    {
+     "id": "pm-01",
+     "title": "Nghệ thuật sắp đặt và sắp đặt thương mại",
+     "number": "1",
+     "locked": true
+    },
+    {
+     "id": "pm-02",
+     "title": "Hành trình trải nghiệm POSM",
+     "number": "2",
+     "locked": true
+    },
+    {
+     "id": "pm-03",
+     "title": "Hiệu ứng ánh sáng trong trưng bày POSM",
+     "number": "3",
+     "locked": true
+    }
+   ]
+  },
+  {
+   "title": "Thiết kế POSM",
+   "lessons": [
+    {
+     "id": "pm-04",
+     "title": "Quy trình thiết kế POSM: bố cục và Key Visual",
+     "number": "4",
+     "locked": true
+    },
+    {
+     "id": "pm-05",
+     "title": "Từ KV đến POSM thực tế: vật liệu và chi phí",
+     "number": "5",
+     "locked": true
+    },
+    {
+     "id": "pm-06",
+     "title": "Brand – Agency – Production – Market",
+     "number": "6",
+     "locked": true
+    }
+   ]
+  }
+ ],
+ "slides": [],
+ "videos": [],
+ "readings": [],
+ "images": [],
+ "_note": "Bản dự phòng khi không kết nối được Cổng nội dung: mọi bài đều hiện là Chưa mở. Nội dung thật nằm trong Google Sheet riêng tư."
+}

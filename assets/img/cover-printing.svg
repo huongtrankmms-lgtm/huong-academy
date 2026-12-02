@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500"><defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#13234a"/><stop offset="1" stop-color="#070b14"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D4FF24"/><stop offset="1" stop-color="#1558C9"/></linearGradient>
+<radialGradient id="glow" cx="0.7" cy="0.2" r="0.8"><stop offset="0" stop-color="#1558C9" stop-opacity=".55"/><stop offset="1" stop-color="#D4FF24" stop-opacity="0"/></radialGradient>
+</defs><rect width="800" height="500" fill="url(#bg)"/><rect width="800" height="500" fill="url(#glow)"/>
+<g transform="translate(470 250)">
+ <circle r="150" fill="none" stroke="url(#gold)" stroke-width="1.5" stroke-dasharray="3 7"/>
+ <circle cx="-45" cy="-30" r="80" fill="#00a6d6" opacity=".6"/>
+ <circle cx="45" cy="-30" r="80" fill="#e6007e" opacity=".55"/>
+ <circle cx="0" cy="45" r="80" fill="#ffd200" opacity=".5"/>
+ <circle cx="0" cy="0" r="28" fill="#0b0f19" stroke="#D4FF24" stroke-width="2"/>
+</g>
+<g fill="#D4FF24" opacity=".85"><circle cx="60" cy="380" r="2"/><circle cx="82" cy="380" r="3"/><circle cx="104" cy="380" r="4"/><circle cx="126" cy="380" r="5"/><circle cx="148" cy="380" r="6"/><circle cx="170" cy="380" r="2"/><circle cx="192" cy="380" r="3"/><circle cx="214" cy="380" r="4"/><circle cx="236" cy="380" r="5"/><circle cx="258" cy="380" r="6"/><circle cx="280" cy="380" r="2"/><circle cx="302" cy="380" r="3"/></g>
+<text x="60" y="96" font-size="17" fill="#D4FF24" text-anchor="start" font-weight="800" letter-spacing="3" font-family="Raleway, 'Segoe UI', Arial, sans-serif">PRINTING</text><text x="60" y="146" font-size="46" fill="#f5f2ea" text-anchor="start" font-weight="800" letter-spacing="1" font-family="Raleway, 'Segoe UI', Arial, sans-serif">KỸ THUẬT</text><text x="60" y="198" font-size="46" fill="#f5f2ea" text-anchor="start" font-weight="800" letter-spacing="1" font-family="Raleway, 'Segoe UI', Arial, sans-serif">IN ẤN</text><text x="60" y="230" font-size="16" fill="#a9b2c4" text-anchor="start" font-weight="600" letter-spacing="1.5" font-family="Inter, 'Segoe UI', Arial, sans-serif">OFFSET · FLEXO · GRAVURE · KTS</text>
+<g transform="translate(60 260)" font-family="Raleway, Arial, sans-serif" font-weight="800" font-size="22">
+ <rect width="44" height="44" rx="8" fill="#00a6d6"/><text x="22" y="30" text-anchor="middle" fill="#fff">C</text>
+ <rect x="54" width="44" height="44" rx="8" fill="#e6007e"/><text x="76" y="30" text-anchor="middle" fill="#fff">M</text>
+ <rect x="108" width="44" height="44" rx="8" fill="#ffd200"/><text x="130" y="30" text-anchor="middle" fill="#111">Y</text>
+ <rect x="162" width="44" height="44" rx="8" fill="#111" stroke="#555"/><text x="184" y="30" text-anchor="middle" fill="#fff">K</text>
+</g></svg>

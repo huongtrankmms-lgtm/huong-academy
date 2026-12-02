@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi" data-root="../" data-page="timer">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://i.ytimg.com https://*.googleusercontent.com https://drive.google.com; media-src 'self' blob:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://drive.google.com https://docs.google.com https://challenges.cloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self' https://docs.google.com">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#030407">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/main.css">
+<title>Timer · HUONG ACADEMY</title>
+<meta name="description" content="Đồng hồ lớp học: đếm ngược, đếm lên, chế độ chiếu lớp.">
+</head>
+<body>
+<a class="skip-link" href="#main">Bỏ qua menu</a>
+<header id="site-header"></header>
+<noscript><p class="noscript">Trang cần bật JavaScript để hiển thị nội dung.</p></noscript>
+<main id="main">
+  <section class="page-hero" id="timer-hero"><div class="container">
+    <nav class="breadcrumb" aria-label="Đường dẫn"><a href="../index.html">Trang chủ</a><span aria-hidden="true">/</span><span>Timer</span></nav>
+    <h1>Timer lớp học</h1>
+    <p class="lead timer-lead">Đếm ngược, đếm lên, chiếu lớp.</p>
+  </div></section>
+  <section class="section timer-section"><div class="container">
+    <div class="timer-shell">
+      <div class="mode-tabs" role="tablist" aria-label="Chế độ Timer">
+        <button role="tab" id="tab-countdown" aria-controls="panel-countdown" aria-selected="true" data-mode="countdown">Đếm ngược</button>
+        <button role="tab" id="tab-countup" aria-controls="panel-countup" aria-selected="false" data-mode="countup" tabindex="-1">Đếm lên</button>
+        <button role="tab" id="tab-classroom" aria-controls="panel-classroom" aria-selected="false" data-mode="classroom" tabindex="-1">Lớp học</button>
+      </div>
+
+      <!-- Đếm ngược -->
+      <div class="timer-card" id="panel-countdown" role="tabpanel" aria-labelledby="tab-countdown">
+        <div class="set-row" id="cd-set">
+          <div class="num-field"><label for="cd-min">Phút</label>
+            <div class="num-input"><button type="button" data-step="min:-1" aria-label="Giảm 1 phút">−</button><input id="cd-min" type="number" inputmode="numeric" min="0" max="180" value="5"><button type="button" data-step="min:1" aria-label="Tăng 1 phút">+</button></div></div>
+          <div class="num-field"><label for="cd-sec">Giây</label>
+            <div class="num-input"><button type="button" data-step="sec:-5" aria-label="Giảm 5 giây">−</button><input id="cd-sec" type="number" inputmode="numeric" min="0" max="59" value="0"><button type="button" data-step="sec:5" aria-label="Tăng 5 giây">+</button></div></div>
+        </div>
+        <div class="presets" id="cd-presets" aria-label="Chọn nhanh"></div>
+        <div class="ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D4FF24"/><stop offset="1" stop-color="#1558C9"/></linearGradient></defs>
+            <circle class="track" cx="60" cy="60" r="54" fill="none" stroke-width="6"/><circle class="bar" id="cd-bar" cx="60" cy="60" r="54" fill="none" stroke-width="6" stroke-dasharray="339.292" stroke-dashoffset="0"/></svg>
+          <div class="readout"><div class="digits" id="cd-digits" role="timer" aria-live="off">05:00</div><div class="sub-status" id="cd-status">Sẵn sàng</div></div>
+        </div>
+        <div class="timer-controls">
+          <button class="btn btn-gold" type="button" id="cd-start"></button>
+          <button class="btn btn-ghost" type="button" id="cd-reset"></button>
+        </div>
+      </div>
+
+      <!-- Đếm lên -->
+      <div class="timer-card hidden" id="panel-countup" role="tabpanel" aria-labelledby="tab-countup">
+        <div style="padding:30px 0 26px"><div class="digits" id="cu-digits" role="timer" aria-live="off" style="font-size:clamp(3.4rem,17vw,6.5rem)">00:00<span class="frac">.0</span></div>
+        <div class="sub-status" id="cu-status">Sẵn sàng</div></div>
+        <div class="timer-controls">
+          <button class="btn btn-gold" type="button" id="cu-start"></button>
+          <button class="btn btn-ghost" type="button" id="cu-reset"></button>
+        </div>
+      </div>
+
+      <!-- Lớp học -->
+      <div class="hidden" id="panel-classroom" role="tabpanel" aria-labelledby="tab-classroom">
+        <div class="timer-card classroom" id="cr-stage">
+          <div class="presets" id="cr-presets" aria-label="Mốc nhanh"></div>
+          <div class="big" id="cr-digits" role="timer" aria-live="off">05:00</div>
+          <div class="classroom-bar"><i id="cr-bar"></i></div>
+          <div class="sub-status" id="cr-status" style="margin-bottom:16px">Chọn mốc thời gian rồi bấm Bắt đầu</div>
+          <div class="timer-controls">
+            <button class="btn btn-gold" type="button" id="cr-start"></button>
+            <button class="btn btn-ghost" type="button" id="cr-reset"></button>
+            <button class="btn btn-ghost" type="button" id="cr-full"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="timer-options">
+        <label class="switch"><input type="checkbox" id="opt-sound" checked> Âm báo hết giờ</label>
+        <button class="btn btn-ghost btn-sm" type="button" id="opt-test">Nghe thử âm báo</button>
+      </div>
+      <p class="timer-hint">Phím tắt: <kbd>Space</kbd> bắt đầu/tạm dừng · <kbd>R</kbd> đặt lại · <kbd>F</kbd> toàn màn hình (chế độ Lớp học).<br>Trên iPhone: tắt công tắc im lặng để nghe âm báo; màn hình luôn nháy sáng khi hết giờ.</p>
+    </div>
+  </div></section>
+  <div class="flash" id="flash" aria-hidden="true"></div>
+  <div class="sr-only" id="timer-announce" aria-live="assertive"></div>
+</main>
+<footer id="site-footer"></footer>
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/timer.js"></script>
+</body>
+</html>

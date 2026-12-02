@@ -1,0 +1,20 @@
+{
+  "_huong_dan": "Chữ ở Trang chủ. Sửa chữ trong dấu ngoặc kép, giữ nguyên dấu phẩy và dấu ngoặc. Đổi ảnh lớn: tải ảnh của bạn vào assets/img/ rồi sửa 'image' (ảnh ngang, rộng khoảng 1600px). Muốn quay lại hình vẽ sẵn: đặt 'image' là assets/img/hero.svg.",
+  "hero": {
+    "title": "HUONG ACADEMY",
+    "badge": "PERSONAL LMS",
+    "subtitle": "A personal creative education platform",
+    "image": "assets/img/hero-huong.jpg",
+    "image_alt": "Kệ trưng bày ấn phẩm, bao bì và POSM mang thương hiệu HUONG ACADEMY",
+    "tagline_1": "One platform.",
+    "tagline_2": "All your classrooms.",
+    "pillars": ["Learn", "Explore", "Play", "Create", "Submit", "Achieve"],
+    "primary": { "label": "Vào lớp học", "href": "courses/index.html" },
+    "secondary": { "label": "Timer", "href": "timer/index.html" }
+  },
+  "modules": [
+    { "id": "media", "title": "Media", "text": "Video, hình ảnh, tài liệu.", "href": "media/index.html", "icon": "film" },
+    { "id": "games", "title": "Games", "text": "Trắc nghiệm, Đúng/Sai, tính giờ.", "href": "games/index.html", "icon": "game", "soon": true },
+    { "id": "timer", "title": "Timer", "text": "Đếm giờ cho lớp học.", "href": "timer/index.html", "icon": "clock" }
+  ]
+}

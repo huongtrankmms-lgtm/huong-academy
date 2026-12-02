@@ -1,0 +1,104 @@
+{
+ "_huong_dan": "Bản sao dự phòng, tự tạo từ Google Sheet nội dung. Muốn sửa nội dung: sửa Google Sheet (xem docs/HUONG-DAN-SUA-NOI-DUNG.md), không sửa file này.",
+ "id": "printing",
+ "code": "Printing",
+ "title": "Kỹ thuật in ấn",
+ "semester": "Năm 3 · HK5",
+ "cover": "assets/img/cover-printing.svg",
+ "tagline": "Từ file thiết kế đến sản phẩm in: file in chuẩn, màu sắc, các phương pháp in, dàn trang, hoàn thiện và tính giá thành.",
+ "intro": [
+  "Môn **Kỹ thuật in ấn** (Printing Technique, 2 tín chỉ) giúp sinh viên tìm hiểu quy trình và kỹ thuật hoàn thiện ấn phẩm sau khi thiết kế: các thông số, tiêu chuẩn cần xác lập khi thiết kế, các phương pháp in và gia công sau in.",
+  "Không có công nghệ in \"tốt nhất\", chỉ có công nghệ \"phù hợp nhất\". Nhà thiết kế cần hiểu công nghệ in để tạo ra thiết kế hiệu quả và in được."
+ ],
+ "objectives": [
+  "Phân tích được nhu cầu khách hàng và xác định đúng nhiệm vụ trong in ấn.",
+  "Triển khai bản chế bản: kiểm tra file in, xác lập thông số, dàn trang.",
+  "Chọn phương pháp in phù hợp với từng loại ấn phẩm, vật liệu, số lượng.",
+  "Vận dụng công nghệ để tính thành phẩm, tính giá thành sản phẩm in."
+ ],
+ "assessment": [
+  "**Quá trình – 20%:** đi học đủ, tham gia thảo luận, bài tập trên lớp, tham quan thực tế nhà in.",
+  "**Giữa kỳ – 30% (cá nhân):** file in chuẩn (file lỗi và file đã sửa) và các phương pháp in phổ biến. Nộp 1 file PDF dưới 10 MB, tên file: Họ tên – MSSV – Lớp.",
+  "**Cuối kỳ – 50%:** xác lập thông số và dàn trang một ấn phẩm tự thiết kế (hoặc cho sẵn): kiểm tra file, xác lập thông số in, dàn trang, hoàn thiện, tính giá thành. Mang laptop, nộp 1 file PDF."
+ ],
+ "chapters": [
+  {
+   "title": "Nền tảng: quy trình, file in, màu sắc",
+   "lessons": [
+    {
+     "id": "in-01",
+     "title": "Tổng quan ngành in và quy trình in",
+     "number": "1",
+     "locked": true
+    },
+    {
+     "id": "in-02",
+     "title": "Các yếu tố kỹ thuật của file in",
+     "number": "2",
+     "locked": true
+    },
+    {
+     "id": "in-03",
+     "title": "Màu sắc trong thiết kế và in ấn",
+     "number": "3",
+     "locked": true
+    }
+   ]
+  },
+  {
+   "title": "Phương pháp và công nghệ in",
+   "lessons": [
+    {
+     "id": "in-04",
+     "title": "Các phương pháp in phổ biến",
+     "number": "4",
+     "locked": true
+    },
+    {
+     "id": "in-05",
+     "title": "Công nghệ in hiện đại",
+     "number": "5",
+     "locked": true
+    }
+   ]
+  },
+  {
+   "title": "Chế bản và thành phẩm",
+   "lessons": [
+    {
+     "id": "in-06",
+     "title": "Dàn trang và các phương pháp gấp, đóng sách",
+     "number": "6",
+     "locked": true
+    },
+    {
+     "id": "in-07",
+     "title": "Hoàn thiện bề mặt và tính giá thành sản phẩm in",
+     "number": "7",
+     "locked": true
+    }
+   ]
+  }
+ ],
+ "slides": [],
+ "videos": [
+  {
+   "title": "Bên trong máy in offset",
+   "youtube": "https://www.youtube.com/watch?v=5LMU-zB8Sro",
+   "source": "YouTube · dùng trong Bài 4"
+  },
+  {
+   "title": "In lụa",
+   "youtube": "https://www.youtube.com/watch?v=KnL_Kj74G8c",
+   "source": "YouTube · dùng trong Bài 4"
+  },
+  {
+   "title": "In kỹ thuật số cho bao bì",
+   "youtube": "https://www.youtube.com/watch?v=GeoBU20MN68",
+   "source": "YouTube · dùng trong Bài 4"
+  }
+ ],
+ "readings": [],
+ "images": [],
+ "_note": "Bản dự phòng khi không kết nối được Cổng nội dung: mọi bài đều hiện là Chưa mở. Nội dung thật nằm trong Google Sheet riêng tư."
+}

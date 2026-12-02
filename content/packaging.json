@@ -1,0 +1,82 @@
+{
+ "_huong_dan": "Bản sao dự phòng, tự tạo từ Google Sheet nội dung. Muốn sửa nội dung: sửa Google Sheet (xem docs/HUONG-DAN-SUA-NOI-DUNG.md), không sửa file này.",
+ "id": "packaging",
+ "code": "Packaging",
+ "title": "Nguyên lý thiết kế bao bì",
+ "semester": "Năm 3 · HK5",
+ "cover": "assets/img/cover-packaging.svg",
+ "tagline": "Ba cấp bao bì, chức năng, công thái học, kết cấu và dieline, vật liệu, tư duy thiết kế, in ấn và thành phẩm.",
+ "intro": [
+  "Môn **Nguyên lý thiết kế bao bì** (Packaging Design Principles, 2 tín chỉ) giúp sinh viên hiểu cấu trúc, chất liệu, phân loại bao bì và xu hướng thiết kế hiện nay, rồi tự thiết kế một hệ thống bao bì 3 cấp cho một sản phẩm, từ bản vẽ đến mock-up thật.",
+  "Không vật liệu, không kết cấu nào đạt tối đa mọi tiêu chí, nên thiết kế bao bì là **thỏa hiệp có lập luận**."
+ ],
+ "objectives": [
+  "Hiểu cấu trúc, chất liệu, phân loại bao bì và xu hướng thiết kế bao bì hiện nay.",
+  "Vận dụng cấu trúc, chất liệu phù hợp dựa trên nghiên cứu sản phẩm, giá thành, đối tượng, hành vi người tiêu dùng.",
+  "Thiết kế hệ thống bao bì 3 cấp cho một sản phẩm, từ bản vẽ đến mock-up thật.",
+  "Vận dụng công nghệ và xu hướng mới trong thiết kế bao bì."
+ ],
+ "assessment": [
+  "**Quá trình – 20%:** tham gia đầy đủ, hoàn thành các bài tập nhóm (giải phẫu bao bì, dieline, mock-up).",
+  "**Giữa kỳ – 20% (cá nhân, tuần 5 hoặc 6):** vấn đáp 10 phút, file PPT 8–10 slide: bộ 3 sản phẩm, concept, moodboard, 1 mock-up trắng + dieline.",
+  "**Cuối kỳ – 60% (cá nhân):** thuyết trình bộ bao bì 3 cấp thật tại lớp. Chấm 100 điểm: hệ thống và đồng bộ, cấu trúc và công năng, vật liệu và khả thi, dieline, đồ họa, xu hướng/bền vững, hoàn thiện và trình bày."
+ ],
+ "chapters": [
+  {
+   "title": "Nền tảng bao bì",
+   "lessons": [
+    {
+     "id": "bb-01",
+     "title": "Tổng quan về nguyên lý thiết kế bao bì",
+     "number": "1",
+     "locked": true
+    },
+    {
+     "id": "bb-02",
+     "title": "Chức năng của bao bì",
+     "number": "2",
+     "locked": true
+    }
+   ]
+  },
+  {
+   "title": "Cấu trúc và vật liệu",
+   "lessons": [
+    {
+     "id": "bb-03",
+     "title": "Công thái học và kết cấu bao bì",
+     "number": "3",
+     "locked": true
+    },
+    {
+     "id": "bb-04",
+     "title": "Vật liệu bao bì: chọn đúng vật liệu, tính đúng dieline",
+     "number": "4",
+     "locked": true
+    }
+   ]
+  },
+  {
+   "title": "Thiết kế và hoàn thiện",
+   "lessons": [
+    {
+     "id": "bb-05",
+     "title": "Tư duy thiết kế bao bì",
+     "number": "5",
+     "locked": true
+    },
+    {
+     "id": "bb-06",
+     "title": "In ấn và thành phẩm bao bì",
+     "number": "6",
+     "locked": true
+    }
+   ]
+  }
+ ],
+ "slides": [],
+ "videos": [],
+ "readings": [],
+ "images": [],
+ "_note": "Bản dự phòng khi không kết nối được Cổng nội dung: mọi bài đều hiện là Chưa mở. Nội dung thật nằm trong Google Sheet riêng tư."
+}

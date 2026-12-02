@@ -1,0 +1,33 @@
+/* =========================================================
+   HUONG ACADEMY – Cấu hình chung
+   Đợt 1: chưa dùng Supabase. Đợt 2 chỉ cần điền 2 dòng
+   supabaseUrl / supabasePublishableKey và bật các "features".
+   KHÔNG BAO GIỜ đặt service_role key hay khóa bí mật ở đây
+   (file này công khai trên GitHub).
+   ========================================================= */
+window.HA_CONFIG = {
+  wave: 1,
+  siteName: "HUONG ACADEMY",
+  // Đợt 2: Project URL + publishable (anon) key của Supabase
+  supabaseUrl: "",
+  supabasePublishableKey: "",
+  // Thư viện supabase-js: phiên bản cố định + mã kiểm tra SRI (chỉ nạp khi Đợt 2 bật).
+  // Mã băm tính từ gói npm @supabase/supabase-js@2.45.4 (dist/umd/supabase.js), giống file jsDelivr phục vụ.
+  // Nâng phiên bản = đổi cả url lẫn integrity, rồi kiểm thử lại.
+  supabaseJs: {
+    url: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
+    integrity: "sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"
+  },
+  // Bật dần theo từng đợt (mục 10 của TDD v3)
+  features: {
+    games: false,       // Đợt 2: quiz MCQ, Đúng/Sai, Timed Challenge
+    xp: false,          // Đợt 2: XP, cấp độ, huy hiệu, bảng xếp hạng
+    profile: false,     // Đợt 2: hồ sơ ẩn danh, mã lớp, mã khôi phục
+    assignments: false, // Đợt 3: bài tập, giữa kỳ, cuối kỳ
+    teacher: false      // Đợt 2 tối thiểu, Đợt 3 đầy đủ
+  },
+  music: {
+    src: "assets/audio/bg-music.mp3",
+    volume: 0.35
+  }
+};

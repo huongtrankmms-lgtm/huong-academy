@@ -1,0 +1,136 @@
+/* Trang môn học: courses/course.html?id=<mã môn>
+   Mã môn phải có trong content/courses.json; nội dung đọc từ content/<mã môn>.json.
+   Mỗi phần chỉ hiện khi file có dữ liệu, nên môn nào cũng dùng chung trang này. */
+(function () {
+  "use strict";
+  var H = window.HA, I = H.icons, esc = H.esc;
+  var id = (H.param("id") || "").toLowerCase();
+  var main = H.$("#course-root");
+
+  function resource(r, kind) {
+    var isPdf = kind === "pdf" || /\.pdf($|\?)/i.test(r.url || "") || H.isDrive(r.url);
+    var ico = isPdf ? '<span class="r-ico pdf">PDF</span>' : '<span class="r-ico link">LINK</span>';
+    var sub = esc(r.note || (H.isDrive(r.url) ? "Google Drive" : isPdf ? "Tài liệu PDF" : "Trang web"));
+    if (isPdf) {
+      return '<button class="resource" type="button" data-pdf="' + esc(r.url) + '" data-title="' + esc(r.title) + '">' + ico +
+        '<span class="r-body"><b>' + esc(r.title) + "</b><small>" + sub + '</small></span><span class="r-act">Xem</span></button>';
+    }
+    return '<a class="resource" href="' + esc(H.resolve(r.url)) + '" target="_blank" rel="noopener">' + ico +
+      '<span class="r-body"><b>' + esc(r.title) + "</b><small>" + sub + '</small></span><span class="r-act">Mở ↗</span></a>';
+  }
+
+  function block(key, num, title, inner) {
+    return '<section class="block reveal" id="' + key + '"><h2><span class="num">' + num + "</span>" + esc(title) + "</h2>" + inner + "</section>";
+  }
+
+  function render(c) {
+    document.title = c.code + " – " + c.title + " · HUONG ACADEMY";
+    var sections = [];
+    var n = 0;
+    function add(key, title, html) { n++; sections.push({ key: key, title: title, html: block(key, (n < 10 ? "0" : "") + n, title, html) }); }
+
+    add("gioi-thieu", "Giới thiệu", (c.intro || []).map(function (p) { return "<p>" + H.rich(p) + "</p>"; }).join(""));
+    if (c.objectives && c.objectives.length)
+      add("muc-tieu", "Mục tiêu môn học", '<ul class="objectives">' + c.objectives.map(function (o) { return "<li>" + H.rich(o) + "</li>"; }).join("") + "</ul>");
+
+    var lessonNo = 0;
+    add("chuong-bai", "Chương và bài học", (c.chapters || []).map(function (ch, ci) {
+      return '<details class="chapter"' + (ci === 0 ? " open" : "") + "><summary>" +
+        '<span class="ch-no">CH. ' + (ci + 1) + "</span><h3>" + esc(ch.title) + "</h3>" + I.chev + "</summary>" +
+        '<ul class="lesson-list">' + (ch.lessons || []).map(function (l) {
+          lessonNo++;
+          return '<li><a class="lesson-link" href="' + H.url("courses/lesson.html?course=" + c.id + "&id=" + encodeURIComponent(l.id)) + '">' +
+            '<span class="l-no">' + (lessonNo < 10 ? "0" : "") + lessonNo + "</span>" +
+            '<span class="l-body"><b>' + esc(l.title) + "</b><small>" + esc(l.summary || "") + (l.duration ? " · " + esc(l.duration) : "") + "</small></span>" + I.arrow + "</a></li>";
+        }).join("") + "</ul></details>";
+    }).join(""));
+
+    if (c.slides && c.slides.length)
+      add("slide", "Slide bài giảng (PDF)", '<div class="resource-list">' + c.slides.map(function (r) { return resource(r, "pdf"); }).join("") + "</div>");
+    if (c.videos && c.videos.length)
+      add("video", "Video", '<div class="grid grid-2">' + c.videos.map(function (v) { return "<div>" + H.videoHTML(v) + "</div>"; }).join("") + "</div>");
+    if (c.images && c.images.length)
+      add("hinh-anh", "Hình ảnh minh họa", '<div class="gallery cols-3">' + c.images.map(function (im) {
+        return '<figure class="figure"><button type="button" data-img="' + esc(im.src) + '" data-title="' + esc(im.caption) + '" aria-label="Phóng to: ' + esc(im.caption) + '">' +
+          '<img loading="lazy" src="' + esc(H.resolve(im.src)) + '" alt="' + esc(im.caption) + '"></button><figcaption>' + esc(im.caption) + "</figcaption></figure>";
+      }).join("") + "</div>");
+    if (c.readings && c.readings.length)
+      add("tai-lieu", "Tài liệu đọc", '<div class="resource-list">' + c.readings.map(function (r) { return resource(r, r.type); }).join("") + "</div>");
+
+    if (c.exams) {
+      var ex = function (e, label) {
+        if (!e) return "";
+        return '<div class="exam"><div class="tag tag-gold">' + esc(label) + '</div><div class="weight" style="margin-top:12px">' + esc(e.weight) + "</div>" +
+          '<small class="muted">trọng số điểm</small><dl>' +
+          "<dt>Hình thức</dt><dd>" + esc(e.format) + "</dd>" +
+          "<dt>Thời gian</dt><dd>" + esc(e.time) + "</dd>" +
+          "<dt>Nội dung</dt><dd>" + H.rich(e.content) + "</dd>" +
+          "<dt>Cách nộp</dt><dd>" + esc(e.submit) + "</dd></dl></div>";
+      };
+      add("kiem-tra", "Thông tin giữa kỳ và cuối kỳ", '<div class="exam-grid">' + ex(c.exams.midterm, "Giữa kỳ") + ex(c.exams.final, "Cuối kỳ") + "</div>" +
+        '<p class="muted" style="margin-top:14px;font-size:.9rem">Trang nộp bài và đề chi tiết sẽ mở ở Đợt 3 (Assignments). Hiện tại nộp bài theo hướng dẫn của giảng viên trên lớp.</p>');
+    }
+
+    if (c.rubric && c.rubric.criteria) {
+      var levels = c.rubric.levels || [];
+      add("rubric", "Rubric tham khảo", '<p class="muted">' + esc(c.rubric.title || "") + "</p>" +
+        '<div class="table-wrap"><table><thead><tr><th>Tiêu chí</th><th>Trọng số</th>' + levels.map(function (lv) { return "<th>" + esc(lv) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        c.rubric.criteria.map(function (cr) {
+          return "<tr><td><b>" + esc(cr.name) + "</b></td><td>" + esc(cr.weight) + "</td>" + (cr.levels || []).map(function (d) { return "<td><small>" + esc(d) + "</small></td>"; }).join("") + "</tr>";
+        }).join("") + "</tbody></table></div>");
+    }
+
+    add("games", "Game và quick check", '<div class="state soon"><h3>Sắp có ở Đợt 2</h3><p style="margin:0">Game trắc nghiệm 4 lựa chọn, Đúng/Sai và thử thách tính giờ cho môn ' + esc(c.title) + ' sẽ mở ở Đợt 2, kèm XP và bảng xếp hạng theo lớp. <a href="' + H.url("games/index.html") + '">Xem trước ý tưởng game →</a></p></div>');
+
+    var toc = sections.map(function (s) { return '<a href="#' + s.key + '">' + esc(s.title) + "</a>"; }).join("");
+    var chips = sections.map(function (s) { return '<a class="chip" href="#' + s.key + '">' + esc(s.title) + "</a>"; }).join("");
+
+    main.innerHTML =
+      '<section class="page-hero"><div class="container">' +
+        '<nav class="breadcrumb" aria-label="Đường dẫn"><a href="' + H.url("index.html") + '">Trang chủ</a><span aria-hidden="true">/</span><a href="' + H.url("courses/index.html") + '">Môn học</a><span aria-hidden="true">/</span><span>' + esc(c.code) + "</span></nav>" +
+        '<div class="hero-grid" style="gap:28px">' +
+          "<div><span class=\"eyebrow\">" + esc(c.code) + " · " + esc(c.semester || "") + "</span><h1>" + esc(c.title) + '</h1><p class="lead">' + H.rich(c.tagline) + "</p>" +
+          '<div class="btn-row" style="margin-top:22px"><a class="btn btn-gold" href="#chuong-bai">Xem các bài học ' + I.arrow + '</a></div></div>' +
+          '<div class="figure" style="max-width:520px;width:100%;justify-self:center"><img src="' + esc(H.resolve(c.cover)) + '" alt=""></div>' +
+        "</div>" +
+      "</div></section>" +
+      '<div class="container" style="padding-top:28px">' +
+        '<nav class="chip-scroll toc-mobile" aria-label="Mục lục">' + chips + "</nav>" +
+        '<div class="layout-side"><nav class="toc" aria-label="Mục lục">' + toc + "</nav><div>" + sections.map(function (s) { return s.html; }).join("") + "</div></div>" +
+      "</div>";
+    H.done(main);
+    bind();
+  }
+
+  function bind() {
+    H.bindVideos(main);
+    H.reveal(main);
+    H.$all("[data-pdf]", main).forEach(function (b) { b.addEventListener("click", function () { H.openPDF({ url: b.dataset.pdf, title: b.dataset.title }); }); });
+    H.$all("[data-img]", main).forEach(function (b) { b.addEventListener("click", function () { H.openImage(b.dataset.img, b.dataset.title); }); });
+    // đánh dấu mục đang xem trong mục lục
+    var links = H.$all(".toc a", main);
+    if ("IntersectionObserver" in window && links.length) {
+      var obs = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (e.isIntersecting) links.forEach(function (a) { a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id); });
+        });
+      }, { rootMargin: "-30% 0px -60% 0px" });
+      H.$all(".block", main).forEach(function (b) { obs.observe(b); });
+    }
+  }
+
+  function load() {
+    var wrap = document.createElement("div");
+    wrap.className = "container section";
+    main.innerHTML = ""; main.appendChild(wrap);
+    H.showLoading(wrap, "Đang tải nội dung môn học…");
+    H.findCourse(id).then(function (meta) {
+      if (!meta) {
+        main.innerHTML = '<div class="container section"><div class="state error"><h3>Không có môn học này</h3><p>Đường link có thể bị gõ sai, hoặc môn đã được gỡ khỏi danh sách.</p><a class="btn btn-gold btn-sm" href="' + H.url("courses/index.html") + '">Xem danh sách môn</a></div></div>';
+        return;
+      }
+      return H.loadJSON("content/" + id + ".json").then(render);
+    }).catch(function (e) { H.showError(wrap, e.message, load); });
+  }
+  load();
+})();

@@ -1,0 +1,26 @@
+{
+ "_huong_dan": "Bản sao dự phòng, tự tạo từ Google Sheet nội dung. Muốn sửa nội dung: sửa Google Sheet (xem docs/HUONG-DAN-SUA-NOI-DUNG.md), không sửa file này.",
+ "items": [
+  {
+   "type": "video",
+   "course": "printing",
+   "title": "Bên trong máy in offset",
+   "url": "https://www.youtube.com/watch?v=5LMU-zB8Sro",
+   "note": "YouTube · dùng trong Bài 4"
+  },
+  {
+   "type": "video",
+   "course": "printing",
+   "title": "In lụa",
+   "url": "https://www.youtube.com/watch?v=KnL_Kj74G8c",
+   "note": "YouTube · dùng trong Bài 4"
+  },
+  {
+   "type": "video",
+   "course": "printing",
+   "title": "In kỹ thuật số cho bao bì",
+   "url": "https://www.youtube.com/watch?v=GeoBU20MN68",
+   "note": "YouTube · dùng trong Bài 4"
+  }
+ ]
+}
