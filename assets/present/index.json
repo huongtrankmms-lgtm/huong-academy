@@ -1,0 +1,42 @@
+{
+ "_note": "Danh sách bài có bản trình chiếu (chỉ giảng viên, đã mã hóa). Cách thêm bài: docs/TRINH-CHIEU.md",
+ "printing/in-01": {
+  "slides": 35
+ },
+ "printing/in-02": {
+  "slides": 32
+ },
+ "printing/in-03": {
+  "slides": 42
+ },
+ "printing/in-04": {
+  "slides": 34
+ },
+ "printing/in-05": {
+  "slides": 46
+ },
+ "printing/in-06": {
+  "slides": 101
+ },
+ "printing/in-07": {
+  "slides": 48
+ },
+ "packaging/bb-01": {
+  "slides": 30
+ },
+ "packaging/bb-02": {
+  "slides": 34
+ },
+ "packaging/bb-03": {
+  "slides": 44
+ },
+ "packaging/bb-04": {
+  "slides": 53
+ },
+ "packaging/bb-05": {
+  "slides": 54
+ },
+ "packaging/bb-06": {
+  "slides": 28
+ }
+}

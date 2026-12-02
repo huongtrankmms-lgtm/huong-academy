@@ -1,5 +1,24 @@
 # Nhật ký thay đổi
 
+## Mọi thứ ở 1 thư mục Google Drive – 02/12/2026
+- Slide PDF 13 bài (In ấn, Bao bì) chuyển sang thư mục Google Drive "HUONG ACADEMY", cùng chỗ với Sheet nội dung mới, tất cả trong Drive của giảng viên (mã mới trong `config.js`). Thay slide trên Drive bằng "Tải phiên bản mới lên" là web tự cập nhật, không cần GitHub. 4 file lớn (In Bài 1, 3; Bao bì Bài 1, 5) được nén hình nhẹ để tải lên.
+- Trình chiếu có hiệu ứng cho giảng viên (Kỹ thuật in Bài 4), xem `docs/TRINH-CHIEU.md`.
+
+## Menu "Bài tập & Thi" thay cho Timer – 02/12/2026
+- Menu trên cùng: Trang chủ · Môn học · **Bài tập & Thi** · Media · Games. Timer vẫn dùng được: thẻ "Timer lớp học" ở trang Games, ô Timer ở Trang chủ và link ở chân trang.
+- Trang mới `bai-tap/index.html`: 4 mục Bài tập nhóm, Bài tập cá nhân, Thi giữa kỳ, Thi cuối kỳ, lọc theo môn. Nội dung lấy từ tab mới **BAI_TAP** của Google Sheet (dự phòng: `content/assignments.json`). Có link đề và link nộp bài thì hiện nút "Xem đề", "Nộp bài".
+
+## Trang bài học rõ hơn, mở bài theo buổi học – 02/12/2026
+- Cột mới `mo_cho_sv` ở tab BAI_HOC của Sheet: "Không" = bài chưa dạy, sinh viên chỉ thấy tên bài với nhãn "Chưa mở", không xem được tóm tắt và slide. Dạy xong bài nào đổi bài đó thành "Có".
+- Phần chữ của bài có tiêu đề "Tóm tắt bài học" (ý chính rút từ slide); nút PDF ghi "Slide đầy đủ (PDF)" (nguyên bộ slide của giảng viên).
+
+## Google Sheet nội dung mới – 02/12/2026
+- Sheet nội dung mới đủ môn In ấn (7 bài) và Bao bì (6 bài); mã mới trong `config.js`. Môn POSM tạm ngưng, hiện "Bài giảng đang được cập nhật".
+
+## Toàn bộ 6 bài Nguyên lý thiết kế bao bì – 02/12/2026
+- Môn Nguyên lý thiết kế bao bì có đủ 6 bài theo bài giảng mới của giảng viên (thư mục "To web 2"): Bài 1 Tổng quan, Bài 2 Chức năng của bao bì, Bài 3 Công thái học và kết cấu, Bài 4 Vật liệu bao bì, Bài 5 Tư duy thiết kế, Bài 6 In ấn và thành phẩm. Thông tin môn (Năm 3 · HK5, 11 tuần, đánh giá 20% – 20% – 60%) lấy theo slide giảng viên.
+- Slide PDF nằm trong `assets/docs/packaging/bai-1.pdf` … `bai-6.pdf`; Bài 4 không còn dùng link Google Drive riêng. Đã bỏ số điện thoại ở slide Bài 1.
+
 ## Toàn bộ 7 bài Kỹ thuật in ấn – 02/12/2026
 - Môn Kỹ thuật in ấn có đủ 7 bài theo bài giảng mới của giảng viên (thư mục "To Web"): Bài 1 Tổng quan ngành in, Bài 2 File in, Bài 3 Màu sắc, Bài 4 Phương pháp in, Bài 5 Công nghệ in hiện đại, Bài 6 Dàn trang – gấp – đóng sách, Bài 7 Hoàn thiện bề mặt – tính giá thành. Giới thiệu, mục tiêu và cách đánh giá (20% – 30% – 50%) lấy theo đề cương môn học.
 - Slide PDF cho sinh viên ("To student") nằm trong `assets/docs/printing/bai-1.pdf` … `bai-7.pdf`, sinh viên xem và tải ngay trên web, không cần chia sẻ Google Drive. Trang bìa Bài 1 đã bỏ số điện thoại.

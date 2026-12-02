@@ -13,6 +13,10 @@
     return out;
   }
 
+  function isLocked(c) {
+    return (c.chapters || []).some(function (ch) { return (ch.lessons || []).some(function (l) { return l.id === id && l.locked; }); });
+  }
+
   function render(c, L) {
     var all = flatLessons(c);
     var idx = all.findIndex(function (x) { return x.id === id; });
@@ -26,15 +30,16 @@
     if (L.objectives && L.objectives.length)
       body += '<h2>Mục tiêu bài học</h2><ul class="objectives">' + L.objectives.map(function (o) { return "<li>" + H.rich(o) + "</li>"; }).join("") + "</ul>";
     if (L.video) body += "<h2>Video bài giảng</h2>" + H.videoHTML(L.video);
+    if ((L.sections || []).length) body += '<h2>Tóm tắt bài học</h2>';
     (L.sections || []).forEach(function (s) {
-      body += "<h2>" + esc(s.heading) + "</h2>";
+      body += '<h3 class="sum-h">' + esc(s.heading) + "</h3>";
       (s.paragraphs || []).forEach(function (p) { body += "<p>" + H.rich(p) + "</p>"; });
       if (s.bullets && s.bullets.length) body += "<ul>" + s.bullets.map(function (b) { return "<li>" + H.rich(b) + "</li>"; }).join("") + "</ul>";
       if (s.image) body += '<figure class="figure" style="margin:0 0 1.2em"><button type="button" data-img="' + esc(s.image.src) + '" data-title="' + esc(s.image.caption) + '" aria-label="Phóng to hình"><img loading="lazy" src="' + esc(H.resolve(s.image.src)) + '" alt="' + esc(s.image.caption) + '"></button><figcaption>' + esc(s.image.caption) + "</figcaption></figure>";
       if (s.callout) body += '<p class="callout">' + H.rich(s.callout) + "</p>";
     });
     var docs = (L.pdf || []).map(function (r) {
-      return '<button class="resource" type="button" data-pdf="' + esc(r.url) + '" data-title="' + esc(r.title) + '"><span class="r-ico pdf">PDF</span><span class="r-body"><b>' + esc(r.title) + "</b><small>" + esc(r.note || "Slide / tài liệu PDF") + '</small></span><span class="r-act">Xem</span></button>';
+      return '<button class="resource" type="button" data-pdf="' + esc(r.url) + '" data-title="' + esc(r.title) + '"><span class="r-ico pdf">PDF</span><span class="r-body"><b>Slide đầy đủ (PDF)</b><small>' + esc(r.title || r.note || "Slide / tài liệu PDF") + '</small></span><span class="r-act">Xem</span></button>';
     }).concat((L.readings || []).map(function (r) {
       return '<a class="resource" href="' + esc(H.resolve(r.url)) + '" target="_blank" rel="noopener"><span class="r-ico link">LINK</span><span class="r-body"><b>' + esc(r.title) + "</b><small>" + esc(r.note || "Tài liệu đọc thêm") + '</small></span><span class="r-act">Mở ↗</span></a>';
     }));
@@ -64,13 +69,32 @@
       '<div class="container section" style="padding-top:36px"><article class="lesson-body">' + body + nav + "</article></div>";
     H.done(main);
     H.bindVideos(main);
+    addPresentButton(H.$(".page-hero .btn-row", main));
     H.$all("[data-pdf]", main).forEach(function (b) { b.addEventListener("click", function () { H.openPDF({ url: b.dataset.pdf, title: b.dataset.title }); }); });
     H.$all("[data-img]", main).forEach(function (b) { b.addEventListener("click", function () { H.openImage(b.dataset.img, b.dataset.title); }); });
     window.scrollTo(0, 0);
   }
 
+  // Nút "Trình chiếu" chỉ hiện trên máy giảng viên (đã nhập mã giảng viên một lần,
+  // hoặc mở trang với ?gv=1). Ảnh trình chiếu được mã hóa nên SV có link cũng không xem được.
+  // Hiện cả khi bài đang khóa với SV, vì giảng viên trình chiếu trước khi mở bài.
+  function addPresentButton(row) {
+    if (!row || (!H.store.get("gv") && H.param("gv") !== "1")) return;
+    fetch(H.url("assets/present/index.json"), { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (list) {
+      if (!list[course + "/" + id] || row.querySelector(".present-btn")) return;
+      var a = document.createElement("a");
+      a.className = "btn btn-gold btn-sm present-btn";
+      a.href = H.url("present/index.html?course=" + encodeURIComponent(course) + "&id=" + encodeURIComponent(id));
+      a.textContent = "▶ Trình chiếu";
+      a.title = "Trình chiếu bài giảng có hiệu ứng (chỉ giảng viên)";
+      row.insertBefore(a, row.firstChild);
+    }).catch(function () {});
+  }
+
   function fail(title, msg) {
     main.innerHTML = '<div class="container section"><div class="state error"><h3>' + esc(title) + "</h3><p>" + esc(msg) + '</p><a class="btn btn-gold btn-sm" href="' + H.url(course ? "courses/course.html?id=" + encodeURIComponent(course) : "courses/index.html") + '">Về trang môn học</a></div></div>';
+    var st = H.$(".state", main);
+    if (st && /^[a-z0-9-]+$/.test(course) && /^[\w-]+$/.test(id)) addPresentButton(st);
   }
 
   function load() {
@@ -84,7 +108,11 @@
     }).then(function (c) {
       if (!c) return;
       if (!flatLessons(c).some(function (x) { return x.id === id; })) { fail("Không tìm thấy bài học", "Bài này không có trong danh sách của môn " + c.title + "."); return; }
-      return H.loadJSON("content/" + course + "/" + id + ".json").then(function (L) { render(c, L); });
+      if (isLocked(c)) { fail("Bài này chưa mở", "Bài học sẽ mở sau buổi học trên lớp. Hẹn gặp bạn ở lớp nhé!"); return; }
+      return H.loadJSON("content/" + course + "/" + id + ".json").then(function (L) {
+        if (!L || L.locked) { fail("Bài này chưa mở", "Bài học sẽ mở sau buổi học trên lớp. Hẹn gặp bạn ở lớp nhé!"); return; }
+        render(c, L);
+      });
     }).catch(function (e) { H.showError(wrap, e.message, load); });
   }
   load();

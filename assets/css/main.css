@@ -356,6 +356,10 @@ a.course-card:hover .cover img { transform: scale(1.05); }
 .lesson-link:hover { background: var(--surface-2); }
 .lesson-link .l-no { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--blue); color: #fff; font-weight: 700; font-size: 0.82rem; }
 .lesson-link:hover .l-no { background: var(--lime); color: #030407; }
+.lesson-link.locked { opacity: 0.55; cursor: not-allowed; }
+.lesson-link.locked:hover { background: none; }
+.lesson-link.locked .l-no, .lesson-link.locked:hover .l-no { background: var(--surface-2); color: var(--text-2); }
+.lesson-link .lock-tag { flex: none; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.18)); color: var(--text-2); }
 .lesson-link .l-body { flex: 1; min-width: 0; }
 .lesson-link .l-body b { display: block; font-weight: 600; font-size: 0.97rem; }
 .lesson-link .l-body small { color: var(--faint); font-size: 0.82rem; }
@@ -448,6 +452,7 @@ td small { color: var(--muted); }
 /* ---------- Lesson ---------- */
 .lesson-body { max-width: 780px; }
 .lesson-body h2 { margin-top: 1.4em; font-size: clamp(1.3rem, 3.4vw, 1.7rem); }
+.lesson-body h3.sum-h { margin: 1.3em 0 0.45em; font-size: clamp(1.02rem, 2.6vw, 1.2rem); color: var(--lime); }
 .lesson-body p, .lesson-body li { color: var(--text-2); }
 .callout { border-left: 4px solid var(--lime); background: var(--lime-soft); padding: 14px 16px; border-radius: 0 14px 14px 0; margin: 0 0 1.2em; color: var(--text-2); }
 .callout b { color: var(--lime); }
@@ -589,3 +594,17 @@ kbd { font-family: var(--font-body); font-size: 0.78rem; border: 1px solid var(-
 .noscript { padding: 16px; margin: 16px; border: 1px solid var(--danger); border-radius: 12px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .hidden { display: none !important; }
+
+/* ---------- Bài tập & Thi ---------- */
+.bt-jump { margin: -6px calc(var(--gutter) * -1) 0; }
+.bt-group { padding-top: 28px; scroll-margin-top: 90px; }
+.bt-group h2 { text-transform: uppercase; margin-bottom: 16px; }
+.bt-list { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.bt-card h3 { margin: 6px 0 10px; }
+.bt-card ol { margin: 0 0 12px; padding-left: 1.2em; }
+.bt-card li { margin-bottom: 6px; }
+.bt-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.bt-deliv { margin: 0 0 12px; }
+.bt-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 12px; }
+.bt-lesson { margin-left: auto; color: var(--lime); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+.bt-empty { padding: 22px; text-align: left; }

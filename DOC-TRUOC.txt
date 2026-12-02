@@ -1,0 +1,1 @@
+LÔ 1 – kéo TẤT CẢ thư mục trong lô này vào GitHub (Add file > Upload files ở trang chính repo), bấm Commit, chờ xong rồi làm lô tiếp theo.

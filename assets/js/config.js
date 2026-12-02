@@ -10,7 +10,7 @@ window.HA_CONFIG = {
   siteName: "HUONG ACADEMY",
   // Mã Google Sheet chứa nội dung (môn học, bài học, tài liệu). Giảng viên sửa Sheet là web tự cập nhật.
   // Sheet phải chia sẻ "Bất kỳ ai có đường liên kết – Người xem". Để trống "" = dùng các file content/*.json.
-  contentSheetId: "1256xnjovqUhDdMq7bR-f2ZMEbU0YcnRB9tg6CmJm18Q",
+  contentSheetId: "1eR433X4ddvZlGn4_L5z0P9754qtMr7fsQScr7eoRIhc",
   // Đợt 2: Project URL + publishable (anon) key của Supabase
   supabaseUrl: "",
   supabasePublishableKey: "",

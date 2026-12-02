@@ -111,7 +111,7 @@
   /* ---------- dựng dữ liệu giống hệt cấu trúc các file content/*.json ---------- */
   function build(t) {
     var monRows = t.MON_HOC, baiRows = t.BAI_HOC, tlRows = t.TAI_LIEU;
-    var courses = [], detail = {}, lessons = {}, media = [];
+    var courses = [], detail = {}, lessons = {}, media = [], lockedUrls = {}, byNo = {}, assignments = [];
     monRows.forEach(function (r) {
       var id = slug(r.ma_mon);
       if (!/^[a-z0-9-]+$/.test(id) || detail[id]) return;
@@ -133,6 +133,15 @@
       var chTitle = r.chuong || "Bài học";
       var ch = c.chapters[c.chapters.length - 1];
       if (!ch || ch.title !== chTitle) { ch = { title: chTitle, lessons: [] }; c.chapters.push(ch); }
+      // Cột mo_cho_sv: "Không" = bài chưa dạy, sinh viên chỉ thấy tên bài (khóa). Để trống hoặc "Có" = mở.
+      var locked = /^(không|khong|no|0|đóng|dong|chưa|chua)$/i.test(String(r.mo_cho_sv || "").trim());
+      byNo[cid + "#" + String(r.so_bai || "").trim()] = { id: lid, locked: locked };
+      if (locked) {
+        ch.lessons.push({ id: lid, title: r.ten_bai || lid, summary: "", duration: "", number: r.so_bai || "", locked: true });
+        lessons[cid + "/" + lid] = { id: lid, course: cid, title: r.ten_bai || lid, number: r.so_bai || "", locked: true };
+        if (r.link_slide) lockedUrls[String(r.link_slide).trim()] = 1;
+        return;
+      }
       ch.lessons.push({ id: lid, title: r.ten_bai || lid, summary: r.tom_tat || "", duration: r.thoi_luong || "", number: r.so_bai || "" });
       var L = {
         id: lid, course: cid, title: r.ten_bai || lid, number: r.so_bai || "", duration: r.thoi_luong || "",
@@ -146,7 +155,7 @@
     });
     tlRows.forEach(function (r) {
       var cid = slug(r.ma_mon), url = (r.link || "").trim();
-      if (!url) return;
+      if (!url || lockedUrls[url]) return;
       var kind = typeOf(r.loai, url), title = r.tieu_de || "Tài liệu", note = r.ghi_chu || "";
       var c = detail[cid];
       if (c) {
@@ -157,10 +166,28 @@
       }
       media.push({ type: kind === "slide" || kind === "doc" ? "pdf" : kind, course: c ? cid : "chung", title: title, url: url, note: note });
     });
+    // Tab BAI_TAP (không bắt buộc): bài tập nhóm, cá nhân, giữa kỳ, cuối kỳ
+    (t.BAI_TAP || []).forEach(function (r) {
+      var cid = slug(r.ma_mon), l = slug(r.loai), kind = null;
+      if (!detail[cid] || !r.tieu_de) return;
+      if (/nhóm|nhom/.test(l)) kind = "nhom";
+      else if (/cá nhân|ca nhan|cánhân/.test(l)) kind = "ca-nhan";
+      else if (/giữa|giua/.test(l)) kind = "giua-ky";
+      else if (/cuối|cuoi/.test(l)) kind = "cuoi-ky";
+      if (!kind) return;
+      var no = String(r.so_bai || "").trim(), ref = no ? byNo[cid + "#" + no] : null;
+      if (ref && ref.locked) return; // bài học chưa mở thì bài tập cũng ẩn
+      var tk = task(r.tieu_de + "\n" + (r.mo_ta || "")) || {};
+      assignments.push({
+        course: cid, kind: kind, title: r.tieu_de, lesson: ref ? { id: ref.id, number: no } : null,
+        steps: tk.steps || [], deliverable: tk.deliverable || "", weight: r.ty_le || "", due: r.han_nop || "",
+        brief: (r.link_de || "").trim(), submit: (r.link_nop || "").trim()
+      });
+    });
     courses.forEach(function (c) {
       c.lessons = detail[c.id].chapters.reduce(function (n, ch) { return n + ch.lessons.length; }, 0);
     });
-    return { courses: courses, detail: detail, lessons: lessons, media: media };
+    return { courses: courses, detail: detail, lessons: lessons, media: media, assignments: assignments };
   }
 
   var dataPromise = null;
@@ -173,8 +200,10 @@
       var failAt = Number(sessionStorage.getItem(CACHE_KEY + ".fail") || 0);
       if (Date.now() - failAt < CACHE_MS) { dataPromise = Promise.resolve(null); return dataPromise; }
     } catch (e) {}
-    dataPromise = Promise.all(TABS.map(fetchTab)).then(function (res) {
+    var optional = fetchTab("BAI_TAP").catch(function () { return []; });
+    dataPromise = Promise.all(TABS.map(fetchTab).concat([optional])).then(function (res) {
       var tabs = {}; TABS.forEach(function (n, i) { tabs[n] = res[i]; });
+      tabs.BAI_TAP = res[TABS.length] || [];
       if (!tabs.MON_HOC.length) throw new Error("sheet empty");
       try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: SHEET_ID, at: Date.now(), tabs: tabs })); } catch (e) {}
       return build(tabs);
@@ -193,6 +222,7 @@
       var m;
       if (path === "content/courses.json") return { courses: d.courses };
       if (path === "content/media.json") return { items: d.media };
+      if (path === "content/assignments.json") return { items: d.assignments };
       if ((m = /^content\/([a-z0-9-]+)\.json$/.exec(path))) return d.detail[m[1]] || null;
       if ((m = /^content\/([a-z0-9-]+)\/([\w-]+)\.json$/.exec(path))) return d.lessons[m[1] + "/" + m[2]] || null;
       return null;

@@ -64,9 +64,9 @@
   var NAV = [
     { id: "home", label: "Trang chủ", href: "index.html", sub: "Giới thiệu" },
     { id: "courses", label: "Môn học", href: "courses/index.html", sub: "Tất cả lớp học của bạn" },
+    { id: "bai-tap", label: "Bài tập & Thi", href: "bai-tap/index.html", sub: "Nhóm · cá nhân · giữa kỳ · cuối kỳ" },
     { id: "media", label: "Media", href: "media/index.html", sub: "Video, audio, hình, PDF" },
-    { id: "games", label: "Games", href: "games/index.html", sub: "Sắp có ở Đợt 2" },
-    { id: "timer", label: "Timer", href: "timer/index.html", sub: "Đồng hồ lớp học" }
+    { id: "games", label: "Games", href: "games/index.html", sub: "Game kiến thức và Timer lớp học" }
   ];
 
   function renderHeader() {
@@ -125,6 +125,7 @@
           "<div><h4>HUONG ACADEMY</h4><p>One platform. All your classrooms. Nền tảng học tập cá nhân: bài giảng, video, tài liệu, game kiến thức và Timer lớp học, dùng tốt trên điện thoại.</p></div>" +
           '<div><h4>Lớp học</h4><span id="footer-courses"></span><a href="' + url("courses/index.html") + '">Tất cả môn học →</a></div>' +
           "<div><h4>Công cụ</h4>" +
+            '<a href="' + url("bai-tap/index.html") + '">Bài tập & Thi</a>' +
             '<a href="' + url("media/index.html") + '">Thư viện Media</a>' +
             '<a href="' + url("timer/index.html") + '">Timer lớp học</a>' +
             '<a href="' + url("games/index.html") + '">Games (Đợt 2)</a>' +

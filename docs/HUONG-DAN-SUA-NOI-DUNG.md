@@ -4,15 +4,24 @@ Mọi chữ, link video, link tài liệu đều nằm trong thư mục `content
 
 Từ 02/12/2026, **môn học, bài học, slide, video và tài liệu** được sửa trong một file Google Sheet, không cần GitHub.
 
+## Mọi thứ ở 1 nơi: thư mục Google Drive "HUONG ACADEMY"
+Link: https://drive.google.com/drive/folders/15bHJfw5ommfW73v8FWR0Pj_KRkI8Zy3W
+Trong thư mục có file Sheet nội dung (bản chính) và slide PDF của từng bài (mỗi môn một thư mục con). Thư mục chia sẻ **Bất kỳ ai có đường liên kết – Người xem**, nên file nào đặt vào đây sinh viên cũng xem được.
+- **Thay slide một bài:** chuột phải vào file PDF trên Drive → **Quản lý phiên bản** → **Tải phiên bản mới lên**. Link giữ nguyên, không phải sửa Sheet; khoảng 5 phút sau web hiện slide mới.
+- **Thêm slide mới:** tải PDF vào thư mục môn → chuột phải → Chia sẻ → Sao chép đường liên kết → dán vào cột `link_slide` (BAI_HOC) hoặc `link` (TAI_LIEU).
+- GitHub chỉ cần khi đổi giao diện hay tính năng.
+
 ## Cách sửa chính: Google Sheet "HUONG ACADEMY – Nội dung website"
-Link: https://docs.google.com/spreadsheets/d/1256xnjovqUhDdMq7bR-f2ZMEbU0YcnRB9tg6CmJm18Q/edit
+Link: https://docs.google.com/spreadsheets/d/1eR433X4ddvZlGn4_L5z0P9754qtMr7fsQScr7eoRIhc/edit
 
 1. Mở file, sửa như Excel. Tab **HUONG_DAN** trong file giải thích từng cột.
-2. Tab **MON_HOC**: mỗi dòng một môn. Tab **BAI_HOC**: mỗi dòng một bài (thứ tự dòng = thứ tự bài). Tab **TAI_LIEU**: slide, video, tài liệu của môn (hiện cả ở trang Media).
+2. Tab **MON_HOC**: mỗi dòng một môn. Tab **BAI_HOC**: mỗi dòng một bài (thứ tự dòng = thứ tự bài). Tab **TAI_LIEU**: slide, video, tài liệu của môn (hiện cả ở trang Media). Tab **BAI_TAP**: trang Bài tập & Thi.
 3. Chờ khoảng 1–5 phút rồi tải lại trang web là thấy thay đổi.
 4. Ẩn một môn/bài: ghi `Không` ở cột `hien`.
-5. File Sheet phải chia sẻ **Bất kỳ ai có đường liên kết – Người xem**. Slide/tài liệu trên Drive muốn sinh viên mở được cũng phải chia sẻ như vậy.
-6. Slide PDF của môn Kỹ thuật in nằm sẵn trên web (`assets/docs/printing/bai-1.pdf` … `bai-7.pdf`). Muốn thay slide: tải file PDF mới lên GitHub đúng tên cũ, hoặc dán link Google Drive (đã chia sẻ) vào cột `link_slide`.
+5. **Mở bài theo buổi học:** cột `mo_cho_sv` ở tab BAI_HOC. `Không` = sinh viên chỉ thấy tên bài (nhãn "Chưa mở"); `Có` = xem được. Đầu năm học đặt tất cả thành `Không`, dạy xong bài nào đổi bài đó thành `Có`.
+6. **Bài tập & Thi:** tab **BAI_TAP**, mỗi dòng một bài tập. Cột `loai`: Nhóm / Cá nhân / Giữa kỳ / Cuối kỳ. `so_bai`: bài học liên quan (bài chưa mở thì bài tập cũng ẩn). `ty_le`: trọng số điểm, `han_nop`: hạn nộp. Dán link đề (PDF/Drive) vào `link_de`, link Google Form hoặc thư mục Drive nộp bài vào `link_nop` thì trang hiện nút "Xem đề", "Nộp bài".
+7. File Sheet phải chia sẻ **Bất kỳ ai có đường liên kết – Người xem**. Slide/tài liệu trên Drive muốn sinh viên mở được cũng phải chia sẻ như vậy.
+8. Slide PDF (Kỹ thuật in, Bao bì) nằm trong thư mục Drive "HUONG ACADEMY" (xem mục trên). Bản cũ trong `assets/docs/` của repo không còn được dùng.
 
 Nếu web không đọc được Sheet (mất mạng, file bị đổi quyền), web tự dùng bản dự phòng trong `content/*.json`. Bản dự phòng chỉ cập nhật khi tải phiên bản web mới lên GitHub.
 
