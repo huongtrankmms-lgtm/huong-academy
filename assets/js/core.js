@@ -209,7 +209,14 @@
   })();
 
   /* ---------- tải JSON: đang tải / thành công / lỗi ---------- */
+  // Nội dung môn/bài/media: ưu tiên Google Sheet của giảng viên (assets/js/sheet.js), lỗi thì dùng file JSON
   function loadJSON(path, timeoutMs) {
+    if (window.HA_SHEET && window.HA_SHEET.handles(path)) {
+      return window.HA_SHEET.get(path).then(function (d) { return d || loadFile(path, timeoutMs); }, function () { return loadFile(path, timeoutMs); });
+    }
+    return loadFile(path, timeoutMs);
+  }
+  function loadFile(path, timeoutMs) {
     var ctrl = "AbortController" in window ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 12000);
     return fetch(resolve(path), { cache: "no-cache", signal: ctrl ? ctrl.signal : undefined })

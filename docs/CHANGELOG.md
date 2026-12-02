@@ -1,5 +1,16 @@
 # Nhật ký thay đổi
 
+## Toàn bộ 7 bài Kỹ thuật in ấn – 02/12/2026
+- Môn Kỹ thuật in ấn có đủ 7 bài theo bài giảng mới của giảng viên (thư mục "To Web"): Bài 1 Tổng quan ngành in, Bài 2 File in, Bài 3 Màu sắc, Bài 4 Phương pháp in, Bài 5 Công nghệ in hiện đại, Bài 6 Dàn trang – gấp – đóng sách, Bài 7 Hoàn thiện bề mặt – tính giá thành. Giới thiệu, mục tiêu và cách đánh giá (20% – 30% – 50%) lấy theo đề cương môn học.
+- Slide PDF cho sinh viên ("To student") nằm trong `assets/docs/printing/bai-1.pdf` … `bai-7.pdf`, sinh viên xem và tải ngay trên web, không cần chia sẻ Google Drive. Trang bìa Bài 1 đã bỏ số điện thoại.
+- File Google Sheet nội dung được tạo lại (mã mới trong `config.js`); file cũ không còn dùng.
+
+## Nội dung thật + tự sửa bằng Google Sheet – 02/12/2026
+- Web đọc nội dung môn, bài, tài liệu từ Google Sheet của giảng viên (`assets/js/sheet.js`, `contentSheetId` trong `config.js`); không đọc được thì dùng bản dự phòng `content/*.json`.
+- Thay nội dung mẫu bằng bài giảng thật lấy từ Google Drive: Kỹ thuật in ấn Bài 4 (Các phương pháp in phổ biến cho bao bì), Bài 5 (Công nghệ in hiện đại và tổng kết); Nguyên lý thiết kế bao bì Bài 4 (Vật liệu bao bì). Xóa 12 bài mẫu cũ. Môn POSM hiện "Bài giảng đang được cập nhật".
+- Bài học hiển thị đúng số bài của giảng viên (cột `so_bai`); trang môn có mục "Kiểm tra và đánh giá" dạng văn bản (cột `kiem_tra`).
+- CSP: thêm `https://docs.google.com` vào `connect-src`.
+
 ## Đợt 1, bản 5 – 02/12/2026 (theo kết luận Hội đồng: Đợt 1 đạt, sửa nhỏ trước khi đưa lên mạng)
 - Tài liệu: `KIEM-THU-DOT-1.md` cập nhật bảng màu v3.1; bỏ nhắc “hướng dẫn nhanh” trong hướng dẫn sửa nội dung; README ghi rõ mẹo `<base href>` của `404.html` chỉ đúng với project site `<tài-khoản>.github.io/huong-academy/`.
 - Điện thoại: vùng chạm tối thiểu 44 px cho link chân trang, breadcrumb, “Mở trên YouTube”, link trong ô thông báo (vd. “Xem trước ý tưởng game”).

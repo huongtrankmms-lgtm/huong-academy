@@ -1,38 +1,35 @@
 {
-  "_huong_dan": "Danh sách lớp học hiển thị ở Trang chủ, trang Môn học, Media và chân trang. Thêm môn: thêm một khối { } vào 'courses' (id chỉ gồm chữ thường không dấu, số, gạch ngang) và tạo file content/<id>.json (sao chép một môn mẫu rồi sửa). Bớt môn: xóa khối đó. 'sample': true sẽ hiện nhãn 'Nội dung mẫu'; xóa dòng này khi đã thay nội dung thật. 'badge' (không bắt buộc): tên huy hiệu “Chuyên gia môn” dùng từ Đợt 2; bỏ trống thì tự dùng 'Chuyên gia ' + tên môn.",
+  "_huong_dan": "Bản sao dự phòng, tự tạo từ Google Sheet nội dung. Muốn sửa nội dung: sửa Google Sheet (xem docs/HUONG-DAN-SUA-NOI-DUNG.md), không sửa file này.",
   "courses": [
     {
       "id": "printing",
       "code": "Printing",
       "title": "Kỹ thuật in ấn",
-      "short": "Offset, Flexo, Gravure, in kỹ thuật số; màu CMYK, trapping, bleed, overprint và quy trình chế bản.",
+      "short": "Từ file thiết kế đến sản phẩm in: file in chuẩn, màu sắc, các phương pháp in, dàn trang, hoàn thiện và tính giá thành.",
       "cover": "assets/img/cover-printing.svg",
-      "lessons": 4,
-      "weeks": 15,
+      "weeks": "15",
       "badge": "Chuyên gia In ấn",
-      "sample": true
+      "lessons": 7
     },
     {
       "id": "packaging",
       "code": "Packaging",
       "title": "Nguyên lý thiết kế bao bì",
-      "short": "Chức năng bao bì, vật liệu, kết cấu hộp giấy, dieline và cách kể chuyện thương hiệu trên kệ.",
+      "short": "Vật liệu bao bì, rào cản bảo vệ, an toàn thực phẩm, vật liệu bền vững, kết cấu hộp và dieline.",
       "cover": "assets/img/cover-packaging.svg",
-      "lessons": 4,
-      "weeks": 15,
+      "weeks": "15",
       "badge": "Chuyên gia Bao bì",
-      "sample": true
+      "lessons": 1
     },
     {
       "id": "posm",
       "code": "POSM",
       "title": "Nghệ thuật trưng bày và sắp đặt vật phẩm quảng cáo POSM tại điểm bán",
-      "short": "Các loại POSM, hành vi người mua, vị trí đặt, bố cục thu hút và hành trình mua sắm tại cửa hàng.",
+      "short": "Bài giảng đang được giảng viên cập nhật.",
       "cover": "assets/img/cover-posm.svg",
-      "lessons": 4,
-      "weeks": 15,
+      "weeks": "15",
       "badge": "Chuyên gia Trưng bày POSM",
-      "sample": true
+      "lessons": 0
     }
   ]
 }

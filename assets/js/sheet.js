@@ -1,0 +1,206 @@
+/* =========================================================
+   HUONG ACADEMY – Đọc nội dung từ Google Sheet của giảng viên
+   Giảng viên sửa Google Sheet (tab MON_HOC, BAI_HOC, TAI_LIEU)
+   → website tự cập nhật, không cần tải lại file lên GitHub.
+   Mã file đặt ở config.js: contentSheetId.
+   Nếu không đọc được Sheet (mất mạng, file chưa chia sẻ…)
+   website tự dùng lại các file content/*.json như cũ.
+   ========================================================= */
+(function () {
+  "use strict";
+  var CFG = window.HA_CONFIG || {};
+  var SHEET_ID = (CFG.contentSheetId || "").trim();
+  var TABS = ["MON_HOC", "BAI_HOC", "TAI_LIEU"];
+  var CACHE_KEY = "ha.sheetCache";
+  var CACHE_MS = 60 * 1000; // trong 1 phút dùng lại bản đã tải để chuyển trang nhanh
+
+  /* ---------- đọc CSV (chuẩn RFC 4180: ô có dấu phẩy, xuống dòng, ngoặc kép) ---------- */
+  function parseCSV(text) {
+    var rows = [], row = [], cell = "", q = false, i, ch;
+    text = String(text || "").replace(/^﻿/, "");
+    for (i = 0; i < text.length; i++) {
+      ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ",") { row.push(cell); cell = ""; }
+      else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && text[i + 1] === "\n") i++;
+        row.push(cell); rows.push(row); row = []; cell = "";
+      } else cell += ch;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  function toObjects(rows) {
+    if (!rows.length) return [];
+    var head = rows[0].map(function (h) { return String(h).trim().toLowerCase(); });
+    return rows.slice(1).map(function (r) {
+      var o = {};
+      head.forEach(function (h, i) { if (h) o[h] = String(r[i] == null ? "" : r[i]).trim(); });
+      return o;
+    }).filter(function (o) {
+      var anyVal = Object.keys(o).some(function (k) { return o[k] !== ""; });
+      var hidden = /^(không|khong|ẩn|an|no|0|false)$/i.test(o.hien || "");
+      return anyVal && !hidden;
+    });
+  }
+  function lines(s) { return String(s || "").split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function slug(s) { return String(s || "").trim().toLowerCase(); }
+
+  function fetchTab(name) {
+    var url = "https://docs.google.com/spreadsheets/d/" + encodeURIComponent(SHEET_ID) +
+      "/gviz/tq?tqx=out:csv&headers=1&sheet=" + encodeURIComponent(name) + "&_=" + Math.floor(Date.now() / CACHE_MS);
+    var ctrl = "AbortController" in window ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 10000);
+    return fetch(url, { signal: ctrl ? ctrl.signal : undefined, credentials: "omit" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("sheet " + r.status);
+        return r.text();
+      })
+      .then(function (t) {
+        // file chưa chia sẻ công khai: Google trả về trang HTML đăng nhập thay vì CSV
+        if (/^\s*</.test(t)) throw new Error("sheet not public");
+        return toObjects(parseCSV(t));
+      })
+      .finally(function () { clearTimeout(timer); });
+  }
+
+  /* ---------- chuyển nội dung ô "noi_dung" thành các mục của bài ---------- */
+  function sections(text) {
+    var out = [], cur = null;
+    function ensure() { if (!cur) { cur = { heading: "Nội dung", paragraphs: [], bullets: [] }; out.push(cur); } return cur; }
+    lines(text).forEach(function (ln) {
+      if (/^#/.test(ln)) { cur = { heading: ln.replace(/^#+\s*/, ""), paragraphs: [], bullets: [] }; out.push(cur); }
+      else if (/^[-•*]\s+/.test(ln)) ensure().bullets.push(ln.replace(/^[-•*]\s+/, ""));
+      else if (/^>/.test(ln)) { var c = ensure(); c.callout = (c.callout ? c.callout + " " : "") + ln.replace(/^>\s*/, ""); }
+      else ensure().paragraphs.push(ln);
+    });
+    return out;
+  }
+  function links(text, note) {
+    return lines(text).map(function (ln) {
+      var p = ln.split("|");
+      var u = (p.length > 1 ? p.slice(1).join("|") : p[0]).trim();
+      return { title: (p.length > 1 ? p[0] : u).trim(), url: u, note: note };
+    }).filter(function (x) { return /^https?:\/\//i.test(x.url); });
+  }
+  function task(text) {
+    var ls = lines(text);
+    if (!ls.length) return null;
+    var t = { type: "Nhiệm vụ", title: "", steps: [] };
+    ls.forEach(function (ln) {
+      if (/^=>/.test(ln)) t.deliverable = ln.replace(/^=>\s*/, "");
+      else if (/^[-•*]\s+/.test(ln)) t.steps.push(ln.replace(/^[-•*]\s+/, ""));
+      else if (!t.title) t.title = ln;
+      else t.steps.push(ln);
+    });
+    if (!t.steps.length) delete t.steps;
+    return t;
+  }
+  function typeOf(loai, url) {
+    var l = slug(loai);
+    if (/video/.test(l) || /youtu/.test(url)) return "video";
+    if (/hình|hinh|ảnh|anh|image/.test(l)) return "image";
+    if (/audio|âm thanh|am thanh|nhạc|nhac/.test(l)) return "audio";
+    if (/slide/.test(l)) return "slide";
+    return "doc";
+  }
+
+  /* ---------- dựng dữ liệu giống hệt cấu trúc các file content/*.json ---------- */
+  function build(t) {
+    var monRows = t.MON_HOC, baiRows = t.BAI_HOC, tlRows = t.TAI_LIEU;
+    var courses = [], detail = {}, lessons = {}, media = [];
+    monRows.forEach(function (r) {
+      var id = slug(r.ma_mon);
+      if (!/^[a-z0-9-]+$/.test(id) || detail[id]) return;
+      var title = r.ten_mon || id;
+      courses.push({
+        id: id, code: r.ten_ngan || title, title: title, short: r.mo_ta_ngan || "",
+        cover: r.anh_bia || "assets/img/cover-" + id + ".svg", weeks: r.so_tuan || "", badge: r.huy_hieu || ""
+      });
+      detail[id] = {
+        id: id, code: r.ten_ngan || title, title: title, semester: r.hoc_ky || "",
+        cover: r.anh_bia || "assets/img/cover-" + id + ".svg",
+        tagline: r.mo_ta_ngan || "", intro: lines(r.gioi_thieu), objectives: lines(r.muc_tieu),
+        assessment: lines(r.kiem_tra), chapters: [], slides: [], videos: [], readings: [], images: []
+      };
+    });
+    baiRows.forEach(function (r) {
+      var cid = slug(r.ma_mon), c = detail[cid], lid = String(r.ma_bai || "").trim();
+      if (!c || !/^[\w-]+$/.test(lid) || lessons[cid + "/" + lid]) return;
+      var chTitle = r.chuong || "Bài học";
+      var ch = c.chapters[c.chapters.length - 1];
+      if (!ch || ch.title !== chTitle) { ch = { title: chTitle, lessons: [] }; c.chapters.push(ch); }
+      ch.lessons.push({ id: lid, title: r.ten_bai || lid, summary: r.tom_tat || "", duration: r.thoi_luong || "", number: r.so_bai || "" });
+      var L = {
+        id: lid, course: cid, title: r.ten_bai || lid, number: r.so_bai || "", duration: r.thoi_luong || "",
+        intro: r.gioi_thieu || "", objectives: lines(r.muc_tieu), sections: sections(r.noi_dung),
+        pdf: r.link_slide ? [{ title: r.ten_slide || "Slide bài giảng", url: r.link_slide, note: "Slide bài giảng" }] : [],
+        readings: links(r.doc_them, "Tài liệu đọc thêm")
+      };
+      if (r.link_video) L.video = { title: r.ten_video || r.ten_bai || "Video bài giảng", youtube: r.link_video, source: "YouTube" };
+      var tk = task(r.nhiem_vu); if (tk) L.task = tk;
+      lessons[cid + "/" + lid] = L;
+    });
+    tlRows.forEach(function (r) {
+      var cid = slug(r.ma_mon), url = (r.link || "").trim();
+      if (!url) return;
+      var kind = typeOf(r.loai, url), title = r.tieu_de || "Tài liệu", note = r.ghi_chu || "";
+      var c = detail[cid];
+      if (c) {
+        if (kind === "video") c.videos.push({ title: title, youtube: url, source: note || "YouTube" });
+        else if (kind === "slide") c.slides.push({ title: title, url: url, note: note || "Slide bài giảng" });
+        else if (kind === "image") c.images.push({ src: url, caption: title });
+        else c.readings.push({ title: title, url: url, note: note });
+      }
+      media.push({ type: kind === "slide" || kind === "doc" ? "pdf" : kind, course: c ? cid : "chung", title: title, url: url, note: note });
+    });
+    courses.forEach(function (c) {
+      c.lessons = detail[c.id].chapters.reduce(function (n, ch) { return n + ch.lessons.length; }, 0);
+    });
+    return { courses: courses, detail: detail, lessons: lessons, media: media };
+  }
+
+  var dataPromise = null;
+  function load() {
+    if (!SHEET_ID) return Promise.resolve(null);
+    if (dataPromise) return dataPromise;
+    try {
+      var cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
+      if (cached && cached.id === SHEET_ID && Date.now() - cached.at < CACHE_MS) { dataPromise = Promise.resolve(build(cached.tabs)); return dataPromise; }
+      var failAt = Number(sessionStorage.getItem(CACHE_KEY + ".fail") || 0);
+      if (Date.now() - failAt < CACHE_MS) { dataPromise = Promise.resolve(null); return dataPromise; }
+    } catch (e) {}
+    dataPromise = Promise.all(TABS.map(fetchTab)).then(function (res) {
+      var tabs = {}; TABS.forEach(function (n, i) { tabs[n] = res[i]; });
+      if (!tabs.MON_HOC.length) throw new Error("sheet empty");
+      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: SHEET_ID, at: Date.now(), tabs: tabs })); } catch (e) {}
+      return build(tabs);
+    }).catch(function (e) {
+      try { sessionStorage.setItem(CACHE_KEY + ".fail", String(Date.now())); } catch (x) {}
+      if (window.console) console.warn("[HUONG ACADEMY] Không đọc được Google Sheet nội dung, dùng file content/*.json.", e && e.message);
+      return null;
+    });
+    return dataPromise;
+  }
+
+  /* Trả về dữ liệu cho một đường dẫn content/... hoặc null nếu Sheet không có */
+  function get(path) {
+    return load().then(function (d) {
+      if (!d) return null;
+      var m;
+      if (path === "content/courses.json") return { courses: d.courses };
+      if (path === "content/media.json") return { items: d.media };
+      if ((m = /^content\/([a-z0-9-]+)\.json$/.exec(path))) return d.detail[m[1]] || null;
+      if ((m = /^content\/([a-z0-9-]+)\/([\w-]+)\.json$/.exec(path))) return d.lessons[m[1] + "/" + m[2]] || null;
+      return null;
+    });
+  }
+  function handles(path) {
+    return !!SHEET_ID && /^content\/(courses|media|[a-z0-9-]+|[a-z0-9-]+\/[\w-]+)\.json$/.test(path) && path !== "content/home.json";
+  }
+
+  window.HA_SHEET = { handles: handles, get: get, _parseCSV: parseCSV, _build: build };
+})();

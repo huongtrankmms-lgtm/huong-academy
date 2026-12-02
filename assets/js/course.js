@@ -29,24 +29,27 @@
     var n = 0;
     function add(key, title, html) { n++; sections.push({ key: key, title: title, html: block(key, (n < 10 ? "0" : "") + n, title, html) }); }
 
-    add("gioi-thieu", "Giới thiệu", (c.intro || []).map(function (p) { return "<p>" + H.rich(p) + "</p>"; }).join(""));
+    if (c.intro && c.intro.length) add("gioi-thieu", "Giới thiệu", (c.intro || []).map(function (p) { return "<p>" + H.rich(p) + "</p>"; }).join(""));
     if (c.objectives && c.objectives.length)
       add("muc-tieu", "Mục tiêu môn học", '<ul class="objectives">' + c.objectives.map(function (o) { return "<li>" + H.rich(o) + "</li>"; }).join("") + "</ul>");
 
     var lessonNo = 0;
-    add("chuong-bai", "Chương và bài học", (c.chapters || []).map(function (ch, ci) {
+    if (!(c.chapters || []).some(function (ch) { return ch.lessons && ch.lessons.length; }))
+      add("chuong-bai", "Chương và bài học", '<div class="state soon"><h3>Bài giảng đang được cập nhật</h3><p style="margin:0">Giảng viên sẽ sớm đưa bài giảng của môn này lên.</p></div>');
+    else add("chuong-bai", "Chương và bài học", (c.chapters || []).map(function (ch, ci) {
       return '<details class="chapter"' + (ci === 0 ? " open" : "") + "><summary>" +
         '<span class="ch-no">CH. ' + (ci + 1) + "</span><h3>" + esc(ch.title) + "</h3>" + I.chev + "</summary>" +
         '<ul class="lesson-list">' + (ch.lessons || []).map(function (l) {
           lessonNo++;
+          var no = l.number ? String(l.number) : (lessonNo < 10 ? "0" : "") + lessonNo;
           return '<li><a class="lesson-link" href="' + H.url("courses/lesson.html?course=" + c.id + "&id=" + encodeURIComponent(l.id)) + '">' +
-            '<span class="l-no">' + (lessonNo < 10 ? "0" : "") + lessonNo + "</span>" +
+            '<span class="l-no">' + esc(no.length < 2 ? "0" + no : no) + "</span>" +
             '<span class="l-body"><b>' + esc(l.title) + "</b><small>" + esc(l.summary || "") + (l.duration ? " · " + esc(l.duration) : "") + "</small></span>" + I.arrow + "</a></li>";
         }).join("") + "</ul></details>";
     }).join(""));
 
     if (c.slides && c.slides.length)
-      add("slide", "Slide bài giảng (PDF)", '<div class="resource-list">' + c.slides.map(function (r) { return resource(r, "pdf"); }).join("") + "</div>");
+      add("slide", "Slide bài giảng", '<div class="resource-list">' + c.slides.map(function (r) { return resource(r, "pdf"); }).join("") + "</div>");
     if (c.videos && c.videos.length)
       add("video", "Video", '<div class="grid grid-2">' + c.videos.map(function (v) { return "<div>" + H.videoHTML(v) + "</div>"; }).join("") + "</div>");
     if (c.images && c.images.length)
@@ -70,6 +73,9 @@
       add("kiem-tra", "Thông tin giữa kỳ và cuối kỳ", '<div class="exam-grid">' + ex(c.exams.midterm, "Giữa kỳ") + ex(c.exams.final, "Cuối kỳ") + "</div>" +
         '<p class="muted" style="margin-top:14px;font-size:.9rem">Trang nộp bài và đề chi tiết sẽ mở ở Đợt 3 (Assignments). Hiện tại nộp bài theo hướng dẫn của giảng viên trên lớp.</p>');
     }
+
+    if (!c.exams && c.assessment && c.assessment.length)
+      add("kiem-tra", "Kiểm tra và đánh giá", c.assessment.map(function (p) { return "<p>" + H.rich(p) + "</p>"; }).join(""));
 
     if (c.rubric && c.rubric.criteria) {
       var levels = c.rubric.levels || [];

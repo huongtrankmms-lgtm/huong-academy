@@ -2,7 +2,23 @@
 
 Mọi chữ, link video, link tài liệu đều nằm trong thư mục `content/`. Bạn **không cần sửa HTML hay JavaScript**.
 
-## Cách sửa trên GitHub (không cần cài gì)
+Từ 02/12/2026, **môn học, bài học, slide, video và tài liệu** được sửa trong một file Google Sheet, không cần GitHub.
+
+## Cách sửa chính: Google Sheet "HUONG ACADEMY – Nội dung website"
+Link: https://docs.google.com/spreadsheets/d/1256xnjovqUhDdMq7bR-f2ZMEbU0YcnRB9tg6CmJm18Q/edit
+
+1. Mở file, sửa như Excel. Tab **HUONG_DAN** trong file giải thích từng cột.
+2. Tab **MON_HOC**: mỗi dòng một môn. Tab **BAI_HOC**: mỗi dòng một bài (thứ tự dòng = thứ tự bài). Tab **TAI_LIEU**: slide, video, tài liệu của môn (hiện cả ở trang Media).
+3. Chờ khoảng 1–5 phút rồi tải lại trang web là thấy thay đổi.
+4. Ẩn một môn/bài: ghi `Không` ở cột `hien`.
+5. File Sheet phải chia sẻ **Bất kỳ ai có đường liên kết – Người xem**. Slide/tài liệu trên Drive muốn sinh viên mở được cũng phải chia sẻ như vậy.
+6. Slide PDF của môn Kỹ thuật in nằm sẵn trên web (`assets/docs/printing/bai-1.pdf` … `bai-7.pdf`). Muốn thay slide: tải file PDF mới lên GitHub đúng tên cũ, hoặc dán link Google Drive (đã chia sẻ) vào cột `link_slide`.
+
+Nếu web không đọc được Sheet (mất mạng, file bị đổi quyền), web tự dùng bản dự phòng trong `content/*.json`. Bản dự phòng chỉ cập nhật khi tải phiên bản web mới lên GitHub.
+
+Kỹ thuật: mã Sheet nằm ở `assets/js/config.js` (`contentSheetId`), bộ đọc ở `assets/js/sheet.js` (đọc tab qua `docs.google.com/.../gviz/tq?tqx=out:csv`). Để trống `contentSheetId` thì web quay về đọc `content/*.json` như trước.
+
+## Cách cũ: sửa file JSON trên GitHub (chỉ còn dùng cho Trang chủ `content/home.json`)
 1. Mở repo trên GitHub → vào thư mục `content/` → bấm vào file cần sửa (ví dụ `printing.json`).
 2. Bấm biểu tượng **cây bút** (Edit this file).
 3. Sửa chữ **bên trong dấu ngoặc kép**. Giữ nguyên dấu `"`, dấu `,`, dấu `[ ]` và `{ }`.

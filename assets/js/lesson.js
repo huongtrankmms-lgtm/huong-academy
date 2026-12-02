@@ -9,7 +9,7 @@
 
   function flatLessons(c) {
     var out = [];
-    (c.chapters || []).forEach(function (ch, ci) { (ch.lessons || []).forEach(function (l) { out.push({ id: l.id, title: l.title, chapter: ch.title, chapterNo: ci + 1 }); }); });
+    (c.chapters || []).forEach(function (ch, ci) { (ch.lessons || []).forEach(function (l) { out.push({ id: l.id, title: l.title, number: l.number, chapter: ch.title, chapterNo: ci + 1 }); }); });
     return out;
   }
 
@@ -18,6 +18,7 @@
     var idx = all.findIndex(function (x) { return x.id === id; });
     var meta = all[idx] || {};
     var prev = all[idx - 1], next = all[idx + 1];
+    var no = L.number || meta.number || (idx + 1);
     document.title = L.title + " · " + c.code + " · HUONG ACADEMY";
     var lessonUrl = function (x) { return H.url("courses/lesson.html?course=" + c.id + "&id=" + encodeURIComponent(x.id)); };
 
@@ -54,8 +55,8 @@
 
     main.innerHTML =
       '<section class="page-hero"><div class="container">' +
-        '<nav class="breadcrumb" aria-label="Đường dẫn"><a href="' + H.url("index.html") + '">Trang chủ</a><span aria-hidden="true">/</span><a href="' + H.url("courses/course.html?id=" + c.id) + '">' + esc(c.code) + '</a><span aria-hidden="true">/</span><span>Bài ' + (idx + 1) + "</span></nav>" +
-        '<span class="eyebrow">' + esc(c.code) + " · Chương " + esc(meta.chapterNo || "") + " · Bài " + (idx + 1) + "</span>" +
+        '<nav class="breadcrumb" aria-label="Đường dẫn"><a href="' + H.url("index.html") + '">Trang chủ</a><span aria-hidden="true">/</span><a href="' + H.url("courses/course.html?id=" + c.id) + '">' + esc(c.code) + '</a><span aria-hidden="true">/</span><span>Bài ' + esc(no) + "</span></nav>" +
+        '<span class="eyebrow">' + esc(c.code) + " · Bài " + esc(no) + "</span>" +
         "<h1>" + esc(L.title) + "</h1>" +
         (L.intro ? '<p class="lead">' + H.rich(L.intro) + "</p>" : "") +
         '<div class="btn-row" style="margin-top:14px">' + (L.duration ? '<span class="tag">' + I.clock.replace("<svg", '<svg width="14" height="14"') + " " + esc(L.duration) + "</span>" : "") + '<span class="tag tag-gold">' + esc(meta.chapter || "") + "</span></div>" +
