@@ -41,21 +41,32 @@
   var packBuf = null, packP = null;
   function loadPack(onProgress) {
     if (packP) return packP;
-    packP = fetch(base + "pack.bin", { cache: "force-cache" }).then(function (r) {
-      if (!r.ok) throw new Error("http " + r.status);
-      var total = meta.size || +r.headers.get("Content-Length") || 0;
-      if (!r.body || !r.body.getReader || !total) return r.arrayBuffer();
-      var rd = r.body.getReader(), out = new Uint8Array(total), got = 0;
-      return (function pump() {
-        return rd.read().then(function (x) {
-          if (x.done) return out.buffer;
-          if (got + x.value.length > out.length) { var n = new Uint8Array(got + x.value.length); n.set(out.subarray(0, got)); out = n; }
-          out.set(x.value, got); got += x.value.length;
-          if (onProgress) onProgress(Math.min(1, got / total));
-          return pump();
+    var parts = meta.parts || ["pack.bin"], total = meta.size || 0, got = 0;
+    var out = new Uint8Array(total), off = 0;
+    function fetchPart(name) {
+      return fetch(base + name, { cache: "force-cache" }).then(function (r) {
+        if (!r.ok) throw new Error("http " + r.status);
+        if (!r.body || !r.body.getReader) return r.arrayBuffer().then(function (b) { got += b.byteLength; return new Uint8Array(b); });
+        var rd = r.body.getReader(), chunks = [];
+        return (function pump() {
+          return rd.read().then(function (x) {
+            if (x.done) { var n = 0; chunks.forEach(function (c) { n += c.length; }); var u = new Uint8Array(n), p = 0; chunks.forEach(function (c) { u.set(c, p); p += c.length; }); return u; }
+            chunks.push(x.value); got += x.value.length;
+            if (onProgress && total) onProgress(Math.min(1, got / total));
+            return pump();
+          });
+        })();
+      });
+    }
+    // tải các phần lần lượt rồi ghép lại thành một khối
+    packP = parts.reduce(function (pr, name) {
+      return pr.then(function () {
+        return fetchPart(name).then(function (u) {
+          if (off + u.length > out.length) { var n = new Uint8Array(off + u.length); n.set(out.subarray(0, off)); out = n; }
+          out.set(u, off); off += u.length;
         });
-      })();
-    }).then(function (buf) { packBuf = buf; return buf; }, function (e) { packP = null; throw e; });
+      });
+    }, Promise.resolve()).then(function () { packBuf = out.buffer.slice(0, off); return packBuf; }, function (e) { packP = null; throw e; });
     return packP;
   }
   function getBin(ref) { return loadPack().then(function (buf) { return buf.slice(ref.o, ref.o + ref.l); }); }
