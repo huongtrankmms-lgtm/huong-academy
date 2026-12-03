@@ -29,6 +29,8 @@ rels = z.read('ppt/_rels/presentation.xml.rels').decode('utf8')
 rid2t = dict(re.findall(r'Id="(rId\d+)"[^>]*?Target="(slides/slide\d+\.xml)"', rels))
 rid2t.update({a: b for b, a in re.findall(r'Target="(slides/slide\d+\.xml)"[^>]*?Id="(rId\d+)"', rels)})
 order = ['ppt/' + rid2t[r] for r in re.findall(r'<p:sldId [^>]*r:id="(rId\d+)"', pres)]
+# slide ẩn (show="0") không được LibreOffice xuất ra PDF -> bỏ qua để khỏi lệch số trang
+order = [sl for sl in order if not re.search(r'<p:sld\b[^>]*\bshow="(0|false)"', z.read(sl).decode('utf8', 'ignore')[:2000])]
 
 
 def click_groups(xml):

@@ -144,7 +144,11 @@ def build():
             print('::group::' + k + ' – ' + f['name'])
             src = os.path.join(work, 'deck.pptx')
             download(f, src)
-            subprocess.run([py, os.path.join(HERE, 'build_present.py'), src, os.path.join(work, 'full'), '1600'], check=True)
+            r = subprocess.run([py, os.path.join(HERE, 'build_present.py'), src, os.path.join(work, 'full'), '1600'],
+                               capture_output=True, text=True)
+            print(r.stdout + r.stderr)
+            if r.returncode:
+                raise RuntimeError('dựng ảnh lỗi: ' + ((r.stderr or r.stdout).strip().splitlines() or ['?'])[-1][:300])
             subprocess.run([py, os.path.join(HERE, 'shrink_deck.py'), os.path.join(work, 'full'), os.path.join(work, 'small'),
                             str(CFG.get('width', 1280)), str(CFG.get('quality', 55))], check=True)
             dest = os.path.join(ROOT, 'assets', 'present', *k.split('/'))
@@ -156,6 +160,7 @@ def build():
         except Exception as e:  # một bài lỗi thì vẫn làm các bài khác
             failed.append(k)
             summary('❌ %s: lỗi – %s' % (k, e))
+            print('::error title=%s::%s' % (k, str(e).replace('\n', ' ')[:500]))
         finally:
             print('::endgroup::')
             shutil.rmtree(work, ignore_errors=True)
