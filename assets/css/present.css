@@ -19,7 +19,7 @@ body { overflow: hidden; -webkit-font-smoothing: antialiased; }
 .pv-card h2 { font-size: 1.3rem; margin-top: 0; }
 .pv-sub { color: var(--muted); margin: 0 0 22px; line-height: 1.55; }
 .pv-field { display: grid; gap: 8px; font-size: .86rem; color: var(--muted); }
-.pv-field input { font: 600 1.25rem/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: #fff; background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; width: 100%; }
+.pv-field input { font: 600 1.25rem/1 var(--font-body); letter-spacing: .06em; color: #fff; background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; width: 100%; }
 .pv-field input:focus { outline: 2px solid var(--lime); outline-offset: 2px; }
 .pv-check { display: flex; gap: 10px; align-items: center; min-height: 44px; margin: 10px 0 0; color: var(--muted); font-size: .9rem; }
 .pv-check input { accent-color: var(--lime); width: 24px; height: 24px; }

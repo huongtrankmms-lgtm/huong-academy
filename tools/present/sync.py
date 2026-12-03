@@ -89,6 +89,30 @@ def pick(files):
     return best
 
 
+REKEY_PER_RUN = 5  # mỗi lần chạy khoá lại tối đa 5 bài (lần sau làm tiếp), để không quá giờ
+
+
+def key_ok(k, pw):
+    """Bài k hiện có mở được bằng mã giảng viên Apps Script đang giữ không?
+    Cô đổi mã (để trùng mã Góc giảng viên) -> các bài cũ trả về False -> tự khoá lại bằng mã mới."""
+    m = os.path.join(ROOT, 'assets', 'present', *k.split('/'), 'meta.json')
+    if not os.path.exists(m):
+        return True
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    except ImportError:
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '--quiet', '--break-system-packages', 'cryptography'], check=True)
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    meta = json.load(open(m))
+    key = hashlib.pbkdf2_hmac('sha256', pw.strip().upper().encode(), bytes.fromhex(meta['salt']), int(meta.get('iter', 250000)), 32)
+    b = bytes.fromhex(meta['check'])
+    try:
+        AESGCM(key).decrypt(b[:12], b[12:], None)
+        return True
+    except Exception:
+        return False
+
+
 def check():
     if not CFG.get('gas_url'):
         print('Chưa cài Apps Script (config.json: gas_url trống). Bỏ qua.')
@@ -111,6 +135,12 @@ def check():
     want = set(x.strip() for x in force.split(',') if x.strip())
     changed = sorted(k for k, f in best.items()
                      if 'all' in want or k in want or state.get(k, {}).get('md5') != f['md5'])
+    rekey = [k for k in sorted(best) if k not in changed and not key_ok(k, res['pass'])]
+    if rekey:
+        summary('Mã giảng viên đã đổi: khoá lại %d bài bằng mã mới (%s)%s' % (
+            min(len(rekey), REKEY_PER_RUN), ', '.join(rekey[:REKEY_PER_RUN]),
+            '; còn %d bài lần chạy sau' % (len(rekey) - REKEY_PER_RUN) if len(rekey) > REKEY_PER_RUN else ''))
+        changed = sorted(changed + rekey[:REKEY_PER_RUN])
     if not changed:
         print('Không có PPT nào thay đổi (%d bài). Không làm gì.' % len(best))
         out('changed', 0)

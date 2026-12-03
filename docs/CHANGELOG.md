@@ -15,6 +15,7 @@
 - **BÀI NỘP (n)**: mở file, nhập điểm + nhận xét (tự lưu vào cột `diem`, `nhan_xet`), xóa bài nộp nhầm, **TẢI EXCEL** (.xlsx thật), **CÔNG BỐ ĐIỂM**. Sinh viên chỉ xem điểm của mình bằng MSSV + mã biên nhận, sau khi công bố.
 
 ## Ảnh lớn Trang chủ bản sạch – 03/12/2026
+- **Một mã cho tất cả (03/12):** Trình chiếu dùng chung mã Góc giảng viên, máy đã đăng nhập thì mở thẳng; bỏ "mã trình chiếu" riêng; ô mã không còn tự viết HOA. Bài cũ tự khoá lại bằng mã mới khi mã trong Apps Script trình chiếu đổi.
 - Ảnh Gemini bản mới của giảng viên (`hero-huong-v3`), sửa tay 3 chữ sai trong ảnh: lon "HOONG AORBSITY" → HUONG ACADEMY, túi "RACGAGE" → PACKAGE, hộp "BEYONO" → BEYOND.
 
 ## Ảnh lớn Trang chủ mới – 03/12/2026

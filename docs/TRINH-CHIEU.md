@@ -44,3 +44,10 @@ Thư mục này **riêng tư**: đừng chia sẻ công khai (sinh viên không 
 ## File liên quan
 present/index.html · assets/js/present.js · assets/css/present.css · assets/present/** ·
 nút trong assets/js/lesson.js (hàm addPresentButton).
+
+
+## Một mã duy nhất (03/12/2026)
+- Trình chiếu dùng CHUNG mã Góc giảng viên (`ha.gv`). Máy đã đăng nhập Góc giảng viên thì bấm ▶ Trình chiếu là mở thẳng, không hỏi mã.
+- Mã khoá slide do Apps Script "Tu cap nhat trinh chieu" giữ (`TEACHER_CODE`) và phải trùng mã trong Cổng nội dung.
+- Đổi mã: sửa `TEACHER_CODE` trong Apps Script đó + triển khai phiên bản mới. `sync.py check` tự thấy bài nào không mở được bằng mã mới
+  và khoá lại (dựng lại) tối đa 5 bài mỗi lần chạy, 10 phút/lần, cho tới khi hết.
