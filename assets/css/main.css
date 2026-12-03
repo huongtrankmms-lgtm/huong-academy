@@ -650,3 +650,8 @@ kbd { font-family: var(--font-body); font-size: 0.78rem; border: 1px solid var(-
 
 @media (max-width: 760px) { .pin-show .ps-qr { width: 80vw; height: 80vw; } .pin-show .ps-pin { font-size: 17vw; } }
 .bt-locked { opacity: .72; border-style: dashed; }
+/* Góc giáo viên: khối tạo QR cuối buổi luôn ở đầu trang */
+.gv-qr { padding: 24px; margin-bottom: 20px; border: 2px solid var(--lime, #D4FF24); background: linear-gradient(135deg, rgba(212,255,36,0.10), rgba(21,88,201,0.18)); }
+.gv-qr h2 { margin: 6px 0 8px; }
+.gv-qr select { width: 100%; min-height: 48px; font-size: 1rem; border-radius: 12px; padding: 0 12px; background: #0d1222; color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+.gv-qr-go { width: 100%; margin-top: 14px; min-height: 60px; font-size: 1.15rem; }

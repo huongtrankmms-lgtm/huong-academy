@@ -78,6 +78,12 @@
 
   function render() {
     root.innerHTML =
+      '<div class="gv-qr card">' +
+        '<span class="eyebrow">Cuối buổi học</span><h2>TẠO <span class="hl">QR ĐIỂM DANH</span></h2>' +
+        '<p class="muted" style="margin:0 0 14px">Chọn bài vừa dạy rồi bấm nút. Mã QR + PIN hiện to trên màn hình, dùng trong 5 phút.</p>' +
+        '<label class="gv-field"><span>Bài vừa dạy</span><select id="gv-pick" disabled><option>Đang tải danh sách bài…</option></select></label>' +
+        '<button class="btn btn-lime gv-qr-go" type="button" id="gv-qr-go" disabled>📱 TẠO QR CUỐI BUỔI</button>' +
+      "</div>" +
       '<div class="gv-share card">' +
         '<div><span class="eyebrow">Gửi cho sinh viên</span><p class="gv-url">' + esc(STUDENT_URL) + '</p><p class="muted" style="margin:0">Sinh viên chỉ thấy bài cô đã mở. Link trang này (' + esc(TEACHER_URL) + ") đừng gửi cho sinh viên.</p></div>" +
         '<div class="btn-row"><button class="btn btn-lime btn-sm" type="button" data-copy="' + esc(STUDENT_URL) + '">SAO CHÉP LINK SINH VIÊN</button><button class="btn btn-ghost btn-sm" type="button" id="gv-out">THOÁT TRÊN MÁY NÀY</button></div>' +
@@ -127,7 +133,30 @@
     if (openAll ? openAll.indexOf(key) >= 0 : !l.locked) return { all: true };
     return { pin: pins[key] };
   }
+  function drawPick() {
+    var sel = document.getElementById("gv-pick"), go = document.getElementById("gv-qr-go");
+    if (!sel) return;
+    var last = H.store.get("gvLast") || "", html = "", first = "";
+    lessonRows().forEach(function (g) {
+      if (!g.all.length) return;
+      html += '<optgroup label="' + esc(g.c.title) + '">' + g.all.map(function (l) {
+        var key = g.c.id + "/" + l.id; if (!first) first = key;
+        return '<option value="' + esc(key) + '">' + esc((l.number ? "Bài " + l.number + " – " : "") + l.title) + "</option>";
+      }).join("") + "</optgroup>";
+    });
+    sel.innerHTML = html || "<option>Chưa có bài học</option>";
+    if (last && sel.querySelector('option[value="' + last.replace(/"/g, "") + '"]')) sel.value = last;
+    sel.disabled = !html; go.disabled = !html || !GATE;
+    if (!GATE) go.textContent = "CHƯA BẬT CỔNG NỘI DUNG";
+    sel.onchange = function () { H.store.set("gvLast", sel.value); };
+    go.onclick = function () {
+      var key = sel.value; H.store.set("gvLast", key);
+      var p = pins[key];
+      if (p && p.exp > Date.now()) showPin(key); else openPin(key, go);
+    };
+  }
   function drawLessons() {
+    drawPick();
     var box = document.getElementById("gv-lessons");
     box.innerHTML = lessonRows().map(function (g) {
       if (!g.all.length) return "";
@@ -138,7 +167,7 @@
           act = st.all ? '<span class="tag tag-lime">Mở cả lớp (Sheet)</span>' : '<span class="lock-tag">Chỉ bạn đã điểm danh</span>';
           if (GATE) {
             if (st.pin && st.pin.exp > Date.now()) act += '<span class="gv-pin">PIN ' + esc(st.pin.pin) + '</span><button class="btn btn-lime btn-sm" data-show="' + esc(key) + '">CHIẾU LẠI MÃ</button>';
-            else act += '<button class="btn btn-blue btn-sm" data-open="' + esc(key) + '">QR CUỐI BUỔI</button>';
+            else act += '<button class="btn btn-lime btn-sm" data-open="' + esc(key) + '">QR CUỐI BUỔI</button>';
             act += '<button class="btn btn-ghost btn-sm" data-list="' + esc(key) + '">ĐIỂM DANH</button>';
           }
           return '<li><span class="gv-no">' + esc(l.number || "") + '</span><span class="gv-t">' + esc(l.title) + '</span><span class="gv-act">' + act + "</span></li>";
