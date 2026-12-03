@@ -39,6 +39,15 @@
     if (!q) return null;
     var time = parseInt(r.giay, 10);
     var base = { q: q, time: time >= 5 && time <= 240 ? time : 0, explain: (r.giai_thich || "").trim(), image: (r.hinh || "").trim() };
+    // Sinh viên: cổng không gửi đáp án; chọn xong mới hỏi máy chủ (check) bằng mã câu qid
+    if (r.qid && r.dap_an_dung == null) {
+      base.qid = String(r.qid); base.correct = -1;
+      if (r.kieu === "tf") { base.type = "tf"; base.options = ["Đúng", "Sai"]; return base; }
+      var o2 = [r.dap_an_a, r.dap_an_b, r.dap_an_c, r.dap_an_d].map(function (x) { return String(x || "").trim(); });
+      while (o2.length && !o2[o2.length - 1]) o2.pop();
+      if (o2.length < 2) return null;
+      base.type = "mcq"; base.options = o2; return base;
+    }
     var opts = [r.dap_an_a, r.dap_an_b, r.dap_an_c, r.dap_an_d].map(function (x) { return String(x || "").trim(); });
     var filled = opts.filter(Boolean).length;
     var tf = isTF(r.loai) || (filled === 0 && tfValue(r.dap_an_dung) >= 0);
@@ -254,5 +263,9 @@
 
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
-  window.HA_GAMES = { load: load, find: find, fromRows: fromRows, rowToQuestion: rowToQuestion, slugify: slugify, sfx: Sfx, names: Names, toggleFull: toggleFull, shuffle: shuffle };
+  // Hỏi cổng đáp án đúng của 1 câu (a = vị trí đáp án gốc đã chọn, -1 = hết giờ)
+  function check(qid, a) {
+    return window.HA_SHEET.fetchGate("check", "&q=" + encodeURIComponent(qid) + "&a=" + encodeURIComponent(a), 2, { timeout: 15000 });
+  }
+  window.HA_GAMES = { check: check, load: load, find: find, fromRows: fromRows, rowToQuestion: rowToQuestion, slugify: slugify, sfx: Sfx, names: Names, toggleFull: toggleFull, shuffle: shuffle };
 })();

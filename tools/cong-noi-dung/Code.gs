@@ -36,6 +36,7 @@ function doGet(e) {
     switch (p.op) {
       case 'content': return json_(contentFor_(who));
       case 'games': return json_(gamesFor_(who));
+      case 'check': return json_(checkAnswer_(who, p.q, p.a));
       case 'file': return json_(fileFor_(who, p.id));
       case 'unlock': return json_(unlock_(p.pin, p.dev, p.mssv, p.ten));
       case 'manual': teacherOnly_(who); return json_(manual_(p.pin, p.mssv, p.ten));
@@ -359,11 +360,68 @@ function contentFor_(who) {
   return out;
 }
 
-function gamesFor_(who) {
+function gameRows_(who) {
   var f = full_();
   var rows = cached_('games', function () { return readTab_(SpreadsheetApp.openById(GAMES_SHEET_ID), 'TRO_CHOI'); });
   // Trò chơi gắn với một bài (cột so_bai) chỉ hiện khi bài đó mở. Không ghi so_bai = trò chơi chung.
-  return { rows: rows.filter(function (r) { return !r.so_bai || can_(who, f, f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()] || ''); }) };
+  return rows.filter(function (r) { return !r.so_bai || can_(who, f, f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()] || ''); });
+}
+
+// Sinh viên KHÔNG nhận đáp án đúng và giải thích: mỗi câu có mã qid, chọn xong máy hỏi lại cổng (op=check).
+// Giảng viên (đã nhập mã) vẫn nhận đủ để chiếu lớp không phải chờ.
+function gamesFor_(who) {
+  var rows = gameRows_(who);
+  if (who.teacher) return { rows: rows };
+  var out = [];
+  rows.forEach(function (r) {
+    var k = answerKey_(r);
+    if (!k) return; // câu thiếu đáp án: bỏ qua như trước
+    var o = {};
+    Object.keys(r).forEach(function (h) { if (h !== 'dap_an_dung' && h !== 'giai_thich') o[h] = r[h]; });
+    o.qid = k.qid; o.kieu = k.tf ? 'tf' : 'mcq';
+    out.push(o);
+  });
+  return { rows: out, check: true };
+}
+
+function checkAnswer_(who, qid, a) {
+  qid = String(qid || '');
+  var rows = gameRows_(who);
+  for (var i = 0; i < rows.length; i++) {
+    var k = answerKey_(rows[i]);
+    if (k && k.qid === qid) return { ok: true, correct: k.correct, right: Number(a) === k.correct, explain: String(rows[i].giai_thich || '').trim() };
+  }
+  return { error: 'Không tìm thấy câu hỏi (bộ câu hỏi vừa được sửa?). Tải lại trang.' };
+}
+
+/* Đáp án đúng của một dòng TRO_CHOI (giống cách web đọc: A–D, 1–4, Đúng/Sai hoặc ghi nguyên văn) */
+function plain_(s) {
+  s = String(s || '').toLowerCase();
+  var map = { a: 'àáạảãâầấậẩẫăằắặẳẵ', e: 'èéẹẻẽêềếệểễ', i: 'ìíịỉĩ', o: 'òóọỏõôồốộổỗơờớợởỡ', u: 'ùúụủũưừứựửữ', y: 'ỳýỵỷỹ', d: 'đ' };
+  Object.keys(map).forEach(function (k) { s = s.replace(new RegExp('[' + map[k] + ']', 'g'), k); });
+  return s.replace(/[^a-z0-9]/g, '');
+}
+function answerKey_(r) {
+  var q = String(r.cau_hoi || '').trim(), set = String(r.ten_bo || '').trim();
+  if (!q || !set) return null;
+  var ans = String(r.dap_an_dung || '').trim(), n = plain_(ans), correct = -1;
+  var opts = [r.dap_an_a, r.dap_an_b, r.dap_an_c, r.dap_an_d].map(function (x) { return String(x || '').trim(); });
+  var filled = opts.filter(String).length, loai = plain_(r.loai);
+  var tfv = /^(dung|d|true|t|yes|co|1)$/.test(n) ? 0 : /^(sai|s|false|f|no|khong|0|2)$/.test(n) ? 1 : -1;
+  var tf = (/dungsai|truefalse|ds|tf/.test(loai) && !/4/.test(loai)) || (filled === 0 && tfv >= 0);
+  if (tf) { correct = tfv; }
+  else {
+    while (opts.length && !opts[opts.length - 1]) opts.pop();
+    if (opts.length < 2 || opts.some(function (o) { return !o; })) return null;
+    var m;
+    if ((m = /^[A-Da-d]\b/.exec(ans))) correct = 'abcd'.indexOf(m[0].toLowerCase());
+    else if ((m = /^([1-4])\b/.exec(ans))) correct = Number(m[1]) - 1;
+    if (correct < 0 || correct >= opts.length) correct = opts.map(plain_).indexOf(n);
+  }
+  if (correct < 0) return null;
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, set + '|' + q, Utilities.Charset.UTF_8);
+  var qid = Utilities.base64EncodeWebSafe(d).replace(/=+$/, '').slice(0, 14);
+  return { qid: qid, tf: tf, correct: correct };
 }
 
 /* PDF: chỉ gửi khi file thuộc bài người xem được mở (hoặc tài liệu chung) */

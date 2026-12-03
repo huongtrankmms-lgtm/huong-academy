@@ -91,7 +91,7 @@
       '<div class="nb-progress" hidden><div class="dl-bar"><i></i></div><p class="nb-pct" role="status"></p></div>' +
       '<button class="btn btn-lime nb-go" type="button" data-send>NỘP BÀI</button>';
     var $ = function (s) { return box.querySelector(s); };
-    var err = $(".gv-err"), input = $("input[type=file]"), drop = $(".nb-drop"), list = $(".nb-files"), send = $("[data-send]");
+    var err = $(".gv-err"), input = $("input[type=file]"), drop = $(".nb-drop"), list = $(".nb-files");
     function show(m) { err.textContent = m; err.hidden = !m; }
     $("[data-back]").addEventListener("click", function () { clearInterval(timer); box.classList.remove("nb-wide"); step1("", x.pin); });
     if ($("[data-de]")) $("[data-de]").addEventListener("click", function () { H.openPDF({ url: x.link_de, title: x.tieu_de }); });
@@ -110,10 +110,12 @@
         clock.innerHTML = "Đã quá giờ. Vẫn nộp được thêm <b>" + Math.ceil((ms + x.grace * 60000) / 60000) + " phút</b> nhưng sẽ ghi <b>NỘP MUỘN</b>.";
       } else {
         clock.className = "nb-clock is-late";
-        clock.innerHTML = "<b>Đã đóng nộp bài.</b>";
+        clock.innerHTML = "<b>Đã đóng nộp bài.</b> Cần nộp bù thì báo giảng viên mở lại mã.";
         clearInterval(timer);
+        if (!busy) { send.disabled = true; send.textContent = "ĐÃ ĐÓNG NỘP BÀI"; }
       }
     }
+    var send = $("[data-send]");
     timer = setInterval(tick, 1000); tick();
 
     function draw() {
@@ -142,6 +144,8 @@
     drop.addEventListener("drop", function (e) { if (!busy && e.dataTransfer) add(e.dataTransfer.files); });
     list.addEventListener("click", function (e) { var b = e.target.closest("[data-rm]"); if (b && !busy) { files.splice(+b.dataset.rm, 1); draw(); } });
 
+    // đang gửi file mà lỡ bấm đóng/tải lại trang: trình duyệt hỏi lại
+    function stay(e) { e.preventDefault(); e.returnValue = ""; return ""; }
     var prog = $(".nb-progress"), bar = $(".nb-progress i"), pct = $(".nb-pct");
     function base() { return { pin: x.pin, mssv: x.mssv, ten: x.ten }; }
     function readB64(file) {
@@ -172,6 +176,7 @@
       if (link && !/^https:\/\//i.test(link)) { show("Link phải bắt đầu bằng https://"); return; }
       if (x.nhom && !members.trim() && !window.confirm("Bạn chưa ghi MSSV các bạn cùng nhóm. Vẫn nộp?")) return;
       busy = true; show(""); send.disabled = true; prog.hidden = false; draw();
+      window.addEventListener("beforeunload", stay);
       var total = files.reduce(function (n, f) { return n + (f.id ? 0 : f.file.size); }, 0) || 1, doneBytes = 0;
       var chain = Promise.resolve();
       files.forEach(function (f, i) {
@@ -189,10 +194,11 @@
         var body = base(); body.op = "submit"; body.files = files.map(function (f) { return f.id; }); body.link = link; body.members = members;
         return S.postGate(body, { timeout: 60000 });
       }).then(function (d) {
-        clearInterval(timer);
+        clearInterval(timer); window.removeEventListener("beforeunload", stay);
         var r = receipts(); r.unshift({ code: d.code, title: d.tieu_de, at: d.at, mssv: x.mssv }); ls("ha.receipts", JSON.stringify(r.slice(0, 30)));
         done(d);
       }).catch(function (e) {
+        window.removeEventListener("beforeunload", stay);
         busy = false; send.disabled = false; draw();
         pct.textContent = "";
         show(nice(e) + (files.some(function (f) { return f.id; }) ? " Các file đã gửi xong được giữ lại, bấm NỘP BÀI để gửi tiếp." : ""));
@@ -207,11 +213,17 @@
       '<p class="nb-title-sm">' + esc(d.tieu_de) + "</p>" +
       '<p class="muted">Lúc ' + esc(when(d.at)) + (d.lan > 1 ? " · lần nộp thứ " + d.lan : "") + (d.late ? ' · <b class="nb-late">NỘP MUỘN ' + d.late + " PHÚT</b>" : "") + "</p>" +
       '<p class="muted" style="margin:18px 0 4px">MÃ BIÊN NHẬN</p><div class="nb-code">' + esc(d.code) + "</div>" +
+      '<p style="margin:8px 0 0"><button class="btn btn-ghost btn-sm" type="button" data-copy>SAO CHÉP MÃ</button></p>' +
       '<p class="pin-privacy">Chụp màn hình hoặc ghi lại mã này. Dùng MSSV + mã biên nhận để xem điểm khi giảng viên công bố.</p>' +
       (d.files && d.files.length ? '<ul class="nb-files is-done">' + d.files.map(function (n) { return '<li><span class="nb-fn">' + esc(n) + '</span><span class="tag tag-lime">Đã nhận</span></li>'; }).join("") + "</ul>" : "") +
       (d.link ? '<p class="muted" style="overflow-wrap:anywhere">Link: ' + esc(d.link) + "</p>" : "") +
       (d.members && d.members.length ? '<p class="muted">Nhóm: ' + esc(d.members.join(", ")) + "</p>" : "") +
       '<div class="btn-row" style="justify-content:center;margin-top:18px"><a class="btn btn-ghost" href="index.html">VỀ BÀI TẬP &amp; THI</a></div>';
+    var cp = box.querySelector("[data-copy]");
+    if (cp) cp.addEventListener("click", function () {
+      var okc = function () { cp.textContent = "ĐÃ SAO CHÉP ✓"; };
+      if (navigator.clipboard) navigator.clipboard.writeText(d.code).then(okc, function () {}); 
+    });
     drawLook();
     try { box.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
   }

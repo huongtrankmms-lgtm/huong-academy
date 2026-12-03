@@ -62,8 +62,8 @@
   function prepare(q, shuffleAns) {
     var idx = q.options.map(function (_, i) { return i; });
     if (shuffleAns && q.type === "mcq") idx = G.shuffle(idx);
-    return { src: q, type: q.type, q: q.q, image: q.image, explain: q.explain, time: q.time || DEFAULT_TIME,
-      options: idx.map(function (i) { return q.options[i]; }), correct: idx.indexOf(q.correct) };
+    return { src: q, map: idx, type: q.type, q: q.q, image: q.image, explain: q.explain, time: q.time || DEFAULT_TIME,
+      options: idx.map(function (i) { return q.options[i]; }), correct: q.correct >= 0 ? idx.indexOf(q.correct) : -1 };
   }
 
   function start(set, mode, shuffleQ, shuffleAns, onlyThese) {
@@ -133,7 +133,32 @@
   function answer(k) {
     if (S.locked) return;
     S.locked = true; cancelAnimationFrame(S.timer);
-    var q = S.list[S.i], ok = k === q.correct, gain = 0;
+    var q = S.list[S.i];
+    var usedMs = performance.now() - S.t0; // tính giờ ngay lúc bấm, không tính thời gian chờ máy chủ
+    if (q.correct < 0 && q.src.qid) {
+      // đáp án nằm trên máy chủ: hỏi rồi mới hiện đúng/sai
+      var box0 = stage.querySelector(".answers"); box0.classList.add("locked");
+      box0.querySelectorAll(".ans").forEach(function (b, j) { b.disabled = true; if (j === k) b.classList.add("is-picked"); });
+      var fb0 = $("#fb"); fb0.innerHTML = '<div class="feedback"><div class="fb-text"><b>Đang chấm…</b></div></div>';
+      var cur = S;
+      G.check(q.src.qid, k >= 0 ? q.map[k] : -1).then(function (d) {
+        if (cur !== S) return;
+        q.src.correct = d.correct; q.correct = q.map.indexOf(d.correct);
+        if (d.explain) { q.src.explain = d.explain; q.explain = d.explain; }
+        reveal(q, k, usedMs);
+      }).catch(function (e) {
+        if (cur !== S) return;
+        fb0.innerHTML = '<div class="feedback bad"><div class="fb-text"><b>Chưa chấm được câu này</b>' + esc(e && e.gate ? e.message : "Mạng chậm hoặc mất kết nối.") +
+          '</div><button class="btn btn-gold" type="button" id="retry">Thử lại</button></div>';
+        $("#retry").addEventListener("click", function () { S.locked = false; S.t0 = performance.now() - usedMs; answer(k); });
+      });
+      return;
+    }
+    reveal(q, k, usedMs);
+  }
+
+  function reveal(q, k, usedMs) {
+    var ok = k === q.correct, gain = 0;
     var box = stage.querySelector(".answers"); box.classList.add("locked");
     box.querySelectorAll(".ans").forEach(function (b, j) {
       b.disabled = true;
@@ -143,7 +168,7 @@
     if (ok) {
       S.right++; S.streak++;
       if (S.mode === "timed") {
-        var used = (performance.now() - S.t0) / (q.time * 1000);
+        var used = usedMs / (q.time * 1000);
         gain = Math.round(500 + 500 * Math.max(0, 1 - used)) + (S.streak >= 3 ? 100 : 0);
       } else gain = 100;
       S.score += gain; G.sfx.right();
