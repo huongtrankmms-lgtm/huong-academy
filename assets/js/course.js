@@ -50,7 +50,10 @@
     function mark(l) {
       cnt.total++;
       if (l.status === "done") cnt.done++; else if (l.status === "doing") cnt.doing++;
-      return ""; // nhãn tiến độ chỉ cô thấy (công tắc ở máy giảng viên), sinh viên không thấy
+      if (TI || l.locked) return "";
+      if (l.status === "done") return '<span class="prog-tag done">✓ Hoàn tất</span>';
+      if (l.status === "doing") return '<span class="prog-tag doing"><i class="half" aria-hidden="true"></i>Đang học</span>';
+      return '<span class="prog-tag todo">Chưa học</span>';
     }
     if (!(c.chapters || []).some(function (ch) { return ch.lessons && ch.lessons.length; }))
       add("chuong-bai", "Chương và bài học", '<div class="state soon"><h3>Bài giảng đang được cập nhật</h3><p style="margin:0">Giảng viên sẽ sớm đưa bài giảng của môn này lên.</p></div>');
@@ -120,7 +123,7 @@
       if (!TI || !cnt.total) return "";
       var pct = Math.round(cnt.done / cnt.total * 100);
       return '<div class="course-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + cnt.total + '" aria-valuenow="' + cnt.done + '"><div class="cp-text"><span>Hoàn tất <b>' + cnt.done + "/" + cnt.total + "</b> bài" +
-        (cnt.doing ? " · đang học " + cnt.doing : "") + "</span>" + (TI ? "<small>Cô bấm HOÀN TẤT / ĐANG HỌC / CHƯA HỌC ở từng bài, chỉ cô thấy, sinh viên không thấy</small>" : "") +
+        (cnt.doing ? " · đang học " + cnt.doing : "") + "</span>" + (TI ? "<small>Cô bấm HOÀN TẤT / ĐANG HỌC / CHƯA HỌC ở từng bài, sinh viên thấy nhãn ngay</small>" : "") +
         '</div><div class="cp-bar"><i style="width:' + pct + '%"></i></div></div>';
     }
     var toc = sections.map(function (s) { return '<a href="#' + s.key + '">' + esc(s.title) + "</a>"; }).join("");
