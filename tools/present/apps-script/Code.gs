@@ -9,7 +9,7 @@
  *  GET ?op=upload&key=SETUP_KEY&folder=..&name=..&size=.. -> link tải lên (chỉ dùng khi cài đặt)
  */
 var FOLDER_ID = '__FOLDER_ID__';        // thư mục "HUONG ACADEMY – PPT TRÌNH CHIẾU (riêng tư)"
-var TEACHER_CODE = '__TEACHER_CODE__';  // mã giảng viên (khóa mã hóa slide)
+var TEACHER_CODE = '__TEACHER_CODE__';  // mã giảng viên (khóa mã hóa slide) – PHẢI TRÙNG mã trong Cổng nội dung (Góc giảng viên)
 var SETUP_KEY = '__SETUP_KEY__';        // chỉ dùng để tải PPT lớn lên lúc cài đặt
 var REPO = 'huongtrankmms-lgtm/huong-academy';
 var REPO_ID = '1480483156';

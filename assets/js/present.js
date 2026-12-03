@@ -17,7 +17,8 @@
   var id = (qs.get("id") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
   var base = ROOT + "assets/present/" + course + "/" + id + "/";
   var lessonUrl = ROOT + "courses/lesson.html?course=" + encodeURIComponent(course) + "&id=" + encodeURIComponent(id);
-  var KEY_STORE = "ha.pv"; // mã trình chiếu riêng (có thể khác mã Góc giảng viên ha.gv)
+  var KEY_STORE = "ha.gv"; // dùng CHUNG mã Góc giảng viên: máy đã đăng nhập Góc giảng viên thì mở thẳng
+  var OLD_STORE = "ha.pv"; // mã trình chiếu riêng kiểu cũ (bỏ dần)
   var POS_STORE = "ha.pv." + course + "." + id;
 
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -97,11 +98,11 @@
     root.className = "pv pv-lock";
     root.innerHTML =
       '<form class="pv-card pv-form" action="#" autocomplete="on" onsubmit="return false">' +
-        '<input type="text" name="username" value="trinhchieu" autocomplete="username" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">' +
+        '<input type="text" name="username" value="giaovien" autocomplete="username" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">' +
         '<span class="pv-pill">GIẢNG VIÊN</span>' +
         "<h1>TRÌNH CHIẾU BÀI GIẢNG</h1>" +
-        '<p class="pv-sub">Nhập mã giảng viên để mở bản trình chiếu có hiệu ứng.</p>' +
-        '<label class="pv-field"><span>Mã trình chiếu</span><input name="code" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Nhập một lần, máy sẽ nhớ" required></label>' +
+        '<p class="pv-sub">Dùng đúng mã cô vẫn vào Góc giảng viên. Nhập một lần, lần sau máy tự mở.</p>' +
+        '<label class="pv-field"><span>Mã giảng viên</span><input name="code" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Mã Góc giảng viên" required></label>' +
         '<label class="pv-check"><input type="checkbox" name="remember" checked> Ghi nhớ trên máy này</label>' +
         (msg ? '<p class="pv-err" role="alert">' + esc(msg) + "</p>" : "") +
         '<button class="pv-btn" type="button">MỞ BÀI GIẢNG</button>' +
@@ -121,7 +122,7 @@
       btn.disabled = true; btn.textContent = "ĐANG KIỂM TRA…";
       tryCode(code).then(function (k) {
         if (!k) { lockScreen("Mã chưa đúng. Cô kiểm tra lại giúp em nhé."); return; }
-        if (remember.checked) store(KEY_STORE, code.trim());
+        if (remember.checked) { store(KEY_STORE, code.trim()); store(OLD_STORE, null); }
         aesKey = k; openDeck();
       }).catch(function () { lockScreen("Trình duyệt không hỗ trợ giải mã. Hãy mở bằng Chrome, Edge hoặc Safari."); });
     }
@@ -156,8 +157,7 @@
       var si = Math.min(Math.max(parseInt(saved[0], 10) || 0, 0), deck.slides.length - 1);
       go(si, Math.min(parseInt(saved[1], 10) || 0, deck.slides[si].steps.length), false);
     }).catch(function () {
-      store(KEY_STORE, null);
-      lockScreen("Không mở được bài giảng (mã đã đổi hoặc mạng lỗi). Nhập lại mã nhé.");
+      lockScreen("Không mở được bài giảng (mạng chập chờn hoặc mã đã đổi). Cô thử lại hoặc nhập lại mã giảng viên nhé.");
     });
   }
 
@@ -382,11 +382,15 @@
     if (!r.ok) throw new Error("nf"); return r.json();
   }).then(function (m) {
     meta = m;
-    var saved = store(KEY_STORE) || store("ha.gv");
-    if (!saved) { lockScreen(); return; }
-    tryCode(saved).then(function (k) {
-      if (k) { aesKey = k; openDeck(); } else { lockScreen("Mã đã lưu không mở được bài này. Nhập lại mã nhé."); }
-    });
+    var gv = store(KEY_STORE), old = store(OLD_STORE);
+    if (!gv && !old) { lockScreen(); return; }
+    // Thử mã Góc giảng viên trước; mã trình chiếu kiểu cũ chỉ dùng tạm khi bài chưa được khoá lại bằng mã mới.
+    (gv ? tryCode(gv) : Promise.resolve(null)).then(function (k) {
+      return k || (old && old !== gv ? tryCode(old) : null);
+    }).then(function (k) {
+      if (k) { aesKey = k; openDeck(); }
+      else lockScreen("Bài này chưa mở được bằng mã đang lưu trên máy. Cô nhập mã giảng viên (mã vào Góc giảng viên) nhé.");
+    }).catch(function () { lockScreen("Trình duyệt không hỗ trợ giải mã. Hãy mở bằng Chrome, Edge hoặc Safari."); });
   }).catch(function () {
     fatal("BÀI NÀY CHƯA CÓ BẢN TRÌNH CHIẾU", "Hiện chỉ có slide PDF. Bản trình chiếu có hiệu ứng sẽ được thêm sau.");
   });
