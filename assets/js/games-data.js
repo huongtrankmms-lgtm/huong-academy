@@ -252,11 +252,25 @@
           Object.keys(st.lists).map(function (k) { return '<option' + (k === st.cur ? " selected" : "") + ">" + esc(k) + "</option>"; }).join("") +
           '</select></label><div class="btn-row"><button class="btn btn-ghost btn-sm" type="button" data-c="add">+ Lớp mới</button>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-c="ren">Đổi tên</button>' +
-          (Object.keys(st.lists).length > 1 ? '<button class="btn btn-ghost btn-sm" type="button" data-c="del">Xóa lớp</button>' : "") + "</div>";
+          (Object.keys(st.lists).length > 1 ? '<button class="btn btn-ghost btn-sm" type="button" data-c="del">Xóa lớp</button>' : "") +
+          (window.HA_SHEET && window.HA_SHEET.gate && window.HA.store.get("gv") ? '<button class="btn btn-lime btn-sm" type="button" data-c="today">📋 Lấy tên đã điểm danh hôm nay</button>' : "") + "</div>";
         wrap.querySelector("select").addEventListener("change", function (e) { var st2 = classes(); st2.cur = e.target.value; saveClasses(st2); ta.value = Names.get(); onChange(); });
         wrap.querySelectorAll("[data-c]").forEach(function (b) {
           b.addEventListener("click", function () {
             var st2 = classes(), act = b.getAttribute("data-c"), nm;
+            if (act === "today") {
+              b.disabled = true; b.textContent = "ĐANG LẤY…";
+              window.HA_SHEET.fetchGate("today").then(function (d) {
+                var seen = {}, list = (d.rows || []).filter(function (r) { if (seen[r.mssv]) return false; seen[r.mssv] = 1; return true; });
+                if (!list.length) list = d.roster || [];
+                if (!list.length) { window.HA.toast("Hôm nay chưa có ai điểm danh.", "err"); return; }
+                ta.value = list.map(function (r) { return (r.ten || r.mssv) + (r.mssv ? "\t" + r.mssv : ""); }).join("\n");
+                Names.set(ta.value); onChange();
+                window.HA.toast("Đã lấy " + list.length + " bạn.", "ok");
+              }).catch(function (e) { window.HA.toast("Chưa lấy được: " + e.message, "err"); })
+                .then(function () { b.disabled = false; b.textContent = "📋 Lấy tên đã điểm danh hôm nay"; });
+              return;
+            }
             if (act === "add") {
               nm = (window.prompt("Tên lớp mới (ví dụ: DH22TK1):", "") || "").trim();
               if (!nm) return; if (!(nm in st2.lists)) st2.lists[nm] = ""; st2.cur = nm;
