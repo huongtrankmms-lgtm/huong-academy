@@ -85,3 +85,4 @@ Theo TDD v3, mục 9.1, 9.2, 9.3, 9.5 và 10.1.
 - Trạng thái đang tải / thành công / lỗi (có nút Thử lại) cho mọi nội dung; báo lỗi thân thiện khi link PDF, hình, video hỏng.
 - 14 hình minh họa SVG, 3 slide PDF mẫu, nhạc nền không lời tự tạo (không vướng bản quyền).
 - Chỗ cắm Đợt 2: `assets/js/config.js` (Supabase URL, publishable key, features).
+- 2026-12-03: Khoá đề thi & bài tập: Giữa kỳ/Cuối kỳ chỉ hiện tên + "Chưa mở" tới khi dòng BAI_TAP ghi mo_cho_sv = Có; phần Nhiệm vụ của bài gắn đề thi cũng ẩn. Cổng nội dung làm tương tự ở phía máy chủ và chặn tải file đề.

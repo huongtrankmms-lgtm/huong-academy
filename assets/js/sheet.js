@@ -233,8 +233,11 @@
       // Khoá: cổng nội dung đánh dấu "khoa"; khi chưa có cổng thì tự xét: dòng ghi mo_cho_sv "Có" mới mở,
       // ghi "Không" là khoá, để trống thì theo bài gắn kèm (thi giữa/cuối kỳ không gắn bài = khoá).
       var mo = slug(r.mo_cho_sv);
-      var open = GATE ? r.khoa !== "Có" : (/^c[oó]$/.test(mo) ? true : /^kh[oô]ng$/.test(mo) ? false : !!(ref && !ref.locked));
+      var exam = kind === "giua-ky" || kind === "cuoi-ky"; // đề thi: chỉ mở khi dòng đó ghi "Có"
+      var open = GATE ? r.khoa !== "Có" : (/^c[oó]$/.test(mo) ? true : /^kh[oô]ng$/.test(mo) || exam ? false : !!(ref && !ref.locked));
       if (!open) {
+        // đề thi còn khoá: ẩn luôn phần "Nhiệm vụ" của bài gắn kèm (thường chép lại đề)
+        if (exam && ref && lessons[cid + "/" + ref.id]) delete lessons[cid + "/" + ref.id].task;
         assignments.push({ course: cid, kind: kind, title: r.tieu_de, locked: true, due: r.han_nop || "",
           lesson: ref && !ref.locked ? { id: ref.id, number: no } : null, steps: [], deliverable: "", weight: "", brief: "", submit: "" });
         return;

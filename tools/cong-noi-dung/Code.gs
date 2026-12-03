@@ -228,11 +228,13 @@ function rowLesson_(f, r) {
 // hoặc dòng gắn với một bài (so_bai) mà máy này đã được mở, và mo_cho_sv của dòng không ghi "Không".
 // Thi giữa kỳ/cuối kỳ không gắn bài thì luôn khoá cho tới khi ghi "Có".
 var TASK_KEEP = ['ma_mon', 'loai', 'tieu_de', 'so_bai', 'han_nop'];
+function isExam_(r) { return /giữa|giua|cuối|cuoi/i.test(String(r.loai || '')); }
 function taskOpen_(who, f, r) {
   if (who.teacher) return true;
   var m = String(r.mo_cho_sv || '').trim().toLowerCase();
   if (m === 'có' || m === 'co') return true;
   if (m === 'không' || m === 'khong') return false;
+  if (isExam_(r)) return false;
   var key = rowLesson_(f, r);
   return !!key && can_(who, f, key);
 }
@@ -241,7 +243,12 @@ function contentFor_(who) {
   var f = full_(), t = f.tabs;
   var bai = t.BAI_HOC.map(function (r) {
     var key = mon_(r.ma_mon) + '/' + String(r.ma_bai || '').trim();
-    if (can_(who, f, key)) { var o = JSON.parse(JSON.stringify(r)); o.mo_cho_sv = 'Có'; return o; }
+    if (can_(who, f, key)) {
+      var o = JSON.parse(JSON.stringify(r)); o.mo_cho_sv = 'Có';
+      // đề thi gắn bài này còn khoá thì không gửi phần "Nhiệm vụ" (thường chép lại đề)
+      if (t.BAI_TAP.some(function (x) { return isExam_(x) && rowLesson_(f, x) === key && !taskOpen_(who, f, x); })) o.nhiem_vu = '';
+      return o;
+    }
     var s = {}; LOCKED_KEEP.forEach(function (k) { s[k] = r[k] || ''; }); s.mo_cho_sv = 'Không';
     return s; // bài chưa mở: chỉ còn tên bài
   });
