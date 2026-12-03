@@ -28,6 +28,8 @@ jobs:
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # luôn lấy bản mới nhất (lần chạy xếp hàng sau không làm lại bài vừa xong)
 
       - name: Hỏi Drive xem PPT nào vừa sửa
         id: check
@@ -60,6 +62,12 @@ jobs:
           git commit -q -m "Trình chiếu: tự cập nhật từ PPT trên Drive"
           git pull -q --rebase origin main && git push -q origin HEAD:main
           gh api -X POST "repos/${{ github.repository }}/pages/builds" > /dev/null || true
+
+      - name: Còn bài cần khoá lại bằng mã mới -> tự chạy tiếp ngay (không chờ lịch)
+        if: success() && steps.check.outputs.more == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/present-sync.yml/dispatches" -f ref=main
 
       - name: Giữ lịch chạy luôn bật
         if: always()

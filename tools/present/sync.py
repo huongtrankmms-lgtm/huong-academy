@@ -141,6 +141,7 @@ def check():
             min(len(rekey), REKEY_PER_RUN), ', '.join(rekey[:REKEY_PER_RUN]),
             '; còn %d bài lần chạy sau' % (len(rekey) - REKEY_PER_RUN) if len(rekey) > REKEY_PER_RUN else ''))
         changed = sorted(changed + rekey[:REKEY_PER_RUN])
+    out('more', 1 if len(rekey) > REKEY_PER_RUN else 0)
     if not changed:
         print('Không có PPT nào thay đổi (%d bài). Không làm gì.' % len(best))
         out('changed', 0)

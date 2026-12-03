@@ -121,11 +121,36 @@
       if (btn.disabled) return;
       btn.disabled = true; btn.textContent = "ĐANG KIỂM TRA…";
       tryCode(code).then(function (k) {
-        if (!k) { lockScreen("Mã chưa đúng. Cô kiểm tra lại giúp em nhé."); return; }
+        if (!k) {
+          return isTeacher(code).then(function (ok) {
+            if (ok) { store(KEY_STORE, code.trim()); store(OLD_STORE, null); waitScreen(); }
+            else lockScreen("Mã chưa đúng. Cô kiểm tra lại giúp em nhé.");
+          });
+        }
         if (remember.checked) { store(KEY_STORE, code.trim()); store(OLD_STORE, null); }
         aesKey = k; openDeck();
       }).catch(function () { lockScreen("Trình duyệt không hỗ trợ giải mã. Hãy mở bằng Chrome, Edge hoặc Safari."); });
     }
+  }
+
+  function isTeacher(code) {
+    var C = window.HA_CONFIG || {}, G = (C.contentGateUrl || "").trim();
+    if (!G) return Promise.resolve(false);
+    return fetch(G + (G.indexOf("?") < 0 ? "?" : "&") + "op=ping&gv=" + encodeURIComponent(String(code).trim()), { credentials: "omit" })
+      .then(function (r) { return r.json(); }).then(function (d) { return !!(d && d.teacher); }).catch(function () { return false; });
+  }
+  function waitScreen() {
+    root.className = "pv pv-lock";
+    root.innerHTML =
+      '<div class="pv-card">' +
+        '<span class="pv-pill">GIẢNG VIÊN</span>' +
+        "<h1>BÀI NÀY ĐANG CẬP NHẬT</h1>" +
+        '<p class="pv-sub">Máy đã nhận đúng mã giảng viên của cô, không cần gõ lại. Bài này đang được khoá lại bằng mã mới, vài phút nữa sẽ tự mở.</p>' +
+        '<button class="pv-btn" type="button">THỬ LẠI</button>' +
+        '<a class="pv-link" href="' + esc(lessonUrl) + '">← Quay lại trang bài học</a>' +
+      "</div>";
+    root.querySelector("button").addEventListener("click", function () { location.reload(); });
+    setTimeout(function () { location.reload(); }, 120000);
   }
 
   function fatal(title, msg) {
@@ -388,8 +413,12 @@
     (gv ? tryCode(gv) : Promise.resolve(null)).then(function (k) {
       return k || (old && old !== gv ? tryCode(old) : null);
     }).then(function (k) {
-      if (k) { aesKey = k; openDeck(); }
-      else lockScreen("Bài này chưa mở được bằng mã đang lưu trên máy. Cô nhập mã giảng viên (mã vào Góc giảng viên) nhé.");
+      if (k) { aesKey = k; openDeck(); return; }
+      // Mã trên máy là mã giảng viên đúng (máy chủ xác nhận) -> bài chỉ đang được khoá lại bằng mã mới: KHÔNG bắt gõ lại.
+      return (gv ? isTeacher(gv) : Promise.resolve(false)).then(function (ok) {
+        if (ok) waitScreen();
+        else lockScreen("Bài này chưa mở được bằng mã đang lưu trên máy. Cô nhập mã giảng viên (mã vào Góc giảng viên) nhé.");
+      });
     }).catch(function () { lockScreen("Trình duyệt không hỗ trợ giải mã. Hãy mở bằng Chrome, Edge hoặc Safari."); });
   }).catch(function () {
     fatal("BÀI NÀY CHƯA CÓ BẢN TRÌNH CHIẾU", "Hiện chỉ có slide PDF. Bản trình chiếu có hiệu ứng sẽ được thêm sau.");
