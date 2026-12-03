@@ -25,19 +25,13 @@
     H.done(heroEl);
     // Kiểu Kahoot: sinh viên gõ mã PIN giảng viên đưa trên lớp là vào thẳng bài đó
     if (window.HA_SHEET && window.HA_SHEET.gate && window.HA_PIN) {
-      var row = H.$(".btn-row", heroEl), pb = document.createElement("button");
-      pb.type = "button"; pb.className = "btn btn-blue"; pb.textContent = "ĐIỂM DANH / NHẬP MÃ";
+      var row = H.$(".btn-row", heroEl), pb = document.createElement("a");
+      pb.className = "btn btn-blue"; pb.textContent = "ĐIỂM DANH"; pb.href = H.url("diem-danh/index.html");
       row.appendChild(pb);
-      pb.addEventListener("click", pinModal);
     }
     H.$(".scroll-down", heroEl).addEventListener("click", function () { H.$("#courses").scrollIntoView({ behavior: "smooth" }); });
     var img = H.$(".lms-stage img", heroEl);
     img.addEventListener("error", function () { if (!/hero\.svg$/.test(img.src)) img.src = H.resolve("assets/img/hero.svg"); });
-  }
-
-  function pinModal() {
-    var m = H.modal("Điểm danh & vào bài", '<p class="muted" style="margin:0 0 6px">Gõ mã PIN 6 số giảng viên chiếu cuối buổi.</p><div class="pin-box"></div>', "");
-    window.HA_PIN.render(H.$(".pin-box", m), {});
   }
 
   function render(home, courses) {

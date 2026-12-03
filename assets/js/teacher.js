@@ -165,7 +165,7 @@
     el.className = "pin-show"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Mã QR điểm danh cuối buổi");
     el.innerHTML = '<div class="ps-title">' + esc(titleOf(key)) + '</div>' +
       '<div class="ps-row"><div class="ps-qr">' + qrSVG(lessonLink(key, pin.pin)) + '</div>' +
-      '<div><div class="ps-help">Quét QR bằng camera điện thoại<br>hoặc vào web, bấm <b>Điểm danh / Nhập mã</b></div><div class="ps-pin">' + esc(pin.pin.slice(0, 3) + " " + pin.pin.slice(3)) + "</div>" +
+      '<div><div class="ps-help">Quét QR bằng camera điện thoại<br>hoặc vào web → menu <b>Điểm danh</b>, gõ mã</div><div class="ps-pin">' + esc(pin.pin.slice(0, 3) + " " + pin.pin.slice(3)) + "</div>" +
       '<div class="ps-help">Còn <b class="ps-left">5:00</b> · Đã điểm danh: <b class="ps-count">0</b></div></div></div>' +
       '<div class="ps-names"></div>' +
       '<div class="btn-row"><button class="btn btn-ghost" data-x>THU NHỎ</button><button class="btn btn-ghost" data-fs>TOÀN MÀN HÌNH</button><button class="btn btn-ghost" data-closepin>KẾT THÚC SỚM</button></div>';

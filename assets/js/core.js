@@ -64,6 +64,7 @@
   var NAV = [
     { id: "home", label: "Trang chủ", href: "index.html", sub: "Giới thiệu" },
     { id: "courses", label: "Môn học", href: "courses/index.html", sub: "Tất cả lớp học của bạn" },
+    { id: "diem-danh", label: "Điểm danh", href: "diem-danh/index.html", sub: "Quét QR / nhập mã cuối buổi để mở bài" },
     { id: "bai-tap", label: "Bài tập & Thi", href: "bai-tap/index.html", sub: "Nhóm · cá nhân · giữa kỳ · cuối kỳ" },
     { id: "media", label: "Media", href: "media/index.html", sub: "Video, audio, hình, PDF" },
     { id: "games", label: "Games", href: "games/index.html", sub: "Trắc nghiệm, Đúng/Sai" }
