@@ -66,7 +66,7 @@
     { id: "courses", label: "Môn học", href: "courses/index.html", sub: "Tất cả lớp học của bạn" },
     { id: "bai-tap", label: "Bài tập & Thi", href: "bai-tap/index.html", sub: "Nhóm · cá nhân · giữa kỳ · cuối kỳ" },
     { id: "media", label: "Media", href: "media/index.html", sub: "Video, audio, hình, PDF" },
-    { id: "games", label: "Games", href: "games/index.html", sub: "Game kiến thức và Timer lớp học" }
+    { id: "games", label: "Games", href: "games/index.html", sub: "Trắc nghiệm, vòng quay, đua vịt, Timer" }
   ];
 
   function renderHeader() {

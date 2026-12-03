@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## Games: trắc nghiệm, vòng quay, đua vịt – 03/12/2026
+- Trang Games mở thật (Đợt 2, phần không cần tài khoản). Trắc nghiệm 4 đáp án và Đúng/Sai, 2 chế độ: **Luyện tập** (có giải thích) và **Thử thách bấm giờ** (đúng và nhanh nhiều điểm, chuỗi 3 câu đúng +100). Âm thanh đúng/sai, nút toàn màn hình để chiếu lớp, chơi lại câu sai, kỷ lục lưu trên máy (`games/play.html?bo=…`, `assets/js/quiz.js`).
+- Câu hỏi nằm trong Google Sheet mới **"HUONG ACADEMY – Trò chơi"** (thư mục Drive HUONG ACADEMY, tab `TRO_CHOI`, mỗi dòng một câu; mã trong `config.js` → `gamesSheetId`). Dự phòng: `content/games.json`.
+- **Vòng quay gọi tên** (`games/vong-quay.html`) và **Đua vịt** (`games/dua-vit.html`): dán danh sách lớp (dán thẳng từ Excel, tự bỏ cột STT/MSSV), không gọi lại người đã gọi. Danh sách chỉ lưu trên máy đang dùng.
+- **Thêm bộ câu hỏi** (`games/chuyen-doi.html`): dán file mẫu Kahoot, CSV Blooket hoặc chữ từ Word/PDF (Câu 1… A. B. C. D. Đáp án: B) → chơi thử → sao chép dán vào Sheet.
+- Hai bộ mẫu soạn từ bài giảng Kỹ thuật in (12 câu 4 đáp án, 10 câu Đúng/Sai). XP và bảng xếp hạng nối sau khi có Supabase.
+
 ## Mọi thứ ở 1 thư mục Google Drive – 02/12/2026
 - Slide PDF 13 bài (In ấn, Bao bì) chuyển sang thư mục Google Drive "HUONG ACADEMY", cùng chỗ với Sheet nội dung mới, tất cả trong Drive của giảng viên (mã mới trong `config.js`). Thay slide trên Drive bằng "Tải phiên bản mới lên" là web tự cập nhật, không cần GitHub. 4 file lớn (In Bài 1, 3; Bao bì Bài 1, 5) được nén hình nhẹ để tải lên.
 - Trình chiếu có hiệu ứng cho giảng viên (Kỹ thuật in Bài 4), xem `docs/TRINH-CHIEU.md`.

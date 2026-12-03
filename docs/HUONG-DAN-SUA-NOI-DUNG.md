@@ -27,6 +27,12 @@ Nếu web không đọc được Sheet (mất mạng, file bị đổi quyền),
 
 Kỹ thuật: mã Sheet nằm ở `assets/js/config.js` (`contentSheetId`), bộ đọc ở `assets/js/sheet.js` (đọc tab qua `docs.google.com/.../gviz/tq?tqx=out:csv`). Để trống `contentSheetId` thì web quay về đọc `content/*.json` như trước.
 
+## Trò chơi: Google Sheet "HUONG ACADEMY – Trò chơi"
+- Nằm trong thư mục Drive HUONG ACADEMY. Tab **TRO_CHOI**: mỗi dòng là một câu hỏi. Các dòng cùng `ten_bo` = cùng một trò chơi.
+- `loai`: *4 đáp án* hoặc *Đúng/Sai*. `dap_an_dung`: A, B, C, D (hoặc Đúng / Sai). `giay`: số giây ở chế độ bấm giờ. `hien`: ghi *Không* để ẩn câu.
+- Sửa chữ, thêm dòng, xóa dòng → khoảng 1 phút sau tải lại trang Games là thấy.
+- Có sẵn câu hỏi ở Kahoot, Blooket, Word: vào web → Games → **Thêm bộ câu hỏi**, dán vào, bấm Sao chép rồi dán vào dòng trống đầu tiên của tab TRO_CHOI.
+
 ## Cách cũ: sửa file JSON trên GitHub (chỉ còn dùng cho Trang chủ `content/home.json`)
 1. Mở repo trên GitHub → vào thư mục `content/` → bấm vào file cần sửa (ví dụ `printing.json`).
 2. Bấm biểu tượng **cây bút** (Edit this file).

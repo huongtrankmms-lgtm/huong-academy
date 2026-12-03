@@ -11,6 +11,8 @@ window.HA_CONFIG = {
   // Mã Google Sheet chứa nội dung (môn học, bài học, tài liệu). Giảng viên sửa Sheet là web tự cập nhật.
   // Sheet phải chia sẻ "Bất kỳ ai có đường liên kết – Người xem". Để trống "" = dùng các file content/*.json.
   contentSheetId: "1eR433X4ddvZlGn4_L5z0P9754qtMr7fsQScr7eoRIhc",
+  // Mã Google Sheet "HUONG ACADEMY – Trò chơi" (tab TRO_CHOI, mỗi dòng một câu hỏi). Để trống "" = dùng content/games.json.
+  gamesSheetId: "1hDoGQecR1fkBwJt00_slGkMpX96vib41BL0ytUKF9ho",
   // Đợt 2: Project URL + publishable (anon) key của Supabase
   supabaseUrl: "",
   supabasePublishableKey: "",
@@ -23,7 +25,7 @@ window.HA_CONFIG = {
   },
   // Bật dần theo từng đợt (mục 10 của TDD v3)
   features: {
-    games: false,       // Đợt 2: quiz MCQ, Đúng/Sai, Timed Challenge
+    games: true,        // Đợt 2: quiz MCQ, Đúng/Sai, Timed Challenge (chơi không cần tài khoản)
     xp: false,          // Đợt 2: XP, cấp độ, huy hiệu, bảng xếp hạng
     profile: false,     // Đợt 2: hồ sơ ẩn danh, mã lớp, mã khôi phục
     assignments: false, // Đợt 3: bài tập, giữa kỳ, cuối kỳ

@@ -1,0 +1,194 @@
+/* =========================================================
+   HUONG ACADEMY – Dữ liệu trò chơi + tiện ích chung cho Games
+   - Câu hỏi đọc từ Google Sheet "HUONG ACADEMY – Trò chơi"
+     (tab TRO_CHOI, mỗi dòng một câu). Mã file: config.gamesSheetId.
+   - Không đọc được Sheet → dùng content/games.json.
+   - Chỉ 2 kiểu câu: 4 đáp án (chọn 1) và Đúng/Sai (TDD v3).
+   - Âm thanh đúng/sai, tích tắc: Web Audio, không cần file.
+   ========================================================= */
+(function () {
+  "use strict";
+  var CFG = window.HA_CONFIG || {};
+  var SHEET_ID = (CFG.gamesSheetId || "").trim();
+  var TAB = "TRO_CHOI";
+  var CACHE_KEY = "ha.gamesCache", CACHE_MS = 60 * 1000;
+
+  function slugify(s) {
+    return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "bo";
+  }
+  function norm(s) { return slugify(s).replace(/-/g, ""); }
+  function isTF(loai) { var n = norm(loai); return /dungsai|truefalse|ds|tf/.test(n) && !/4/.test(n); }
+  function tfValue(v) {
+    var n = norm(v);
+    if (/^(dung|d|true|t|yes|co|1)$/.test(n)) return 0;
+    if (/^(sai|s|false|f|no|khong|0|2)$/.test(n)) return 1;
+    return -1;
+  }
+  function letterIndex(v, count) {
+    var s = String(v || "").trim(), m;
+    if (!s) return -1;
+    if ((m = /^[A-Da-d]\b/.exec(s))) return "abcd".indexOf(m[0].toLowerCase());
+    if ((m = /^([1-4])\b/.exec(s))) return Number(m[1]) - 1;
+    return -1;
+  }
+
+  /* Một dòng (đã đổi tiêu đề sang chữ thường) → câu hỏi chuẩn, hoặc null nếu thiếu */
+  function rowToQuestion(r) {
+    var q = (r.cau_hoi || "").trim();
+    if (!q) return null;
+    var time = parseInt(r.giay, 10);
+    var base = { q: q, time: time >= 5 && time <= 240 ? time : 0, explain: (r.giai_thich || "").trim(), image: (r.hinh || "").trim() };
+    var opts = [r.dap_an_a, r.dap_an_b, r.dap_an_c, r.dap_an_d].map(function (x) { return String(x || "").trim(); });
+    var filled = opts.filter(Boolean).length;
+    var tf = isTF(r.loai) || (filled === 0 && tfValue(r.dap_an_dung) >= 0);
+    if (tf) {
+      var v = tfValue(r.dap_an_dung);
+      if (v < 0) return null;
+      base.type = "tf"; base.options = ["Đúng", "Sai"]; base.correct = v;
+      return base;
+    }
+    // giữ vị trí A–D như giảng viên soạn, bỏ ô trống ở cuối
+    while (opts.length && !opts[opts.length - 1]) opts.pop();
+    if (opts.length < 2 || opts.some(function (o) { return !o; })) return null;
+    var c = letterIndex(r.dap_an_dung, opts.length);
+    if (c < 0 || c >= opts.length) {
+      // cho phép ghi nguyên văn đáp án đúng
+      var want = norm(r.dap_an_dung);
+      c = opts.map(norm).indexOf(want);
+    }
+    if (c < 0) return null;
+    base.type = "mcq"; base.options = opts; base.correct = c;
+    return base;
+  }
+
+  function fromRows(rows) {
+    var sets = [], byId = {};
+    rows.forEach(function (r) {
+      var title = (r.ten_bo || "").trim();
+      if (!title) return;
+      var id = slugify(title), q = rowToQuestion(r);
+      if (!byId[id]) { byId[id] = { id: id, title: title, course: slugify(r.ma_mon || "chung"), questions: [], skipped: 0 }; sets.push(byId[id]); }
+      if (q) byId[id].questions.push(q); else byId[id].skipped++;
+    });
+    return { sets: sets.filter(function (s) { return s.questions.length; }) };
+  }
+
+  function fetchSheet() {
+    var url = "https://docs.google.com/spreadsheets/d/" + encodeURIComponent(SHEET_ID) +
+      "/gviz/tq?tqx=out:csv&headers=1&sheet=" + encodeURIComponent(TAB) + "&_=" + Math.floor(Date.now() / CACHE_MS);
+    var ctrl = "AbortController" in window ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 10000);
+    return fetch(url, { signal: ctrl ? ctrl.signal : undefined, credentials: "omit" })
+      .then(function (r) { if (!r.ok) throw new Error("sheet " + r.status); return r.text(); })
+      .then(function (t) {
+        if (/^\s*</.test(t)) throw new Error("sheet not public");
+        var rows = window.HA_SHEET._parseCSV(t);
+        if (!rows.length) return [];
+        var head = rows[0].map(function (h) { return String(h).trim().toLowerCase(); });
+        return rows.slice(1).map(function (r) {
+          var o = {}; head.forEach(function (h, i) { if (h) o[h] = String(r[i] == null ? "" : r[i]).trim(); }); return o;
+        }).filter(function (o) { return !/^(không|khong|ẩn|an|no|0|false)$/i.test(o.hien || ""); });
+      })
+      .finally(function () { clearTimeout(timer); });
+  }
+
+  var promise = null;
+  function load() {
+    if (promise) return promise;
+    var fallback = function () {
+      return window.HA.loadJSON("content/games.json").then(function (d) { return { sets: d.sets || [], source: "file" }; });
+    };
+    if (!SHEET_ID || !window.HA_SHEET) { promise = fallback(); return promise; }
+    try {
+      var c = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
+      if (c && c.id === SHEET_ID && Date.now() - c.at < CACHE_MS) { promise = Promise.resolve(fromRows(c.rows)); return promise; }
+    } catch (e) {}
+    promise = fetchSheet().then(function (rows) {
+      var d = fromRows(rows);
+      if (!d.sets.length) throw new Error("no games");
+      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: SHEET_ID, at: Date.now(), rows: rows })); } catch (e) {}
+      d.source = "sheet";
+      return d;
+    }).catch(function (e) {
+      if (window.console) console.warn("[HUONG ACADEMY] Không đọc được Sheet trò chơi, dùng content/games.json.", e && e.message);
+      return fallback();
+    });
+    promise.catch(function () { promise = null; });
+    return promise;
+  }
+  function find(id) {
+    if (id === "__thu") { // bộ chơi thử từ trang Chuyển đổi
+      try { var d = JSON.parse(sessionStorage.getItem("ha.trialSet") || "null"); if (d) return Promise.resolve(d); } catch (e) {}
+    }
+    return load().then(function (d) { return d.sets.filter(function (s) { return s.id === id; })[0] || null; });
+  }
+
+  /* ---------- âm thanh trò chơi ---------- */
+  var Sfx = (function () {
+    var ctx = null, on = window.HA ? window.HA.store.get("sfx", "1") !== "0" : true;
+    function unlock() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) ctx = new AC();
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    }
+    function tone(freq, start, dur, type, vol, slideTo) {
+      if (!on || !unlock()) return;
+      var t = ctx.currentTime + (start || 0), o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur + 0.05);
+    }
+    return {
+      unlock: unlock,
+      isOn: function () { return on; },
+      set: function (v) { on = !!v; if (window.HA) window.HA.store.set("sfx", on ? "1" : "0"); },
+      right: function () { tone(660, 0, 0.14, "triangle", 0.25); tone(880, 0.1, 0.14, "triangle", 0.25); tone(1320, 0.2, 0.28, "triangle", 0.22); },
+      wrong: function () { tone(220, 0, 0.35, "sawtooth", 0.12, 140); tone(165, 0.12, 0.4, "square", 0.06, 110); },
+      tick: function () { tone(1200, 0, 0.05, "square", 0.05); },
+      tock: function () { tone(800, 0, 0.05, "square", 0.04); },
+      start: function () { tone(523, 0, 0.12, "triangle", 0.2); tone(659, 0.12, 0.12, "triangle", 0.2); tone(784, 0.24, 0.12, "triangle", 0.2); tone(1047, 0.36, 0.35, "triangle", 0.22); },
+      win: function () { [523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { tone(f, i * 0.12, 0.22, "triangle", 0.22); }); },
+      quack: function () { tone(520, 0, 0.12, "sawtooth", 0.08, 380); tone(500, 0.13, 0.14, "sawtooth", 0.08, 340); }
+    };
+  })();
+
+  /* ---------- danh sách tên (vòng quay, đua vịt): chỉ lưu trên máy này ---------- */
+  var Names = {
+    get: function () { return window.HA.store.get("names", ""); },
+    set: function (t) { window.HA.store.set("names", t); },
+    /* Dán từ Excel/Sheet: mỗi dòng 1 người. Nhiều cột → bỏ cột số (STT, MSSV), ghép các cột chữ (Họ lót + Tên). */
+    parse: function (text) {
+      var seen = {}, out = [];
+      String(text || "").split(/\r?\n/).forEach(function (line) {
+        var cells = line.split(/\t|;/).map(function (c) { return c.trim(); }).filter(Boolean);
+        // bỏ dòng tiêu đề của bảng (STT, MSSV, Họ và tên…)
+        if (cells.some(function (c) { return /^(stt|tt|mssv|mã sv|mã số sinh viên|họ và tên|họ tên|họ lót|họ đệm|tên|lớp|ghi chú)$/i.test(c); })) return;
+        if (cells.length > 1) cells = cells.filter(function (c) { return !/^[\d\s.\-_/]+$/.test(c) && !/^[A-Z]{0,3}\d{5,}$/i.test(c); });
+        var name = cells.join(" ").replace(/^\d+[.)]\s*/, "").replace(/\s+/g, " ").trim();
+        if (!name || /^(stt|họ và tên|ho va ten|họ tên|tên|mssv|họ lót)$/i.test(name)) return;
+        var base = name, n = 1;
+        while (seen[name.toLowerCase()]) { n++; name = base + " (" + n + ")"; }
+        seen[name.toLowerCase()] = 1; out.push(name);
+      });
+      return out;
+    }
+  };
+
+  /* ---------- toàn màn hình (chiếu lớp) ---------- */
+  function toggleFull(el) {
+    var d = document;
+    if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    var req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) req.call(el); else document.body.classList.toggle("pseudo-full");
+  }
+
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  window.HA_GAMES = { load: load, find: find, fromRows: fromRows, rowToQuestion: rowToQuestion, slugify: slugify, sfx: Sfx, names: Names, toggleFull: toggleFull, shuffle: shuffle };
+})();
