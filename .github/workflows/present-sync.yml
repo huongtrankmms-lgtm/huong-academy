@@ -3,6 +3,9 @@
 # Có bài đổi thì dựng lại ĐÚNG bài đó và đưa lên web. Chi tiết: docs/TRINH-CHIEU.md
 name: Tự cập nhật trình chiếu
 on:
+  push:
+    branches: [main]
+    paths: ['tools/present/**', '.github/workflows/present-sync.yml']
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
