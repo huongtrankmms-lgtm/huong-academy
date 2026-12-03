@@ -41,7 +41,8 @@
     });
     countEl.textContent = list.length ? list.length + " mục" : "";
     if (!list.length) {
-      grid.innerHTML = '<div class="state" style="grid-column:1/-1"><h3>Chưa có mục nào</h3><p>Không có tài liệu khớp bộ lọc. Thử chọn “Tất cả”.</p></div>';
+      grid.innerHTML = TI || items.length ? '<div class="state" style="grid-column:1/-1"><h3>Chưa có mục nào</h3><p>Không có tài liệu khớp bộ lọc. Thử chọn “Tất cả”.</p></div>'
+        : '<div class="state" style="grid-column:1/-1"><h3>Chưa có tài liệu nào được mở</h3></div>';
       return;
     }
     grid.innerHTML = list.map(function (it) {
@@ -125,6 +126,8 @@
       // sinh viên không xem video ngoài lớp (video chỉ chiếu trên lớp); máy giảng viên thấy đủ
       TI = window.HA_SHEET && window.HA_SHEET.teacherInfo && window.HA_SHEET.teacherInfo();
       if (!TI) items = items.filter(function (it) { return it.type !== "video"; });
+      // sinh viên: trang gọn, không bộ lọc
+      if (!TI) { var fl = H.$(".filters"); if (fl) fl.style.display = "none"; state.course = "all"; state.type = "all"; }
       if (items.some(function (it) { return !COURSES[it.course]; })) COURSES.chung = "Chung";
       items.forEach(function (it) { if (!COURSES[it.course]) it.course = "chung"; });
       if (!COURSES[state.course]) state.course = "all";
