@@ -51,14 +51,15 @@
 
   function lockScreen(msg) {
     root.innerHTML =
-      '<div class="card gv-login">' +
+      '<form class="card gv-login" method="post" action="#" autocomplete="on">' +
         "<h2>NHẬP MÃ GIẢNG VIÊN</h2>" +
-        '<p class="muted">Cùng mã cô dùng để mở Trình chiếu. Nhập một lần, máy này sẽ nhớ.</p>' +
-        '<label class="gv-field"><span>Mã giảng viên</span><span class="gv-pw"><input name="code" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Mã của cô"><button class="gv-eye" type="button" aria-label="Hiện mã">👁</button></span></label>' +
+        '<p class="muted">Nhập một lần, máy này sẽ nhớ. Trình duyệt sẽ hỏi <b>Lưu mật khẩu</b>: cô bấm Lưu để lần sau dùng vân tay hoặc Face ID.</p>' +
+        '<input type="text" name="username" value="giaovien" autocomplete="username" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">' +
+        '<label class="gv-field"><span>Mã giảng viên</span><span class="gv-pw"><input name="password" id="gv-code" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Mã của cô"><button class="gv-eye" type="button" aria-label="Hiện mã">👁</button></span></label>' +
         (msg ? '<p class="gv-err" role="alert">' + esc(msg) + "</p>" : "") +
-        '<button class="btn btn-lime" type="button">VÀO GÓC GIÁO VIÊN</button>' +
-      "</div>";
-    var input = root.querySelector("input"), btn = root.querySelector(".btn-lime");
+        '<button class="btn btn-lime" type="submit">VÀO GÓC GIÁO VIÊN</button>' +
+      "</form>";
+    var form = root.querySelector("form"), input = root.querySelector("#gv-code"), btn = root.querySelector(".btn-lime");
     root.querySelector(".gv-eye").addEventListener("click", function () { input.type = input.type === "password" ? "text" : "password"; input.focus(); });
     try { input.focus(); } catch (e) {}
     function submit() {
@@ -74,8 +75,7 @@
         render();
       }).catch(function () { lockScreen("Không kiểm tra được mã (mạng hoặc trình duyệt). Thử lại bằng Chrome hoặc Safari."); });
     }
-    btn.addEventListener("click", submit);
-    input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+    form.addEventListener("submit", function (e) { e.preventDefault(); submit(); });
   }
 
   /* ---------- nội dung trang ---------- */
