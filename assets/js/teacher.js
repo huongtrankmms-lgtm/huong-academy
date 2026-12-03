@@ -18,11 +18,23 @@
     { icon: "🎞️", title: "Thư mục PPT trình chiếu", text: "Thả PPT mới vào đây, bản trình chiếu tự cập nhật.", href: "https://drive.google.com/drive/folders/1zFz3RGxG3pZdMMGBsktB7Z6RkUBtdm07" },
     { icon: "🗺️", title: "Bản đồ tài liệu", text: "Mọi thứ của HUONG ACADEMY nằm ở đâu.", href: "https://docs.google.com/document/d/1GiYE8-aH0Lw9r8RIWTnRI0ian10t6WC9z3uQ804KAvM/edit" }
   ];
+  // Hộp "SỬA NỘI DUNG" đầu trang: bấm thẳng tới chỗ sửa (chỉ trên Góc giảng viên)
+  var EDIT = [
+    { icon: "📗", label: "Bài học · Bài tập · Môn", href: LINKS[0].href },
+    { icon: "🎮", label: "Câu hỏi game", href: LINKS[1].href },
+    { icon: "🏆", label: "Bảng xếp hạng (Sheet)", href: LINKS[1].href },
+    { icon: "🎞️", label: "PPT trình chiếu", href: LINKS[3].href },
+    { icon: "📂", label: "PDF bài giảng", href: LINKS[2].href },
+    { icon: "📥", label: "Bài nộp (Drive)", href: "https://drive.google.com/drive/search?q=" + encodeURIComponent('"HUONG ACADEMY – Bài nộp"') },
+    { icon: "⚙️", label: "Apps Script (cổng)", href: "https://script.google.com/home/projects/1O5-L6t_1Kk2LNfui1EtY9tCVidDD9oqMRidbp0rf8hosqdFmfHULyy2B/edit" },
+    { icon: "🗺️", label: "Bản đồ tài liệu", href: LINKS[4].href }
+  ];
   var TOOLS = [
     { icon: "🎡", title: "Vòng quay gọi tên", text: "Dán danh sách lớp, quay ra một bạn.", href: "games/vong-quay.html" },
     { icon: "🦆", title: "Đua vịt", text: "Mỗi bạn một chú vịt, vịt về nhất được gọi.", href: "games/dua-vit.html" },
     { icon: "⏰", title: "Timer lớp học", text: "Đếm ngược, đếm lên, chiếu lớp.", href: "timer/index.html" },
-    { icon: "🔁", title: "Thêm bộ câu hỏi", text: "Chuyển câu hỏi Kahoot, Blooket, Word sang trò chơi.", href: "games/chuyen-doi.html" }
+    { icon: "🔁", title: "Thêm bộ câu hỏi", text: "Chuyển câu hỏi Kahoot, Blooket, Word sang trò chơi.", href: "games/chuyen-doi.html" },
+    { icon: "🏆", title: "Bảng xếp hạng game", text: "Chiếu top 10, xem điểm từng bạn, tải Excel, làm mới bảng.", href: "games/bang-xep-hang.html" }
   ];
 
   /* ---------- kiểm tra mã giảng viên ---------- */
@@ -88,6 +100,9 @@
 
   function render() {
     root.innerHTML =
+      '<div class="gv-edit card"><span class="eyebrow">Sửa nội dung</span><div class="gv-edit-row">' +
+        EDIT.map(function (e) { return '<a class="gv-edit-btn" target="_blank" rel="noopener" href="' + esc(e.href) + '"><span aria-hidden="true">' + e.icon + "</span>" + esc(e.label) + "</a>"; }).join("") +
+      "</div></div>" +
       '<div class="gv-qr card">' +
         '<span class="eyebrow">Cuối buổi học</span><h2>TẠO <span class="hl">QR ĐIỂM DANH</span></h2>' +
         '<p class="muted" style="margin:0 0 14px">Chọn bài vừa dạy rồi bấm nút. Mã QR + PIN hiện to trên màn hình. Đếm nhanh số bạn trong lớp và so với số đã điểm danh trên màn.</p>' +

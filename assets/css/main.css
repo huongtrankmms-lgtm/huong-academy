@@ -802,3 +802,8 @@ a.resource:hover, button.resource:hover { background: var(--aura-2); filter: bri
 .gv-grade .is-saved { border-color: var(--lime); box-shadow: 0 0 0 2px rgba(212,255,36,0.35); }
 .gv-grade tr.is-old { opacity: .5; }
 .gv-grade .lock-tag { display: inline-block; margin-top: 4px; font-size: .72rem; font-weight: 700; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; border: 1px solid #ff6b6b; color: #ff9a9a; }
+/* Góc giảng viên: hộp SỬA NỘI DUNG đầu trang */
+.gv-edit { padding: 16px 18px; margin-bottom: 18px; }
+.gv-edit-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.gv-edit-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); color: #fff; text-decoration: none; font-weight: 600; font-size: 0.95rem; }
+.gv-edit-btn:hover, .gv-edit-btn:focus-visible { background: rgba(212,255,36,0.14); border-color: var(--lime); }

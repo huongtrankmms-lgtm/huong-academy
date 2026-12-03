@@ -164,3 +164,36 @@ body.pseudo-full .stage { position: fixed; inset: 0; z-index: 90; border-radius:
 .q-clock.low { color: #ff6b6b; border-color: rgba(255,107,107,0.6); background: rgba(255,107,107,0.14); animation: qclock-pulse 0.5s ease-in-out infinite alternate; }
 @keyframes qclock-pulse { to { transform: scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .q-clock.low { animation: none; } }
+
+/* ---------- Tên người chơi, bảng xếp hạng, hoa giấy ---------- */
+.lb-name { max-width: 420px; margin: 18px auto 0; text-align: left; display: grid; gap: 6px; }
+.lb-name label { font-weight: 600; font-size: 0.95rem; }
+.lb-input { min-height: 48px; border-radius: 12px; padding: 0 14px; background: #0d1222; color: #fff; border: 1px solid rgba(255,255,255,0.22); font-size: 16px; width: 100%; }
+.lb-input:focus { outline: 2px solid var(--lime); outline-offset: 1px; }
+.lb-err { color: #ff8f8f; min-height: 1.2em; margin: 0; font-weight: 600; }
+.lb-box { max-width: 560px; margin: 28px auto 0; padding: 18px; border-radius: 20px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); text-align: left; }
+.lb-box h3 { margin: 0 0 8px; }
+.lb-me { margin: 0 0 10px; }
+.lb-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; }
+.lb-list li { display: grid; grid-template-columns: 44px 1fr auto auto; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,0.05); }
+.lb-list li.is-me { background: rgba(212,255,36,0.16); outline: 1px solid var(--lime); }
+.lb-rank { font-weight: 800; font-size: 1.15rem; text-align: center; }
+.lb-n { font-weight: 600; overflow-wrap: anywhere; }
+.lb-c { opacity: 0.7; font-variant-numeric: tabular-nums; }
+.lb-s { font-weight: 800; color: var(--lime); font-variant-numeric: tabular-nums; }
+.lb-title { margin-bottom: 8px; }
+.lb-tabs { justify-content: center; margin: 6px auto 18px; }
+.lb-big { max-width: 860px; margin: 0 auto; }
+.lb-list-big li { padding: 14px 20px; font-size: clamp(1rem, 2.4vw, 1.6rem); grid-template-columns: 64px 1fr auto auto; }
+.lb-list-big li.r1 { background: linear-gradient(90deg, rgba(255,205,60,0.28), rgba(255,255,255,0.05)); transform: scale(1.02); }
+.lb-list-big li.r2 { background: linear-gradient(90deg, rgba(210,220,235,0.22), rgba(255,255,255,0.05)); }
+.lb-list-big li.r3 { background: linear-gradient(90deg, rgba(205,127,50,0.24), rgba(255,255,255,0.05)); }
+.lb-list-big .lb-rank { font-size: 1.5em; }
+.lb-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-top: 20px; }
+.lb-pick-item { text-decoration: none; color: inherit; }
+.lb-gv { margin-top: 40px; padding: 20px; }
+.lb-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.lb-table th, .lb-table td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left; vertical-align: top; }
+.lb-tung { font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; overflow-wrap: anywhere; min-width: 160px; }
+.btn-danger { background: #c62828 !important; color: #fff !important; border-color: #c62828 !important; }
+.confetti-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; }

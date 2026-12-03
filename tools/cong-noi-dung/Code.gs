@@ -36,7 +36,13 @@ function doGet(e) {
     switch (p.op) {
       case 'content': return json_(contentFor_(who));
       case 'games': return json_(gamesFor_(who));
-      case 'check': return json_(checkAnswer_(who, p.q, p.a));
+      case 'check': return json_(checkAnswer_(who, p.q, p.a, p.sid, p.u));
+      // Bảng xếp hạng game (xem phần "BẢNG XẾP HẠNG" cuối file)
+      case 'lbstart': return json_(lbStart_(who, p));
+      case 'lbsave': return json_(lbSave_(p.sid));
+      case 'lb': return json_(lbTop_(p.bo, p.mode, false));
+      case 'lbfull': teacherOnly_(who); return json_(lbTop_(p.bo, p.mode, true));
+      case 'lbreset': teacherOnly_(who); return json_(lbReset_(p.bo));
       case 'file': return json_(fileFor_(who, p.id));
       case 'unlock': return json_(unlock_(p.pin, p.dev, p.mssv, p.ten));
       case 'manual': teacherOnly_(who); return json_(manual_(p.pin, p.mssv, p.ten));
@@ -384,12 +390,16 @@ function gamesFor_(who) {
   return { rows: out, check: true };
 }
 
-function checkAnswer_(who, qid, a) {
+function checkAnswer_(who, qid, a, sid, u) {
   qid = String(qid || '');
   var rows = gameRows_(who);
   for (var i = 0; i < rows.length; i++) {
     var k = answerKey_(rows[i]);
-    if (k && k.qid === qid) return { ok: true, correct: k.correct, right: Number(a) === k.correct, explain: String(rows[i].giai_thich || '').trim() };
+    if (k && k.qid === qid) {
+      var res = { ok: true, correct: k.correct, right: Number(a) === k.correct, explain: String(rows[i].giai_thich || '').trim() };
+      if (sid) lbScore_(sid, qid, res.right, rows[i], u, res);
+      return res;
+    }
   }
   return { error: 'Không tìm thấy câu hỏi (bộ câu hỏi vừa được sửa?). Tải lại trang.' };
 }
@@ -848,4 +858,105 @@ function lookup_(mssv, code, dev) {
   var task = taskById_(hit.ma_bt);
   return { ok: true, tieu_de: task && task.tieu_de || hit.tieu_de, t: hit.t, late: hit.tre_han, files: hit.ten_file ? hit.ten_file.split(' | ').length : 0,
     published: shown, diem: shown && hit.diem !== '' ? String(hit.diem) : '', nx: shown ? hit.nhan_xet : '' };
+}
+
+
+/* ================= BẢNG XẾP HẠNG GAME =================
+ * Sinh viên nhập tên (MSSV nếu có) trước khi chơi → lbstart cấp mã lượt chơi (sid).
+ * Mỗi câu trả lời đi qua op=check kèm sid: MÁY CHỦ tự cộng điểm (không tin điểm máy gửi lên),
+ * mỗi câu chỉ tính 1 lần. Xong lượt → lbsave ghi 1 dòng vào tab BANG_XEP_HANG (Sheet trò chơi).
+ * Giảng viên bấm "Làm mới bảng" = bảng chỉ tính các lượt chơi SAU thời điểm đó (không xóa dòng nào).
+ */
+var LB_TAB = 'BANG_XEP_HANG';
+function lbClean_(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80); }
+function lbStart_(who, p) {
+  var bo = lbClean_(p.bo), ten = cleanName_(p.ten), mssv = cleanId_(p.mssv);
+  var mode = p.mode === 'timed' ? 'timed' : 'practice';
+  if (!bo) return { ok: false, error: 'Thiếu bộ câu hỏi' };
+  if (ten.length < 2) return { ok: false, error: 'Nhập tên để lên bảng xếp hạng' };
+  var dev = String(p.dev || '').replace(/[^\w-]/g, '').slice(0, 40);
+  // chống spam: mỗi máy tối đa 30 lượt chơi / 10 phút
+  var c = CacheService.getScriptCache(), k = 'lbn:' + (dev || 'x') + ':' + Math.floor(Date.now() / 600000), n = Number(c.get(k) || 0);
+  if (n >= 30) return { ok: false, error: 'Chơi quá nhiều lượt, chờ vài phút' };
+  c.put(k, String(n + 1), 700);
+  var sid = Utilities.getUuid().replace(/-/g, '');
+  var st = { bo: bo, title: cleanName_(p.title).slice(0, 60), ten: ten, mssv: mssv, mode: mode, dev: dev.slice(0, 8), t0: Date.now(), last: Date.now(), done: {}, order: [], score: 0, right: 0, streak: 0, saved: false };
+  c.put('lb:' + sid, JSON.stringify(st), 7200);
+  return { ok: true, sid: sid };
+}
+function lbScore_(sid, qid, right, row, u, res) {
+  sid = String(sid).replace(/[^a-f0-9]/g, '').slice(0, 40);
+  var c = CacheService.getScriptCache(), raw = c.get('lb:' + sid);
+  if (!raw) return;
+  var st = JSON.parse(raw);
+  if (st.saved || st.done[qid] != null) { res.score = st.score; return; }
+  var now = Date.now(), elapsed = now - st.last;
+  var limit = parseInt(row.giay, 10); limit = (limit >= 5 && limit <= 240 ? limit : 20) * 1000;
+  // thời gian trả lời: lấy số máy báo nhưng không quá thời gian thật máy chủ thấy giữa 2 lần chấm
+  var used = Math.min(Math.max(Number(u) || 0, 0), elapsed);
+  var gain = 0;
+  if (right && used <= limit + 1500) {
+    st.right++; st.streak++;
+    gain = st.mode === 'timed' ? Math.round(500 + 500 * Math.max(0, 1 - used / limit)) + (st.streak >= 3 ? 100 : 0) : 100;
+  } else st.streak = 0;
+  st.score += gain; st.done[qid] = right ? 1 : 0; st.order.push(right ? 'Đ' : 'S'); st.last = now;
+  c.put('lb:' + sid, JSON.stringify(st), 7200);
+  res.gain = gain; res.score = st.score;
+}
+function lbSheet_() {
+  var ss = SpreadsheetApp.openById(GAMES_SHEET_ID), sh = ss.getSheetByName(LB_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(LB_TAB);
+    sh.appendRow(['thoi_gian', 'ma_bo', 'ten_bo', 'che_do', 'mssv', 'ho_ten', 'diem', 'so_cau_dung', 'so_cau', 'thoi_gian_choi_giay', 'tung_cau', 'may']);
+    sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm:ss');
+    sh.getRange('E:E').setNumberFormat('@');
+  }
+  return sh;
+}
+function lbSave_(sid) {
+  sid = String(sid || '').replace(/[^a-f0-9]/g, '').slice(0, 40);
+  var c = CacheService.getScriptCache(), raw = c.get('lb:' + sid);
+  if (!raw) return { ok: false, error: 'Lượt chơi đã hết hạn' };
+  var st = JSON.parse(raw);
+  if (!st.saved) {
+    if (!st.order.length) return { ok: false, error: 'Chưa trả lời câu nào' };
+    st.saved = true; c.put('lb:' + sid, JSON.stringify(st), 7200);
+    var safe = function (x) { x = String(x || ''); return /^[=+\-@]/.test(x) ? "'" + x : x; };
+    lbSheet_().appendRow([new Date(), st.bo, safe(st.title), st.mode === 'timed' ? 'Thử thách' : 'Luyện tập', st.mssv, safe(st.ten), st.score, st.right, st.order.length,
+      Math.round((Date.now() - st.t0) / 1000), st.order.map(function (x, i) { return (i + 1) + x; }).join(' '), st.dev]);
+    c.remove('lbtop:' + st.bo + ':' + st.mode);
+  }
+  return { ok: true, score: st.score, right: st.right, total: st.order.length };
+}
+function lbResets_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('LB_RESET') || '{}'); } catch (e) { return {}; } }
+function lbReset_(bo) {
+  bo = lbClean_(bo); if (!bo) return { ok: false, error: 'Thiếu bộ câu hỏi' };
+  var r = lbResets_(); r[bo] = Date.now();
+  PropertiesService.getScriptProperties().setProperty('LB_RESET', JSON.stringify(r));
+  var c = CacheService.getScriptCache(); c.remove('lbtop:' + bo + ':timed'); c.remove('lbtop:' + bo + ':practice');
+  return { ok: true, since: r[bo] };
+}
+// full=false: top 10, mỗi người lấy lượt điểm cao nhất (chỉ tên + điểm). full=true (giảng viên): mọi lượt chơi, đủ cột.
+function lbTop_(bo, mode, full) {
+  bo = lbClean_(bo); mode = mode === 'practice' ? 'practice' : 'timed';
+  var c = CacheService.getScriptCache(), ck = 'lbtop:' + bo + ':' + mode;
+  if (!full) { var hit = c.get(ck); if (hit) return JSON.parse(hit); }
+  var since = lbResets_()[bo] || 0, sh = SpreadsheetApp.openById(GAMES_SHEET_ID).getSheetByName(LB_TAB), rows = [];
+  if (sh && sh.getLastRow() > 1) {
+    var v = sh.getRange(2, 1, sh.getLastRow() - 1, 12).getValues(), want = mode === 'timed' ? 'Thử thách' : 'Luyện tập';
+    v.forEach(function (r) {
+      var t = r[0] instanceof Date ? r[0].getTime() : 0;
+      if (String(r[1]) !== bo || String(r[3]) !== want || t < since) return;
+      rows.push({ t: t, mssv: String(r[4]), ten: String(r[5]).replace(/^'/, ''), diem: Number(r[6]) || 0, dung: Number(r[7]) || 0, tong: Number(r[8]) || 0, giay: Number(r[9]) || 0, tung: String(r[10]) });
+    });
+  }
+  var sortFn = function (a, b) { return b.diem - a.diem || a.giay - b.giay || a.t - b.t; };
+  if (full) { rows.sort(sortFn); return { ok: true, since: since, rows: rows }; }
+  var best = {};
+  rows.forEach(function (r) { var key = r.mssv || r.ten.toLowerCase(); if (!best[key] || sortFn(r, best[key]) < 0) best[key] = r; });
+  var top = Object.keys(best).map(function (k) { return best[k]; }).sort(sortFn);
+  var out = { ok: true, since: since, players: top.length, top: top.slice(0, 10).map(function (r) { return { ten: r.ten, diem: r.diem, dung: r.dung, tong: r.tong }; }) };
+  try { c.put(ck, JSON.stringify(out), 10); } catch (e) {}
+  return out;
 }
