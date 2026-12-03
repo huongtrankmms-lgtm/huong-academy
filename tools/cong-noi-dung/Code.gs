@@ -729,6 +729,9 @@ function grade_(id, diem, nx) {
     if (isNaN(val) || val < 0 || val > 100) throw new Error('Điểm phải là số (ví dụ 8.5)');
   }
   nx = cleanName_(String(nx || '').slice(0, 500)).slice(0, 500);
+  var oldD = f.row.diem === '' || f.row.diem == null ? '' : String(f.row.diem), oldN = f.row.nhan_xet || '';
+  if (oldD === String(val) && oldN === nx) return { ok: true, diem: oldD, nx: nx };
+  audit_('Chấm điểm', f.row, oldD, String(val), oldN, nx);
   f.sh.getRange(f.row._row, f.head.indexOf('diem') + 1).setValue(val);
   f.sh.getRange(f.row._row, f.head.indexOf('nhan_xet') + 1).setValue(nx ? "'" + nx : '');
   return { ok: true, diem: val === '' ? '' : String(val), nx: nx };
@@ -740,10 +743,22 @@ function delSub_(id) {
     if (!fid) return;
     try { var file = DriveApp.getFileById(fid), ps = file.getParents(); if (ps.hasNext()) folder = ps.next(); file.setTrashed(true); } catch (x) {}
   });
+  audit_('Xóa bài nộp', f.row, f.row.diem === '' || f.row.diem == null ? '' : String(f.row.diem), '', f.row.nhan_xet || '', '');
   f.sh.deleteRow(f.row._row);
   // thư mục của sinh viên không còn file nào thì bỏ luôn
   try { if (folder && !folder.getFiles().hasNext() && !folder.getFolders().hasNext()) folder.setTrashed(true); } catch (x) {}
   return { ok: true };
+}
+/* Nhật ký mọi lần chấm/sửa/xóa điểm (tab LICH_SU_DIEM): chỉ thêm dòng, không sửa dòng cũ */
+function audit_(viec, row, d0, d1, n0, n1) {
+  var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName('LICH_SU_DIEM');
+  if (!sh) {
+    sh = ss.insertSheet('LICH_SU_DIEM');
+    sh.appendRow(['thoi_gian', 'viec', 'ma_nop', 'ma_bt', 'mssv', 'ho_ten', 'diem_cu', 'diem_moi', 'nhan_xet_cu', 'nhan_xet_moi']);
+    sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm:ss');
+  }
+  sh.appendRow([new Date(), viec, row.ma_nop, row.ma_bt, "'" + row.mssv, "'" + row.ho_ten, d0, d1, n0 ? "'" + n0 : '', n1 ? "'" + n1 : '']);
 }
 function published_() {
   var raw = PropertiesService.getScriptProperties().getProperty('XPUB');
