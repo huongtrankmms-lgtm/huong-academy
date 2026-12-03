@@ -93,7 +93,7 @@
     host.innerHTML =
       '<div class="container">' +
         '<a class="brand" href="' + url("index.html") + '" aria-label="HUONG ACADEMY – Trang chủ">' +
-          '<span class="brand-mark"><img src="' + url("assets/img/logo-tile-96.png") + '" alt="" width="36" height="36"></span>' +
+          '<span class="brand-mark"><img src="' + url("assets/img/logo-tile-96-v2.png") + '" alt="" width="36" height="36"></span>' +
           '<span class="brand-text"><b>HUONG ACADEMY</b><small>Personal LMS</small></span>' +
         "</a>" +
         '<nav class="nav" aria-label="Điều hướng chính">' + links + "</nav>" +
