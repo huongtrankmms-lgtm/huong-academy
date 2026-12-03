@@ -128,9 +128,9 @@ li + li { margin-top: 0.3em; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none !important; margin-right: auto; min-width: 0; }
 .brand-mark {
   width: 36px; height: 36px; flex: none; border-radius: 10px; display: grid; place-items: center;
-  background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.35);
+  box-shadow: 0 2px 12px rgba(91,43,255,.35);
 }
-.brand-mark img { width: 30px; height: 30px; display: block; }
+.brand-mark img { width: 36px; height: 36px; display: block; border-radius: 10px; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.05; min-width: 0; }
 .brand-text b { font-family: var(--font-head); font-weight: 800; letter-spacing: 0.04em; font-size: 1.02rem; white-space: nowrap; }
 .brand-text small { color: var(--faint); font-size: 0.66rem; letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap; }
@@ -611,7 +611,7 @@ kbd { font-family: var(--font-body); font-size: 0.78rem; border: 1px solid var(-
 .bt-lesson { margin-left: auto; color: var(--lime); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
 .bt-empty { padding: 22px; text-align: left; }
 
-/* ---------- Mã PIN mở bài & Góc giáo viên (03/12/2026) ---------- */
+/* ---------- Mã PIN mở bài & Góc giảng viên (03/12/2026) ---------- */
 .pin-card, .gv-login { max-width: 520px; margin: 0 auto; padding: 32px 24px; text-align: center; }
 .pin-card h2, .gv-login h2 { margin: 10px 0 8px; }
 .pin-input { display: block; width: 100%; max-width: 280px; margin: 18px auto; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line-strong); background: rgba(255,255,255,0.04); color: #fff; font: 700 2.2rem/1 var(--font-body); letter-spacing: 0.3em; text-align: center; font-variant-numeric: tabular-nums; }
@@ -652,7 +652,7 @@ kbd { font-family: var(--font-body); font-size: 0.78rem; border: 1px solid var(-
 
 @media (max-width: 760px) { .pin-show .ps-qr { width: 80vw; height: 80vw; } .pin-show .ps-pin { font-size: 17vw; } }
 .bt-locked { opacity: .72; border-style: dashed; }
-/* Góc giáo viên: khối tạo QR cuối buổi luôn ở đầu trang */
+/* Góc giảng viên: khối tạo QR cuối buổi luôn ở đầu trang */
 .gv-qr { padding: 24px; margin-bottom: 20px; border: 2px solid var(--lime, #D4FF24); background: linear-gradient(135deg, rgba(212,255,36,0.10), rgba(21,88,201,0.18)); }
 .gv-qr h2 { margin: 6px 0 8px; }
 .gv-qr select { width: 100%; min-height: 48px; font-size: 1rem; border-radius: 12px; padding: 0 12px; background: #0d1222; color: #fff; border: 1px solid rgba(255,255,255,0.2); }
@@ -680,7 +680,7 @@ kbd { font-family: var(--font-body); font-size: 0.78rem; border: 1px solid var(-
 .bt-locked { padding-top: 14px; padding-bottom: 14px; }
 .bt-lock-line { margin: 4px 0 0; font-size: 0.95rem; text-transform: none; }
 .tag.tag-due { background: rgba(212,255,36,0.16); color: var(--lime); border-color: var(--lime); }
-/* màn hình QR giáo viên */
+/* màn hình QR giảng viên */
 .pin-show .ps-note { color: #4a5160; font-size: 0.95rem; margin: 0; max-width: 900px; }
 .pin-show .ps-names.is-hidden { display: none; }
 .gv-sess { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 18px 0 8px; }
@@ -689,3 +689,63 @@ kbd { font-family: var(--font-body); font-size: 0.78rem; border: 1px solid var(-
 /* thông báo trên trang chủ (tab THONG_BAO) */
 .notice-box { display: grid; gap: 8px; margin-bottom: 22px; }
 .notice { margin: 0; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--lime); background: rgba(212,255,36,0.08); color: var(--text, #fff); font-size: 1rem; }
+/* =========================================================
+   NỀN "AURA" ĐỒNG BỘ (03/12/2026) – lấy từ 3 ô Trang chủ cô thích:
+   1 = Điểm danh (chanh góc phải trên + tím góc trái dưới)
+   2 = Bài tập (tím góc trái trên + xanh giữa phải + chanh nhẹ góc phải)
+   3 = Games (chàm/xanh phía trên + chanh góc phải dưới)
+   --blob-N: bản đậm, dùng có làm mờ (ô ảnh/ô tiêu đề).
+   --aura-N: bản dịu, dùng làm nền khung có chữ (chữ vẫn dễ đọc).
+   Màn QR chiếu lớp (.pin-show) cố ý giữ nền trắng – không áp dụng.
+   ========================================================= */
+:root {
+  --blob-1: radial-gradient(45% 55% at 25% 80%, #5b2bff, transparent 70%), radial-gradient(40% 45% at 80% 20%, #D4FF24, transparent 70%), radial-gradient(50% 50% at 55% 60%, #0b0f2a, transparent 80%);
+  --blob-2: radial-gradient(50% 60% at 75% 75%, #1558C9, transparent 70%), radial-gradient(40% 50% at 20% 20%, #8a5cff, transparent 70%), radial-gradient(35% 40% at 90% 10%, rgba(212,255,36,0.8), transparent 70%);
+  --blob-3: radial-gradient(45% 55% at 80% 85%, #D4FF24, transparent 70%), radial-gradient(55% 60% at 20% 30%, #3b1fd1, transparent 72%), radial-gradient(40% 40% at 60% 40%, #1558C9, transparent 75%);
+  --aura-base: linear-gradient(180deg, #0d1226 0%, #080b17 100%);
+  --aura-1: radial-gradient(55% 60% at 92% 0%, rgba(212,255,36,0.30), transparent 70%), radial-gradient(60% 65% at 0% 100%, rgba(91,43,255,0.45), transparent 70%), var(--aura-base);
+  --aura-2: radial-gradient(55% 60% at 0% 0%, rgba(138,92,255,0.50), transparent 70%), radial-gradient(55% 60% at 85% 70%, rgba(21,88,201,0.42), transparent 72%), radial-gradient(35% 40% at 100% 0%, rgba(212,255,36,0.22), transparent 70%), var(--aura-base);
+  --aura-3: radial-gradient(65% 60% at 10% 0%, rgba(59,31,209,0.55), transparent 70%), radial-gradient(50% 50% at 65% 20%, rgba(21,88,201,0.40), transparent 72%), radial-gradient(50% 55% at 100% 100%, rgba(212,255,36,0.24), transparent 70%), var(--aura-base);
+}
+
+/* ô Trang chủ dùng chung công thức */
+.tile-1::before { background: var(--blob-1); }
+.tile-2::before { background: var(--blob-2); }
+.tile-3::before { background: var(--blob-3); }
+
+/* mọi thẻ .card: nền aura, xoay vòng 1-2-3 trong lưới */
+.card { background: var(--aura-2) padding-box, var(--edge) border-box; }
+.grid > .card:nth-child(3n+1), .card.aura-1 { background: var(--aura-1) padding-box, var(--edge) border-box; }
+.grid > .card:nth-child(3n+2), .card.aura-2 { background: var(--aura-2) padding-box, var(--edge) border-box; }
+.grid > .card:nth-child(3n+3), .card.aura-3 { background: var(--aura-3) padding-box, var(--edge) border-box; }
+.course-card.add-course { background: transparent; }
+
+/* thẻ môn học: phần ảnh bìa giống hệt ô Trang chủ (blob mờ), phần chữ như chân ô */
+.course-card, .tile-card { background: linear-gradient(180deg, #111a31, #0b1222) padding-box, var(--edge) border-box !important; }
+.course-card .cover { background: #0a0d1c; isolation: isolate; }
+.course-card .cover::before { content: ""; position: absolute; inset: -20%; z-index: -1; filter: blur(28px); background: var(--blob-2); transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.grid > .course-card:nth-child(3n+1) .cover::before { background: var(--blob-1); }
+.grid > .course-card:nth-child(3n+3) .cover::before { background: var(--blob-3); }
+a.course-card:hover .cover::before { transform: scale(1.08) rotate(4deg); }
+.course-card .cover::after { background: linear-gradient(180deg, rgba(3,4,7,0) 45%, rgba(3,4,7,0.55)); z-index: 0; }
+.course-card .cover img { position: relative; z-index: 0; }
+
+/* các khung có nền khác */
+.chapter, .exam, .table-wrap, .lesson-nav a, .state, .resource { background: var(--aura-2); }
+.chapter:nth-of-type(3n+1), .lesson-nav a:first-child { background: var(--aura-1); }
+.chapter:nth-of-type(3n+3), .lesson-nav a:last-child { background: var(--aura-3); }
+.resource:nth-child(3n+1) { background: var(--aura-1); }
+.resource:nth-child(3n+3) { background: var(--aura-3); }
+a.resource:hover, button.resource:hover { background: var(--aura-2); filter: brightness(1.15); }
+.state.error { background: linear-gradient(rgba(255,107,107,0.08), rgba(255,107,107,0.08)), var(--aura-base); }
+.state.soon, .task { background: var(--aura-3); }
+.timer-card { background: var(--aura-2); }
+.figure { background: var(--aura-2); }
+.figure img { background: transparent; }
+.media-card .thumb { background: var(--aura-2); }
+.grid > .media-card:nth-child(3n+1) .thumb { background: var(--aura-1); }
+.grid > .media-card:nth-child(3n+3) .thumb { background: var(--aura-3); }
+.video-facade { background: var(--aura-3); }
+.modal-box, .modal-head { background: #090c19; }
+.modal-box { background: var(--aura-2); }
+.toast { background: var(--aura-2); }

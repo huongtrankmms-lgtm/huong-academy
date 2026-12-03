@@ -4,7 +4,7 @@
  *
  * - Sheet nội dung, Sheet trò chơi, thư mục PDF: RIÊNG TƯ. Website chỉ lấy được qua cổng này.
  * - Bài mở cho cả lớp: cột mo_cho_sv = Có. Để trống hoặc ghi khác = KHÓA (từ 03/12/2026).
- * - Cuối buổi giảng viên bấm "Mở bài" ở Góc giáo viên → mã PIN 6 số + QR, sống 5 phút.
+ * - Cuối buổi giảng viên bấm "Mở bài" ở Góc giảng viên → mã PIN 6 số + QR, sống 5 phút.
  *   Sinh viên quét QR/gõ PIN + MSSV + họ tên → được ĐIỂM DANH (tab DIEM_DANH) và máy đó nhận
  *   "vé" của bài (chữ ký HMAC, chỉ cổng tạo được) để xem và tải tài liệu. Mỗi máy chỉ điểm danh
  *   1 MSSV mỗi buổi, mỗi MSSV chỉ 1 máy. Ai đã có vé thì vẫn vào được bài đó về sau.
@@ -188,7 +188,7 @@ function roster_() {
     return { byId: byId, count: n };
   });
 }
-/* Giảng viên bấm Mở/Khóa cho cả lớp ngay trên Góc giáo viên: ghi vào cột mo_cho_sv của Sheet */
+/* Giảng viên bấm Mở/Khóa cho cả lớp ngay trên Góc giảng viên: ghi vào cột mo_cho_sv của Sheet */
 function setOpen_(lesson, value) {
   lesson = String(lesson || '').toLowerCase();
   var open = OPEN_RE.test(String(value || '').trim());
@@ -222,7 +222,7 @@ function attendSheet_() {
   }
   return sh;
 }
-/* Danh sách điểm danh của một buổi (theo PIN) hoặc mọi buổi của một bài (cho Góc giáo viên) */
+/* Danh sách điểm danh của một buổi (theo PIN) hoặc mọi buổi của một bài (cho Góc giảng viên) */
 function attendance_(pin, lesson) {
   var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(ATTEND_TAB);
   if (!sh || sh.getLastRow() < 2) return { rows: [] };

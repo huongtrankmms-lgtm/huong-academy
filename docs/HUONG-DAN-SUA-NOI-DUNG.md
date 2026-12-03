@@ -18,8 +18,8 @@ Link: https://docs.google.com/spreadsheets/d/1eR433X4ddvZlGn4_L5z0P9754qtMr7fsQS
 2. Tab **MON_HOC**: mỗi dòng một môn. Tab **BAI_HOC**: mỗi dòng một bài (thứ tự dòng = thứ tự bài). Tab **TAI_LIEU**: slide, video, tài liệu của môn (hiện cả ở trang Media). Tab **BAI_TAP**: trang Bài tập & Thi.
 3. Chờ khoảng 1–5 phút rồi tải lại trang web là thấy thay đổi.
 4. Ẩn một môn/bài: ghi `Không` ở cột `hien`.
-5. **Cuối buổi: QR điểm danh + mở bài (từ 03/12/2026):** vào Góc giáo viên (`/giao-vien/`), bấm **QR CUỐI BUỔI** ở bài vừa dạy → chiếu mã QR + PIN trong 5 phút. Sinh viên quét, nhập MSSV + họ tên là được điểm danh (tab DIEM_DANH) và mở bài, tải PDF. Mỗi lần bấm là mã mới. Muốn mở cho cả lớp (kể cả bạn vắng) thì dùng cột `mo_cho_sv` như dưới.
-5b. **Mở bài cho cả lớp:** bấm nút **🔓 MỞ CẢ LỚP** / **🔒 KHÓA LẠI** cạnh bài ở Góc giáo viên, hoặc sửa cột `mo_cho_sv` ở tab BAI_HOC. Chỉ chữ `Có` mới mở; ô **trống hoặc gõ sai đều coi là KHÓA** (từ 03/12/2026).
+5. **Cuối buổi: QR điểm danh + mở bài (từ 03/12/2026):** vào Góc giảng viên (`/giao-vien/`), bấm **QR CUỐI BUỔI** ở bài vừa dạy → chiếu mã QR + PIN trong 5 phút. Sinh viên quét, nhập MSSV + họ tên là được điểm danh (tab DIEM_DANH) và mở bài, tải PDF. Mỗi lần bấm là mã mới. Muốn mở cho cả lớp (kể cả bạn vắng) thì dùng cột `mo_cho_sv` như dưới.
+5b. **Mở bài cho cả lớp:** bấm nút **🔓 MỞ CẢ LỚP** / **🔒 KHÓA LẠI** cạnh bài ở Góc giảng viên, hoặc sửa cột `mo_cho_sv` ở tab BAI_HOC. Chỉ chữ `Có` mới mở; ô **trống hoặc gõ sai đều coi là KHÓA** (từ 03/12/2026).
 5c. **Điểm danh tay** (bạn không mang điện thoại): trên màn hình QR hoặc danh sách điểm danh bấm **+ ĐIỂM DANH TAY**, gõ MSSV + họ tên. Danh sách mỗi buổi có nút **TẢI EXCEL (CSV)**.
 5d. **Danh sách lớp (không bắt buộc):** thêm tab `DANH_SACH` với 3 cột `mssv | ho_ten | lop`. Có tab này thì chỉ MSSV trong danh sách mới điểm danh được, và tên lấy đúng theo danh sách.
 5e. **Thông báo trang chủ:** thêm tab `THONG_BAO` với cột `noi_dung | ngay | hien`. Tối đa 3 dòng đầu hiện ở Trang chủ; ghi `Không` ở `hien` để tắt.

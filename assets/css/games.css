@@ -154,3 +154,6 @@ body.pseudo-full .stage { position: fixed; inset: 0; z-index: 90; border-radius:
 .class-pick { display: grid; gap: 8px; margin-bottom: 12px; }
 .class-pick select { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: #0b1222; color: #fff; font: 600 1rem var(--font-body); min-height: 44px; }
 .class-pick .btn-row { gap: 6px; }
+/* nền aura đồng bộ (03/12/2026) – xem main.css */
+.stage { background: var(--aura-2); }
+.winner-pop .box { background: var(--aura-1) padding-box, linear-gradient(135deg, var(--lime), var(--violet), var(--blue)) border-box; }

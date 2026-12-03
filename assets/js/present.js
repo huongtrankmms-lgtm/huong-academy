@@ -17,7 +17,7 @@
   var id = (qs.get("id") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
   var base = ROOT + "assets/present/" + course + "/" + id + "/";
   var lessonUrl = ROOT + "courses/lesson.html?course=" + encodeURIComponent(course) + "&id=" + encodeURIComponent(id);
-  var KEY_STORE = "ha.pv"; // mã trình chiếu riêng (có thể khác mã Góc giáo viên ha.gv)
+  var KEY_STORE = "ha.pv"; // mã trình chiếu riêng (có thể khác mã Góc giảng viên ha.gv)
   var POS_STORE = "ha.pv." + course + "." + id;
 
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }

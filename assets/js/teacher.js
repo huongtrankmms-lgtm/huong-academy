@@ -1,5 +1,5 @@
 /* =========================================================
-   HUONG ACADEMY – Góc giáo viên (giao-vien/index.html)
+   HUONG ACADEMY – Góc giảng viên (giao-vien/index.html)
    - Vào bằng MÃ GIẢNG VIÊN (cùng mã với Trình chiếu). Mã được kiểm tra
      bằng cách thử giải mã một bản trình chiếu, nên mã không nằm trong web.
    - Lưu ý: cửa này chỉ để gom công cụ cho gọn. Việc KHÓA BÀI thật
@@ -57,7 +57,7 @@
         '<input type="text" name="username" value="giaovien" autocomplete="username" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">' +
         '<label class="gv-field"><span>Mã giảng viên</span><span class="gv-pw"><input name="password" id="gv-code" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Mã của cô"><button class="gv-eye" type="button" aria-label="Hiện mã">👁</button></span></label>' +
         (msg ? '<p class="gv-err" role="alert">' + esc(msg) + "</p>" : "") +
-        '<button class="btn btn-lime" type="submit">VÀO GÓC GIÁO VIÊN</button>' +
+        '<button class="btn btn-lime" type="submit">VÀO GÓC GIẢNG VIÊN</button>' +
       "</form>";
     var form = root.querySelector("form"), input = root.querySelector("#gv-code"), btn = root.querySelector(".btn-lime");
     root.querySelector(".gv-eye").addEventListener("click", function () { input.type = input.type === "password" ? "text" : "password"; input.focus(); });
@@ -212,7 +212,7 @@
       '<div class="ps-help">Còn <b class="ps-left">…</b> · Đã điểm danh: <b class="ps-count">0</b></div></div></div>' +
       '<div class="ps-names"></div>' +
       '<div class="btn-row"><button class="btn btn-ghost" data-manual>+ ĐIỂM DANH TAY</button><button class="btn btn-ghost" data-hide>ẨN TÊN</button><button class="btn btn-ghost" data-x>THU NHỎ</button><button class="btn btn-ghost" data-fs>TOÀN MÀN HÌNH</button><button class="btn btn-ghost" data-closepin>KẾT THÚC SỚM</button></div>' +
-      '<p class="ps-note">Máy dùng chung ở phòng học? Xong buổi nhớ bấm “Thoát trên máy này” ở Góc giáo viên.</p>';
+      '<p class="ps-note">Máy dùng chung ở phòng học? Xong buổi nhớ bấm “Thoát trên máy này” ở Góc giảng viên.</p>';
     document.body.appendChild(el);
     var left = el.querySelector(".ps-left"), count = el.querySelector(".ps-count"), names = el.querySelector(".ps-names");
     function tick() {

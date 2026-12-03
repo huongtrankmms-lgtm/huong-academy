@@ -77,8 +77,8 @@
       else { try { localStorage.removeItem("ha.gv"); localStorage.removeItem("ha.pv"); localStorage.removeItem("ha.gvAt"); } catch (e) {} }
     }
   })();
-  // Máy của giảng viên (đã nhập mã giảng viên) thấy thêm mục "Giáo viên"
-  if (store.get("gv")) NAV.push({ id: "giao-vien", label: "Giáo viên", href: "giao-vien/index.html", sub: "Mở bài · trình chiếu · công cụ lớp học" });
+  // Máy của giảng viên (đã nhập mã giảng viên) thấy thêm mục "Giảng viên"
+  if (store.get("gv")) NAV.push({ id: "giao-vien", label: "Giảng viên", href: "giao-vien/index.html", sub: "Mở bài · trình chiếu · công cụ lớp học" });
 
   function renderHeader() {
     var host = document.getElementById("site-header");
@@ -93,7 +93,7 @@
     host.innerHTML =
       '<div class="container">' +
         '<a class="brand" href="' + url("index.html") + '" aria-label="HUONG ACADEMY – Trang chủ">' +
-          '<span class="brand-mark"><img src="' + url("assets/img/logo-h-96.png") + '" alt="" width="28" height="28"></span>' +
+          '<span class="brand-mark"><img src="' + url("assets/img/logo-tile-96.png") + '" alt="" width="36" height="36"></span>' +
           '<span class="brand-text"><b>HUONG ACADEMY</b><small>Personal LMS</small></span>' +
         "</a>" +
         '<nav class="nav" aria-label="Điều hướng chính">' + links + "</nav>" +
