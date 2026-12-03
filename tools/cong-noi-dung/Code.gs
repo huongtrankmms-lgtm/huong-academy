@@ -735,11 +735,14 @@ function grade_(id, diem, nx) {
 }
 function delSub_(id) {
   var f = findSub_(id);
+  var folder = null;
   String(f.row.id_file || '').split(',').forEach(function (fid) {
     if (!fid) return;
-    try { DriveApp.getFileById(fid).setTrashed(true); } catch (x) {}
+    try { var file = DriveApp.getFileById(fid), ps = file.getParents(); if (ps.hasNext()) folder = ps.next(); file.setTrashed(true); } catch (x) {}
   });
   f.sh.deleteRow(f.row._row);
+  // thư mục của sinh viên không còn file nào thì bỏ luôn
+  try { if (folder && !folder.getFiles().hasNext() && !folder.getFolders().hasNext()) folder.setTrashed(true); } catch (x) {}
   return { ok: true };
 }
 function published_() {
