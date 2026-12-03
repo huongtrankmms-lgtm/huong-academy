@@ -17,7 +17,7 @@
   var id = (qs.get("id") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
   var base = ROOT + "assets/present/" + course + "/" + id + "/";
   var lessonUrl = ROOT + "courses/lesson.html?course=" + encodeURIComponent(course) + "&id=" + encodeURIComponent(id);
-  var KEY_STORE = "ha.gv";
+  var KEY_STORE = "ha.pv"; // mã trình chiếu riêng (có thể khác mã Góc giáo viên ha.gv)
   var POS_STORE = "ha.pv." + course + "." + id;
 
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -100,7 +100,7 @@
         '<span class="pv-pill">GIẢNG VIÊN</span>' +
         "<h1>TRÌNH CHIẾU BÀI GIẢNG</h1>" +
         '<p class="pv-sub">Nhập mã giảng viên để mở bản trình chiếu có hiệu ứng.</p>' +
-        '<label class="pv-field"><span>Mã giảng viên</span><input name="code" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" required></label>' +
+        '<label class="pv-field"><span>Mã giảng viên</span><input name="code" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Mã trình chiếu" required></label>' +
         '<label class="pv-check"><input type="checkbox" name="remember" checked> Ghi nhớ trên máy này</label>' +
         (msg ? '<p class="pv-err" role="alert">' + esc(msg) + "</p>" : "") +
         '<button class="pv-btn" type="button">MỞ BÀI GIẢNG</button>' +
@@ -120,7 +120,7 @@
       btn.disabled = true; btn.textContent = "ĐANG KIỂM TRA…";
       tryCode(code).then(function (k) {
         if (!k) { lockScreen("Mã chưa đúng. Cô kiểm tra lại giúp em nhé."); return; }
-        if (remember.checked) store(KEY_STORE, code.trim().toUpperCase());
+        if (remember.checked) store(KEY_STORE, code.trim());
         aesKey = k; openDeck();
       }).catch(function () { lockScreen("Trình duyệt không hỗ trợ giải mã. Hãy mở bằng Chrome, Edge hoặc Safari."); });
     }
@@ -373,7 +373,7 @@
     if (!r.ok) throw new Error("nf"); return r.json();
   }).then(function (m) {
     meta = m;
-    var saved = store(KEY_STORE);
+    var saved = store(KEY_STORE) || store("ha.gv");
     if (!saved) { lockScreen(); return; }
     tryCode(saved).then(function (k) {
       if (k) { aesKey = k; openDeck(); } else { lockScreen("Mã đã lưu không mở được bài này. Nhập lại mã nhé."); }

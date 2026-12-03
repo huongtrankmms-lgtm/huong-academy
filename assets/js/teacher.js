@@ -27,7 +27,14 @@
 
   /* ---------- kiểm tra mã giảng viên ---------- */
   function hex(h) { var a = new Uint8Array(h.length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; }
+  // Mã đúng khi Cổng nội dung (Apps Script) xác nhận, hoặc mở được bản trình chiếu. Không phân biệt hoa/thường.
   function checkCode(code) {
+    var G = window.HA_SHEET && window.HA_SHEET.gate;
+    var viaGate = G ? fetch(G + (G.indexOf("?") < 0 ? "?" : "&") + "op=ping&gv=" + encodeURIComponent(String(code).trim()), { credentials: "omit" })
+      .then(function (r) { return r.json(); }).then(function (d) { return !!(d && d.teacher); }).catch(function () { return false; }) : Promise.resolve(false);
+    return viaGate.then(function (ok) { return ok || checkDeck(code).catch(function () { return false; }); });
+  }
+  function checkDeck(code) {
     return fetch(H.url("assets/present/index.json"), { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (list) {
       var first = Object.keys(list).filter(function (k) { return k.charAt(0) !== "_"; })[0];
       return fetch(H.url("assets/present/" + first + "/meta.json"), { cache: "no-cache" }).then(function (r) { return r.json(); });
@@ -47,11 +54,12 @@
       '<div class="card gv-login">' +
         "<h2>NHẬP MÃ GIẢNG VIÊN</h2>" +
         '<p class="muted">Cùng mã cô dùng để mở Trình chiếu. Nhập một lần, máy này sẽ nhớ.</p>' +
-        '<label class="gv-field"><span>Mã giảng viên</span><input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></label>' +
+        '<label class="gv-field"><span>Mã giảng viên</span><span class="gv-pw"><input name="code" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Mã của cô"><button class="gv-eye" type="button" aria-label="Hiện mã">👁</button></span></label>' +
         (msg ? '<p class="gv-err" role="alert">' + esc(msg) + "</p>" : "") +
         '<button class="btn btn-lime" type="button">VÀO GÓC GIÁO VIÊN</button>' +
       "</div>";
-    var input = root.querySelector("input"), btn = root.querySelector("button");
+    var input = root.querySelector("input"), btn = root.querySelector(".btn-lime");
+    root.querySelector(".gv-eye").addEventListener("click", function () { input.type = input.type === "password" ? "text" : "password"; input.focus(); });
     try { input.focus(); } catch (e) {}
     function submit() {
       var code = input.value;
@@ -59,7 +67,7 @@
       btn.disabled = true; btn.textContent = "ĐANG KIỂM TRA…";
       checkCode(code).then(function (ok) {
         if (!ok) { lockScreen("Mã chưa đúng. Cô kiểm tra lại giúp em nhé."); return; }
-        H.store.set("gv", code.trim().toUpperCase());
+        H.store.set("gv", code.trim());
         if (window.HA_SHEET) window.HA_SHEET.clearCache();
         var next = H.param("next");
         if (next && /^[a-z0-9\-\/]+\.html(\?[\w=&%.-]*)?$/i.test(next)) { location.href = H.url(next); return; }
