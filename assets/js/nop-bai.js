@@ -100,7 +100,7 @@
     function tick() {
       var ms = x.exp - Date.now();
       if (ms > 0) {
-        clock.className = "nb-clock" + (ms < 5 * 60000 ? " is-soon" : "");
+        clock.className = "nb-clock" + (ms < 60000 ? " is-soon is-urgent" : ms < 5 * 60000 ? " is-soon" : "");
         var s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
         clock.innerHTML = ms < 864e5
           ? "Còn <b>" + (h ? h + ":" : "") + ("0" + m).slice(-2) + ":" + ("0" + sec).slice(-2) + "</b> để nộp (đóng lúc " + when(x.exp) + ")"

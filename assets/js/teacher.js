@@ -466,10 +466,14 @@
         el.classList.add("is-saving");
         gate("grade", "&id=" + encodeURIComponent(r.id) + "&diem=" + encodeURIComponent(diem) + "&nx=" + encodeURIComponent(nx)).then(function (x) {
           r.diem = x.diem; r.nx = x.nx; el.classList.remove("is-saving"); el.classList.add("is-saved");
+          H.$all("[data-f]", row).forEach(function (f) { delete f.dataset.dirty; });
           setTimeout(function () { el.classList.remove("is-saved"); }, 1500);
         }).catch(function (e) { el.classList.remove("is-saving"); H.toast("Chưa lưu được: " + e.message, "err"); });
       }
       body.addEventListener("change", function (e) { if (e.target.dataset && e.target.dataset.f) save(e.target); });
+      // đang gõ điểm/nhận xét chưa lưu mà rời trang: trình duyệt hỏi lại
+      body.addEventListener("input", function (e) { if (e.target.dataset && e.target.dataset.f) e.target.dataset.dirty = "1"; });
+      window.addEventListener("beforeunload", function (e) { if (body.isConnected && body.querySelector("[data-dirty]")) { e.preventDefault(); e.returnValue = ""; } });
       body.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.classList.contains("gv-score")) { e.preventDefault(); save(e.target); var n = e.target.closest("tr").nextElementSibling; if (n) n.querySelector(".gv-score").focus(); } });
       body.addEventListener("click", function (e) {
         var b = e.target.closest("[data-del]"); if (!b) return;

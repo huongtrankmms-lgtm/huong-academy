@@ -860,3 +860,5 @@ div.lesson-link.locked { cursor: default; opacity: .75; }
 .bt-mine .bt-code { font-family: var(--font-head); letter-spacing: 0.12em; color: var(--lime); }
 .nb-pledge { display: flex; gap: 12px; align-items: flex-start; margin: 18px 0 8px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(212,255,36,0.45); background: rgba(212,255,36,0.06); text-align: left; cursor: pointer; line-height: 1.5; }
 .nb-pledge input { flex: none; width: 22px; height: 22px; margin-top: 2px; accent-color: #D4FF24; cursor: pointer; }
+.nb-clock.is-urgent { border-color: #ff6b6b; background: rgba(255,107,107,0.14); font-size: 1.1em; }
+.nb-clock.is-urgent b { color: #ffb0b0; }
