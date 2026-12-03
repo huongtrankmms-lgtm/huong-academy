@@ -166,7 +166,7 @@
             '<a href="' + url("games/index.html") + '">Games</a>' +
           "</div>" +
         "</div>" +
-        '<div class="copy"><span>© ' + new Date().getFullYear() + " HUONG ACADEMY</span><span>Phiên bản Đợt " + (CFG.wave || 1) + " · nội dung mẫu có thể thay thế</span></div>" +
+        '<div class="copy"><span>© ' + new Date().getFullYear() + " HUONG ACADEMY</span></div>" +
       "</div>";
   }
 

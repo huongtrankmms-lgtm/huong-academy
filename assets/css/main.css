@@ -455,7 +455,6 @@ td small { color: var(--muted); }
 .state.error h3 { color: #ffb3b3; }
 .state.soon { border: 1px solid rgba(58,123,255,0.45); background: linear-gradient(135deg, rgba(21,88,201,0.22), rgba(21,88,201,0.05)); text-align: left; }
 .state.soon h3 { color: #fff; }
-.state.soon h3::before { content: "Đợt 2"; display: inline-block; margin-right: 10px; padding: 2px 9px; border-radius: 999px; background: var(--lime); color: #030407; font-family: var(--font-body); font-size: 0.72rem; font-weight: 800; vertical-align: 3px; }
 .inline-error { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,107,107,0.45); background: rgba(255,107,107,0.08); color: #ffd0d0; font-size: 0.9rem; }
 .inline-error svg { flex: none; width: 18px; height: 18px; margin-top: 2px; }
 .spinner { width: 36px; height: 36px; border-radius: 50%; border: 3px solid rgba(212,255,36,0.2); border-top-color: var(--lime); animation: spin 0.9s linear infinite; margin: 0 auto 14px; }

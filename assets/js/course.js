@@ -105,7 +105,7 @@
           "<dt>Cách nộp</dt><dd>" + esc(e.submit) + "</dd></dl></div>";
       };
       add("kiem-tra", "Thông tin giữa kỳ và cuối kỳ", '<div class="exam-grid">' + ex(c.exams.midterm, "Giữa kỳ") + ex(c.exams.final, "Cuối kỳ") + "</div>" +
-        '<p class="muted" style="margin-top:14px;font-size:.9rem">Trang nộp bài và đề chi tiết sẽ mở ở Đợt 3 (Assignments). Hiện tại nộp bài theo hướng dẫn của giảng viên trên lớp.</p>');
+        '<p class="muted" style="margin-top:14px;font-size:.9rem">Nộp bài theo hướng dẫn của giảng viên trên lớp.</p>');
     }
 
     if (!c.exams && c.assessment && c.assessment.length)

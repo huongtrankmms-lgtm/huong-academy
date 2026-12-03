@@ -64,7 +64,7 @@
     modEl.innerHTML = (home.modules || []).map(function (m, i) {
       return '<a class="card tile-card tilt reveal" style="transition-delay:' + (i * 80) + 'ms" href="' + esc(H.resolve(m.href)) + '">' +
         '<div class="tile tile-' + (i % 3 + 1) + '"><span class="tile-icon">' + (I[m.icon] || I.book) + "</span>" +
-          '<h3 class="tile-word">' + esc(m.title) + "</h3>" + (m.soon ? '<span class="tag tag-soon">Đợt 2</span>' : "") + "</div>" +
+          '<h3 class="tile-word">' + esc(m.title) + "</h3>" + "" + "</div>" +
         '<div class="tile-foot"><p>' + esc(m.text || "") + '</p><span class="arrow">' + I.arrow + "</span></div></a>";
     }).join("");
     var hw = home.howto;
