@@ -120,3 +120,10 @@ Theo TDD v3, mục 9.1, 9.2, 9.3, 9.5 và 10.1.
 - 14 hình minh họa SVG, 3 slide PDF mẫu, nhạc nền không lời tự tạo (không vướng bản quyền).
 - Chỗ cắm Đợt 2: `assets/js/config.js` (Supabase URL, publishable key, features).
 - 2026-12-03: Khoá đề thi & bài tập: Giữa kỳ/Cuối kỳ chỉ hiện tên + "Chưa mở" tới khi dòng BAI_TAP ghi mo_cho_sv = Có; phần Nhiệm vụ của bài gắn đề thi cũng ẩn. Cổng nội dung làm tương tự ở phía máy chủ và chặn tải file đề.
+
+## 03/12/2026 (chiều) – Game: đồng hồ, bảng xếp hạng, hoa giấy
+- Game trắc nghiệm: cả 2 chế độ đều có đồng hồ đếm ngược (mặc định 20 giây, cột `giay` từng câu), kêu tích tắc mỗi giây, 5 giây cuối kêu cao + nhấp nháy đỏ. Máy giảng viên chọn nhanh "Giây mỗi câu" 10–90.
+- Bỏ dòng "điểm trò chơi không phải điểm chính thức".
+- Bảng xếp hạng: sinh viên nhập tên + MSSV trước khi chơi; điểm do Cổng nội dung cộng (op lbstart / check kèm sid / lbsave), ghi tab BANG_XEP_HANG (Sheet trò chơi). Trang games/bang-xep-hang.html: top 10 tự cập nhật, chiếu toàn màn hình; máy giảng viên xem mọi lượt chơi (MSSV, điểm, từng câu Đ/S), tải Excel, "Làm mới bảng" theo buổi (không xóa dữ liệu).
+- Xong lượt chơi: hoa giấy + kèn mừng (3 sao hoành tráng hơn), chỉ trong game, theo nút 🔔.
+- Góc giảng viên: hộp SỬA NỘI DUNG đầu trang (Sheet nội dung, Sheet game, PPT, PDF, Bài nộp, Apps Script, Bản đồ).
