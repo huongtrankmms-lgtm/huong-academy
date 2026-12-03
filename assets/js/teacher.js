@@ -482,12 +482,12 @@
         }).catch(function (e2) { H.toast("Chưa xóa được: " + e2.message, "err"); });
       });
       acts.querySelector("[data-xls]").addEventListener("click", function () {
-        var out = [["STT", "MSSV", "Họ và tên", "Lớp", "Thành viên nhóm", "Thời gian nộp", "Đúng hạn / Muộn", "Lần nộp", "Số file", "Điểm", "Nhận xét", "Link bài làm", "Thư mục Drive"]];
+        var out = [["STT", "MSSV", "Họ và tên", "Lớp", "Thành viên nhóm", "Thời gian nộp", "Đúng hạn / Muộn", "Lần nộp", "Số file", "Cam kết", "Điểm", "Nhận xét", "Link bài làm", "Thư mục Drive"]];
         cur().forEach(function (r, i) {
           var dnum = r.diem === "" ? "" : Number(r.diem);
-          out.push([i + 1, r.mssv, r.ten, r.lop || "", r.members || "", dt(r.t).replace(" ", "/" + new Date(r.t).getFullYear() + " "), r.late, r.lan, r.ids.length, isNaN(dnum) ? r.diem : dnum, r.nx || "", r.link || "", r.folder || ""]);
+          out.push([i + 1, r.mssv, r.ten, r.lop || "", r.members || "", dt(r.t).replace(" ", "/" + new Date(r.t).getFullYear() + " "), r.late, r.lan, r.ids.length, r.pledge || "", isNaN(dnum) ? r.diem : dnum, r.nx || "", r.link || "", r.folder || ""]);
         });
-        window.HA_XLSX.download("diem-" + id + "-" + new Date().toISOString().slice(0, 10) + ".xlsx", String(t.tieu_de || id), out, [5, 13, 26, 10, 30, 18, 14, 8, 7, 7, 40, 30, 30]);
+        window.HA_XLSX.download("diem-" + id + "-" + new Date().toISOString().slice(0, 10) + ".xlsx", String(t.tieu_de || id), out, [5, 13, 26, 10, 30, 18, 14, 8, 7, 22, 7, 40, 30, 30]);
       });
       acts.querySelector("[data-pub]").addEventListener("click", function (e) {
         var on = !d.published, btn = e.target;

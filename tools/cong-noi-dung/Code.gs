@@ -570,10 +570,10 @@ function backupWeekly() {
 var SUBMIT_TAB = 'NOP_BAI';
 var SUBMIT_FOLDER = 'HUONG ACADEMY – Bài nộp';
 var SUBMIT_GRACE_MIN = 10;   // phút ân hạn sau giờ đóng (ghi "Muộn")
-var SUBMIT_MAX_MB = 20;      // mỗi file tối đa 20 MB (file lớn hơn: nộp link)
+var SUBMIT_MAX_MB = 10;      // mỗi file PDF tối đa 10 MB (giảng viên chọn 03/12/2026)
 var SUBMIT_MAX_FILES = 10;
 var SUB_HEAD = ['thoi_gian', 'ma_nop', 'ma_bt', 'ma_mon', 'tieu_de', 'mssv', 'ho_ten', 'lop', 'thanh_vien', 'so_file',
-  'ten_file', 'link_thu_muc', 'link_ngoai', 'tre_han', 'lan_nop', 'diem', 'nhan_xet', 'ma_bien_nhan', 'may', 'id_file'];
+  'ten_file', 'link_thu_muc', 'link_ngoai', 'tre_han', 'lan_nop', 'cam_ket', 'diem', 'nhan_xet', 'ma_bien_nhan', 'may', 'id_file'];
 
 function doPost(e) {
   try {
@@ -728,9 +728,11 @@ function upload_(b) {
   c.put(k, String(n + 1), 700);
   var bytes = Utilities.base64Decode(String(b.b64 || ''));
   if (!bytes.length) throw new Error('File trống');
-  if (bytes.length > SUBMIT_MAX_MB * 1024 * 1024) throw new Error('File quá ' + SUBMIT_MAX_MB + ' MB. Hãy nén lại hoặc nộp bằng link Drive.');
+  if (bytes.length > SUBMIT_MAX_MB * 1024 * 1024) throw new Error('File quá ' + SUBMIT_MAX_MB + ' MB. Hãy giảm dung lượng PDF rồi nộp lại.');
+  // chỉ nhận PDF thật: tên .pdf và nội dung bắt đầu bằng %PDF
+  if (!/\.pdf$/i.test(String(b.name || '')) || bytes[0] !== 37 || bytes[1] !== 80 || bytes[2] !== 68 || bytes[3] !== 70) throw new Error('Chỉ nhận file PDF');
   var name = String(b.name || 'bai-nop').replace(/[\u0000-\u001f\\\/:*?"<>|]/g, '_').slice(0, 120) || 'bai-nop';
-  var mime = /^[\w.+-]+\/[\w.+-]+$/.test(String(b.mime || '')) ? String(b.mime) : 'application/octet-stream';
+  var mime = 'application/pdf';
   var file = studentFolder_(g).createFile(Utilities.newBlob(bytes, mime, name));
   return { ok: true, id: file.getId(), name: file.getName(), size: bytes.length };
 }
@@ -749,7 +751,8 @@ function submit_(b) {
   var link = String(b.link || '').trim().split(/\s+/)[0] || '';
   if (link && !/^https:\/\/[^\s<>"']+$/.test(link)) throw new Error('Link phải bắt đầu bằng https://');
   link = link.slice(0, 500);
-  if (!ids.length && !link) throw new Error('Chưa có file hoặc link nào để nộp');
+  if (!ids.length) throw new Error('Chưa có file PDF nào để nộp');
+  if (b.pledge !== true) throw new Error('Hãy tick ô cam kết bài làm của chính mình');
   // thành viên nhóm: MSSV cách nhau bởi dấu phẩy, chấm phẩy hoặc xuống dòng
   var roster = roster_(), seen = {}, mem = [];
   seen[g.mssv] = 1;
@@ -767,7 +770,7 @@ function submit_(b) {
     mssv: "'" + g.mssv, ho_ten: "'" + g.ten, lop: g.lop, thanh_vien: mem.length ? "'" + mem.join('; ') : '',
     so_file: ids.length, ten_file: names.length ? "'" + names.join(' | ').replace(/^[=+@-]/, '') : '',
     link_thu_muc: folder.getUrl(), link_ngoai: link ? "'" + link : '', tre_han: g.late ? 'Muộn ' + g.late + ' phút' : 'Đúng hạn',
-    lan_nop: lan, diem: '', nhan_xet: '', ma_bien_nhan: code, may: g.dev.slice(0, 8), id_file: ids.join(',') };
+    lan_nop: lan, cam_ket: 'Đã cam kết ' + Utilities.formatDate(now, 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm'), diem: '', nhan_xet: '', ma_bien_nhan: code, may: g.dev.slice(0, 8), id_file: ids.join(',') };
   appendSafe_(sh, head.map(function (h) { return o.hasOwnProperty(h) ? o[h] : ''; }));
   return { ok: true, code: code, at: now.getTime(), late: g.late, lan: lan, files: names, link: link, members: mem, tieu_de: g.r.tieu_de || '' };
 }
@@ -840,7 +843,7 @@ function subs_(task) {
       var d = s.diem;
       return { id: s.ma_nop, t: s.t, mssv: s.mssv, ten: s.ho_ten, lop: s.lop, members: s.thanh_vien, files: s.ten_file ? s.ten_file.split(' | ') : [],
         ids: s.id_file ? s.id_file.split(',') : [], folder: s.link_thu_muc, link: s.link_ngoai, late: s.tre_han, lan: Number(s.lan_nop) || 1,
-        diem: d === '' || d == null ? '' : String(d), nx: s.nhan_xet, code: s.ma_bien_nhan };
+        diem: d === '' || d == null ? '' : String(d), nx: s.nhan_xet, code: s.ma_bien_nhan, pledge: String(s.cam_ket || '') };
     })
   };
 }

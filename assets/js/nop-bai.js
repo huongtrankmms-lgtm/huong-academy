@@ -17,7 +17,7 @@
     var d = new Date(t);
     return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + " ngày " + d.toLocaleDateString("vi-VN");
   }
-  var ERR = /PIN|MSSV|họ và tên|quá nhiều|danh sách lớp|file|link|thiết bị|nộp|đóng|MB/i;
+  var ERR = /PIN|MSSV|họ và tên|quá nhiều|danh sách lớp|file|link|thiết bị|nộp|đóng|MB|cam kết|PDF/i;
   function nice(e) { return e && ERR.test(e.message) ? e.message : "Không kết nối được. Kiểm tra mạng rồi bấm lại."; }
 
   if (!S || !S.gate) {
@@ -83,10 +83,10 @@
       (desc.length ? '<div class="nb-desc">' + desc.map(function (s) { return "<p>" + H.rich(s.replace(/^[-•*]\s+/, "• ").replace(/^=>\s*/, "Sản phẩm: ")) + "</p>"; }).join("") + "</div>" : "") +
       (x.link_de ? '<p><button class="btn btn-ghost btn-sm" type="button" data-de>XEM ĐỀ</button></p>' : "") +
       (x.prev ? '<p class="callout">Bạn đã nộp bài này ' + x.prev + " lần. Nộp lại sẽ là lần " + (x.prev + 1) + ", giảng viên chấm bản mới nhất.</p>" : "") +
-      '<div class="nb-drop" tabindex="0" role="button" aria-label="Chọn file bài làm"><b>CHỌN FILE BÀI LÀM</b><span>hoặc kéo thả file vào đây · tối đa ' + x.maxFiles + " file, mỗi file " + x.maxMb + ' MB</span><input type="file" multiple hidden></div>' +
+      '<div class="nb-drop" tabindex="0" role="button" aria-label="Chọn file bài làm"><b>CHỌN FILE PDF</b><span>Chỉ nhận PDF, mỗi file tối đa ' + x.maxMb + " MB · tối đa " + x.maxFiles + ' file · có thể kéo thả vào đây</span><input type="file" accept="application/pdf,.pdf" multiple hidden></div>' +
       '<ul class="nb-files"></ul>' +
-      '<label class="nb-field"><span>Hoặc / thêm link (Google Drive, Canva, Figma…) – nhớ mở quyền xem cho giảng viên</span><input name="link" type="url" inputmode="url" placeholder="https://" autocomplete="off"></label>' +
       (x.nhom ? '<label class="nb-field"><span>MSSV các bạn cùng nhóm (cách nhau bằng dấu phẩy). Chỉ một bạn nộp cho cả nhóm.</span><textarea name="members" rows="2" placeholder="VD: 2251010001, 2251010002"></textarea></label>' : "") +
+      '<label class="nb-pledge"><input type="checkbox" name="pledge"> <span>Tôi cam kết đây là <b>bài làm của chính tôi' + (x.nhom ? " và nhóm" : "") + '</b>, không sao chép của người khác, không nhờ người khác làm hộ. Tôi chịu trách nhiệm nếu vi phạm.</span></label>' +
       '<p class="gv-err" role="alert" hidden></p>' +
       '<div class="nb-progress" hidden><div class="dl-bar"><i></i></div><p class="nb-pct" role="status"></p></div>' +
       '<button class="btn btn-lime nb-go" type="button" data-send>NỘP BÀI</button>';
@@ -129,7 +129,8 @@
       show("");
       Array.prototype.forEach.call(fl || [], function (file) {
         if (files.length >= x.maxFiles) { show("Tối đa " + x.maxFiles + " file."); return; }
-        if (file.size > x.maxMb * 1048576) { show("“" + file.name + "” lớn hơn " + x.maxMb + " MB. Hãy nén (zip/PDF nhẹ hơn) hoặc nộp bằng link Drive."); return; }
+        if (!/\.pdf$/i.test(file.name) || (file.type && file.type !== "application/pdf")) { show("“" + file.name + "” không phải file PDF. Chỉ nhận PDF: hãy Xuất / Lưu thành PDF rồi chọn lại."); return; }
+        if (file.size > x.maxMb * 1048576) { show("“" + file.name + "” nặng " + mb(file.size) + ", quá " + x.maxMb + " MB. Hãy giảm dung lượng PDF (xuất lại chất lượng thấp hơn hoặc dùng trang nén PDF) rồi chọn lại."); return; }
         if (!file.size) { show("“" + file.name + "” trống."); return; }
         if (files.some(function (f) { return f.file.name === file.name && f.file.size === file.size; })) return;
         files.push({ file: file });
@@ -171,9 +172,9 @@
     }
     send.addEventListener("click", function () {
       if (busy) return;
-      var link = $("[name=link]").value.trim(), members = $("[name=members]") ? $("[name=members]").value : "";
-      if (!files.length && !link) { show("Chọn ít nhất 1 file, hoặc dán link bài làm."); return; }
-      if (link && !/^https:\/\//i.test(link)) { show("Link phải bắt đầu bằng https://"); return; }
+      var link = "", members = $("[name=members]") ? $("[name=members]").value : "";
+      if (!files.length) { show("Chọn ít nhất 1 file PDF bài làm."); return; }
+      if (!$("[name=pledge]").checked) { show("Hãy tick ô cam kết bài làm của chính mình trước khi nộp."); $("[name=pledge]").focus(); return; }
       if (x.nhom && !members.trim() && !window.confirm("Bạn chưa ghi MSSV các bạn cùng nhóm. Vẫn nộp?")) return;
       busy = true; show(""); send.disabled = true; prog.hidden = false; draw();
       window.addEventListener("beforeunload", stay);
@@ -191,7 +192,7 @@
       });
       chain.then(function () {
         pct.textContent = "Đang ghi tên vào danh sách nộp bài…";
-        var body = base(); body.op = "submit"; body.files = files.map(function (f) { return f.id; }); body.link = link; body.members = members;
+        var body = base(); body.op = "submit"; body.files = files.map(function (f) { return f.id; }); body.link = link; body.members = members; body.pledge = true;
         return S.postGate(body, { timeout: 60000 });
       }).then(function (d) {
         clearInterval(timer); window.removeEventListener("beforeunload", stay);
