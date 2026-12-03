@@ -36,10 +36,10 @@ function doGet(e) {
     switch (p.op) {
       case 'content': return json_(contentFor_(who));
       case 'games': return json_(gamesFor_(who));
-      case 'check': return json_(checkAnswer_(who, p.q, p.a, p.sid, p.u));
+      case 'check': return json_(checkAnswer_(who, p.q, p.a, p.run, p.u));
       // Bảng xếp hạng game (xem phần "BẢNG XẾP HẠNG" cuối file)
       case 'lbstart': return json_(lbStart_(who, p));
-      case 'lbsave': return json_(lbSave_(p.sid));
+      case 'lbsave': return json_(lbSave_(p.run));
       case 'lb': return json_(lbTop_(p.bo, p.mode, false));
       case 'lbfull': teacherOnly_(who); return json_(lbTop_(p.bo, p.mode, true));
       case 'lbreset': teacherOnly_(who); return json_(lbReset_(p.bo));
@@ -867,6 +867,7 @@ function lookup_(mssv, code, dev) {
  * mỗi câu chỉ tính 1 lần. Xong lượt → lbsave ghi 1 dòng vào tab BANG_XEP_HANG (Sheet trò chơi).
  * Giảng viên bấm "Làm mới bảng" = bảng chỉ tính các lượt chơi SAU thời điểm đó (không xóa dòng nào).
  */
+// Lưu ý: KHÔNG đặt tên tham số "sid" trong URL (Google chặn, trả lỗi 400) → dùng "run".
 var LB_TAB = 'BANG_XEP_HANG';
 function lbClean_(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80); }
 function lbStart_(who, p) {

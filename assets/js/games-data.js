@@ -276,14 +276,14 @@
   // sid = mã lượt chơi trên bảng xếp hạng (máy chủ tự cộng điểm), u = số mili-giây đã dùng cho câu này
   function check(qid, a, sid, u) {
     return window.HA_SHEET.fetchGate("check", "&q=" + encodeURIComponent(qid) + "&a=" + encodeURIComponent(a) +
-      (sid ? "&sid=" + encodeURIComponent(sid) + "&u=" + Math.round(u || 0) : ""), 2, { timeout: 15000 });
+      (sid ? "&run=" + encodeURIComponent(sid) + "&u=" + Math.round(u || 0) : ""), 2, { timeout: 15000 });
   }
   /* ---------- bảng xếp hạng (Cổng nội dung, tab BANG_XEP_HANG) ---------- */
   function q_(o) { return Object.keys(o).map(function (k) { return "&" + k + "=" + encodeURIComponent(o[k] == null ? "" : o[k]); }).join(""); }
   var LB = {
     ok: function () { return !!(window.HA_SHEET && window.HA_SHEET.gate); },
     start: function (set, mode, ten, mssv) { return window.HA_SHEET.fetchGate("lbstart", q_({ bo: set.id, title: set.title, mode: mode, ten: ten, mssv: mssv }), 1, { timeout: 15000 }); },
-    save: function (sid) { return window.HA_SHEET.fetchGate("lbsave", q_({ sid: sid }), 2, { timeout: 20000 }); },
+    save: function (sid) { return window.HA_SHEET.fetchGate("lbsave", q_({ run: sid }), 2, { timeout: 20000 }); },
     top: function (bo, mode) { return window.HA_SHEET.fetchGate("lb", q_({ bo: bo, mode: mode, t: Date.now() }), 1, { timeout: 20000 }); },
     full: function (bo, mode) { return window.HA_SHEET.fetchGate("lbfull", q_({ bo: bo, mode: mode, t: Date.now() }), 1, { timeout: 30000 }); },
     reset: function (bo) { return window.HA_SHEET.fetchGate("lbreset", q_({ bo: bo, t: Date.now() }), 0, { timeout: 20000 }); }
