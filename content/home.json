@@ -27,16 +27,23 @@
   },
   "modules": [
     {
-      "id": "media",
-      "title": "Media",
-      "text": "Video, hình ảnh, tài liệu.",
-      "href": "media/index.html",
-      "icon": "film"
+      "id": "diem-danh",
+      "title": "Điểm danh",
+      "text": "Quét QR cuối buổi, mở bài.",
+      "href": "diem-danh/index.html",
+      "icon": "bell"
+    },
+    {
+      "id": "bai-tap",
+      "title": "Bài tập",
+      "text": "Nhóm, cá nhân, giữa kỳ, cuối kỳ.",
+      "href": "bai-tap/index.html",
+      "icon": "file"
     },
     {
       "id": "games",
       "title": "Games",
-      "text": "Trắc nghiệm, Đúng/Sai, tính giờ.",
+      "text": "Trắc nghiệm, Đúng/Sai.",
       "href": "games/index.html",
       "icon": "game"
     }

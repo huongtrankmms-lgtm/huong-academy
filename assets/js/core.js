@@ -63,10 +63,10 @@
   /* ---------- header / footer ---------- */
   var NAV = [
     { id: "home", label: "Trang chủ", href: "index.html", sub: "Giới thiệu" },
-    { id: "courses", label: "Môn học", href: "courses/index.html", sub: "Tất cả lớp học của bạn" },
     { id: "diem-danh", label: "Điểm danh", href: "diem-danh/index.html", sub: "Quét QR / nhập mã cuối buổi để mở bài" },
+    { id: "courses", label: "Môn học", href: "courses/index.html", sub: "Bài học, video, slide của từng môn" },
+    { id: "media", label: "Tài liệu", href: "media/index.html", sub: "Slide, video, tài liệu của các bài đã mở" },
     { id: "bai-tap", label: "Bài tập & Thi", href: "bai-tap/index.html", sub: "Nhóm · cá nhân · giữa kỳ · cuối kỳ" },
-    { id: "media", label: "Media", href: "media/index.html", sub: "Video, audio, hình, PDF" },
     { id: "games", label: "Games", href: "games/index.html", sub: "Trắc nghiệm, Đúng/Sai" }
   ];
   // Máy của giảng viên (đã nhập mã giảng viên) thấy thêm mục "Giáo viên"
@@ -89,9 +89,10 @@
           '<span class="brand-text"><b>HUONG ACADEMY</b><small>Personal LMS</small></span>' +
         "</a>" +
         '<nav class="nav" aria-label="Điều hướng chính">' + links + "</nav>" +
-        '<button class="icon-btn music-btn" type="button" aria-pressed="false" aria-label="Bật nhạc nền" title="Bật nhạc nền">' +
+        // Nhạc nền chỉ có trong trang Games (theo ý giảng viên 03/12/2026)
+        (PAGE === "games" ? '<button class="icon-btn music-btn" type="button" aria-pressed="false" aria-label="Bật nhạc nền" title="Bật nhạc nền">' +
           I.music + '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>' +
-        "</button>" +
+        "</button>" : "") +
         '<button class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Mở menu">' + I.menu + "</button>" +
       "</div>";
     var mnav = document.createElement("nav");
@@ -111,7 +112,7 @@
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && mnav.classList.contains("open")) mb.click();
     });
-    Music.bind($(".music-btn", host));
+    if ($(".music-btn", host)) Music.bind($(".music-btn", host));
   }
 
   function renderFooter() {
@@ -129,7 +130,8 @@
           '<div><h4>Lớp học</h4><span id="footer-courses"></span><a href="' + url("courses/index.html") + '">Tất cả môn học →</a></div>' +
           "<div><h4>Công cụ</h4>" +
             '<a href="' + url("bai-tap/index.html") + '">Bài tập & Thi</a>' +
-            '<a href="' + url("media/index.html") + '">Thư viện Media</a>' +
+            '<a href="' + url("diem-danh/index.html") + '">Điểm danh</a>' +
+            '<a href="' + url("media/index.html") + '">Tài liệu</a>' +
             '<a href="' + url("games/index.html") + '">Games</a>' +
           "</div>" +
         "</div>" +
