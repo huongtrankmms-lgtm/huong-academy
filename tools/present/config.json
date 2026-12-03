@@ -1,0 +1,11 @@
+{
+ "_note": "Cấu hình tự cập nhật trình chiếu. Thư mục con trên Drive có tên chứa 'match' (không dấu) -> môn 'course', bài N -> '<prefix>0N'. Xem docs/TRINH-CHIEU.md",
+ "gas_url": "",
+ "audience": "huong-academy-present",
+ "width": 1280,
+ "quality": 55,
+ "courses": [
+  {"match": "ky thuat in", "course": "printing", "prefix": "in-"},
+  {"match": "bao bi", "course": "packaging", "prefix": "bb-"}
+ ]
+}

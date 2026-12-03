@@ -1,0 +1,65 @@
+# Tự cập nhật trình chiếu khi cô Hương sửa file PPT trong Google Drive.
+# Cứ 10 phút hỏi Drive một lần (vài giây, miễn phí). Không có PPT nào đổi thì dừng ngay.
+# Có bài đổi thì dựng lại ĐÚNG bài đó và đưa lên web. Chi tiết: docs/TRINH-CHIEU.md
+name: Tự cập nhật trình chiếu
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Dựng lại bài nào dù PPT không đổi (vd: printing/in-04, hoặc all). Để trống = chỉ bài đã sửa.'
+        required: false
+        default: ''
+permissions:
+  contents: write   # đưa bản trình chiếu mới lên
+  id-token: write   # "giấy chứng nhận" để Apps Script của cô tin đây là repo huong-academy
+  actions: write    # giữ cho lịch chạy không bị GitHub tắt
+  pages: write      # nhờ GitHub Pages cập nhật web
+concurrency:
+  group: present-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Hỏi Drive xem PPT nào vừa sửa
+        id: check
+        env:
+          FORCE: ${{ github.event.inputs.force }}
+        run: python3 tools/present/sync.py check
+
+      - name: Cài LibreOffice và font
+        if: steps.check.outputs.changed == '1'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-impress libreoffice-core poppler-utils \
+            fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation fonts-dejavu-core > /dev/null
+          mkdir -p ~/.fonts && cp tools/present/fonts/*.ttf ~/.fonts/ && fc-cache -f > /dev/null
+          python3 -m pip install --quiet --break-system-packages pillow cryptography
+
+      - name: Dựng lại bài đã sửa
+        if: steps.check.outputs.changed == '1'
+        run: python3 tools/present/sync.py build
+
+      - name: Đưa lên web
+        if: always() && steps.check.outputs.commit == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "huong-academy-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A assets/present tools/present/state.json
+          if git diff --cached --quiet; then echo "Không có gì mới"; exit 0; fi
+          git commit -q -m "Trình chiếu: tự cập nhật từ PPT trên Drive"
+          git pull -q --rebase origin main && git push -q origin HEAD:main
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" > /dev/null || true
+
+      - name: Giữ lịch chạy luôn bật
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/present-sync.yml/enable" || true
