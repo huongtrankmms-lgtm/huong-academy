@@ -98,12 +98,23 @@
   }
   function head(eyebrow, title) { return '<div class="section-head" style="margin-top:56px"><span class="eyebrow">' + esc(eyebrow) + "</span><h2>" + title + "</h2></div>"; }
 
+  /* ---------- BẢNG ĐIỀU KHIỂN: 4 con số tóm tắt ở đầu trang (chỉ thêm, các phần cũ giữ nguyên) ---------- */
+  function dashTile(id, target, label) {
+    return '<a class="gv-dt" href="#' + target + '" id="gv-dt-' + id + '"><b class="gv-dt-n">…</b><span>' + esc(label) + "</span></a>";
+  }
+  function setTile(id, text) { var b = document.getElementById("gv-dt-" + id); if (b) b.querySelector(".gv-dt-n").textContent = text; }
+
   function render() {
     root.innerHTML =
+      '<div class="gv-dash card"><div class="gv-dash-head"><span class="eyebrow">Bảng điều khiển</span><button class="btn btn-ghost btn-sm" type="button" id="gv-dash-reload">↻ TẢI LẠI</button></div>' +
+        '<div class="gv-dash-tiles">' +
+          dashTile("today", "gv-qr-box", "có mặt hôm nay") + dashTile("open", "gv-lessons", "bài mở cả lớp") +
+          dashTile("games", "gv-games-box", "bộ game đang mở") + dashTile("subs", "gv-tasks", "bài đang mở nộp") +
+        "</div></div>" +
       '<div class="gv-edit card"><span class="eyebrow">Sửa nội dung</span><div class="gv-edit-row">' +
         EDIT.map(function (e) { return '<a class="gv-edit-btn" target="_blank" rel="noopener" href="' + esc(e.href) + '"><span aria-hidden="true">' + e.icon + "</span>" + esc(e.label) + "</a>"; }).join("") +
       "</div></div>" +
-      '<div class="gv-qr card">' +
+      '<div class="gv-qr card" id="gv-qr-box">' +
         '<span class="eyebrow">Cuối buổi học</span><h2>TẠO <span class="hl">QR ĐIỂM DANH</span></h2>' +
         '<p class="muted" style="margin:0 0 14px">Chọn bài vừa dạy rồi bấm nút: mã QR + PIN hiện to trên màn hình.</p>' +
         '<label class="gv-field"><span>Bài vừa dạy</span><select id="gv-pick" disabled><option>Đang tải danh sách bài…</option></select></label>' +
@@ -126,6 +137,10 @@
           .map(function (o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("") +
       '</select></label><button class="btn btn-ghost" type="button" id="gv-task-reload">TẢI LẠI</button></div>' +
       '<div id="gv-tasks"></div>' +
+      '<div id="gv-games-box">' + head("Cho sinh viên chơi", 'MỞ / KHÓA <span class="hl">BỘ GAME</span>') +
+      '<p class="callout">Bộ đang <b>🔒 KHÓA</b> thì sinh viên không thấy. Bấm <b>🔓 MỞ CHO SV</b> khi muốn cả lớp chơi (giống nút ở trang Games).</p>' +
+      '<div class="btn-row" style="margin-bottom:20px"><button class="btn btn-ghost" type="button" id="gv-game-reload">TẢI LẠI</button></div>' +
+      '<div id="gv-games"></div></div>' +
       head("Trên lớp", 'CÔNG CỤ <span class="hl">LỚP HỌC</span>') +
       '<div class="g-tools">' + TOOLS.map(function (t) { return tile(t, false); }).join("") + "</div>" +
       head("Trình chiếu có hiệu ứng", 'TRÌNH <span class="hl">CHIẾU</span>') +
@@ -149,10 +164,67 @@
     var dur = document.getElementById("gv-dur");
     dur.value = H.store.get("gvDur", "60"); dur.onchange = function () { H.store.set("gvDur", dur.value); };
     document.getElementById("gv-task-reload").addEventListener("click", loadTasks);
+    document.getElementById("gv-dash-reload").addEventListener("click", function () { loadState(); loadTasks(); loadToday(); loadGames(); });
+    document.getElementById("gv-game-reload").addEventListener("click", loadGames);
     loadState();
     loadTasks();
+    loadToday();
+    loadGames();
+    if (!todayTimer) todayTimer = setInterval(function () { if (!document.hidden && document.getElementById("gv-dt-today")) loadToday(); }, 60000);
     if (location.hash) setTimeout(function () { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView({ block: "start" }); }, 1500);
   }
+
+  /* số bạn có mặt hôm nay (cổng: op today, như trang Điểm danh) */
+  var todayTimer = null;
+  function loadToday() {
+    if (!window.HA_SHEET || !window.HA_SHEET.gate) { setTile("today", "–"); return; }
+    gate("today").then(function (d) {
+      var seen = {}, n = 0;
+      (d.rows || []).forEach(function (r) { if (!seen[r.mssv]) { seen[r.mssv] = 1; n++; } });
+      setTile("today", n + (d.roster && d.roster.length ? "/" + d.roster.length : ""));
+    }).catch(function () { setTile("today", "?"); });
+  }
+  /* MỞ / KHÓA bộ game: dùng lại HA_GAMES.load + HA_GAMES.setOpen (cổng: op games, setgame) như trang Games */
+  function loadGames() {
+    var box = document.getElementById("gv-games"), G = window.HA_GAMES;
+    if (!box) return;
+    if (!G) { box.innerHTML = '<div class="state"><h3>Chưa tải được phần Games</h3></div>'; setTile("games", "–"); return; }
+    H.showLoading(box, "Đang đọc các bộ trò chơi…");
+    if (G.reset) G.reset();
+    Promise.all([G.load(), H.getCourses().catch(function () { return []; })]).then(function (res) {
+      H.done(box);
+      var sets = (res[0] && res[0].sets) || [], courses = res[1] || [];
+      var cname = function (id) { var c = courses.filter(function (x) { return x.id === id; })[0]; return c ? c.title : (id === "chung" ? "Chung" : id); };
+      setTile("games", sets.filter(function (x) { return x.open; }).length + "/" + sets.length);
+      if (!sets.length) { box.innerHTML = '<div class="state"><h3>Chưa có bộ câu hỏi nào</h3><p style="margin:0">Thêm câu hỏi vào tab TRO_CHOI của Sheet trò chơi.</p></div>'; return; }
+      var groups = {}, order = [];
+      sets.forEach(function (x) { if (!groups[x.course]) { groups[x.course] = []; order.push(x.course); } groups[x.course].push(x); });
+      box.innerHTML = order.map(function (cid) {
+        return '<div class="course-block"><h2>' + esc(cname(cid)) + '</h2><ul class="gv-lessons">' + groups[cid].map(function (x) {
+          return '<li><span class="gv-no">🎮</span><span class="gv-t">' + esc(x.title) + ' <small class="muted">· ' + x.questions.length + ' câu</small></span><span class="gv-act">' +
+            '<span class="st-switch game-switch" role="group" aria-label="Cho sinh viên chơi bộ ' + esc(x.title) + '" data-bo="' + esc(x.id) + '">' +
+            '<button type="button" data-on="1" aria-pressed="' + !!x.open + '">🔓 Mở cho SV</button><button type="button" data-on="0" aria-pressed="' + !x.open + '">🔒 Khóa</button></span>' +
+            '<a class="btn btn-ghost btn-sm" href="' + esc(H.url("games/play.html?bo=" + encodeURIComponent(x.id))) + '">XEM / CHIẾU</a></span></li>';
+        }).join("") + "</ul></div>";
+      }).join("");
+    }).catch(function () { setTile("games", "?"); H.showError(box, "Không tải được danh sách trò chơi.", loadGames); });
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".game-switch button");
+    if (!btn || !root.contains(btn)) return;
+    var sw = btn.parentNode, prev = sw.querySelector('[aria-pressed="true"]'), on = btn.getAttribute("data-on") === "1";
+    if (prev === btn || sw.classList.contains("busy")) return;
+    sw.classList.add("busy");
+    H.$all("button", sw).forEach(function (x) { x.setAttribute("aria-pressed", String(x === btn)); });
+    window.HA_GAMES.setOpen(sw.getAttribute("data-bo"), on).then(function () {
+      H.toast(on ? "Đã MỞ bộ này cho sinh viên" : "Đã KHÓA bộ này");
+      var all = H.$all(".game-switch", root);
+      setTile("games", all.filter(function (x) { return x.querySelector('[data-on="1"][aria-pressed="true"]'); }).length + "/" + all.length);
+    }).catch(function (err) {
+      H.$all("button", sw).forEach(function (x) { x.setAttribute("aria-pressed", String(x === prev)); });
+      H.toast("Chưa lưu được: " + (err && err.message || "mạng chậm") + ". Thử lại.", "err");
+    }).then(function () { sw.classList.remove("busy"); });
+  });
 
   var state = null, pins = {}, openAll = null;
   var GATE = window.HA_SHEET && window.HA_SHEET.gate;
@@ -199,6 +271,9 @@
   function drawLessons() {
     drawPick();
     var box = document.getElementById("gv-lessons");
+    var nAll = 0, nOpen = 0;
+    lessonRows().forEach(function (g) { g.all.forEach(function (l) { nAll++; if (statusOf(g.c.id, l).all) nOpen++; }); });
+    setTile("open", nOpen + "/" + nAll);
     box.innerHTML = lessonRows().map(function (g) {
       if (!g.all.length) return "";
       var n = g.all.filter(function (l) { return statusOf(g.c.id, l).all; }).length;
@@ -350,13 +425,14 @@
     if (!GATE) { box.innerHTML = '<div class="state"><h3>Chưa bật Cổng nội dung</h3></div>'; return; }
     H.showLoading(box, "Đang đọc danh sách bài tập & thi…");
     gate("tasks").then(function (d) { tasks = d.tasks || []; drawTasks(); })
-      .catch(function (e) { H.showError(box, "Chưa đọc được bài tập & thi: " + e.message, loadTasks); });
+      .catch(function (e) { setTile("subs", "?"); H.showError(box, "Chưa đọc được bài tập & thi: " + e.message, loadTasks); });
   }
   function taskOf(id) { return (tasks || []).filter(function (t) { return t.id === id; })[0]; }
   function drawTasks() {
     var box = document.getElementById("gv-tasks");
     if (!box || !tasks) return;
     H.done(box);
+    setTile("subs", String(tasks.filter(function (t) { return t.pin && t.exp > Date.now(); }).length));
     if (!tasks.length) { box.innerHTML = '<div class="state"><h3>Chưa có bài tập hay bài thi</h3><p style="margin:0">Thêm dòng vào tab BAI_TAP của Sheet (ma_mon, loai, tieu_de…), rồi bấm Tải lại.</p></div>'; return; }
     var groups = {}, order = [];
     tasks.forEach(function (t) { if (!groups[t.ma_mon]) { groups[t.ma_mon] = []; order.push(t.ma_mon); } groups[t.ma_mon].push(t); });
@@ -548,6 +624,7 @@
           }).join("") + "</div></div>";
       }).join("") || '<div class="state"><h3>Chưa có bản trình chiếu</h3></div>';
     }).catch(function () {
+      setTile("open", "?");
       H.showError(box, "Không tải được trạng thái các bài.", loadState);
     });
   }

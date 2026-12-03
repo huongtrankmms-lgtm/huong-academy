@@ -367,5 +367,6 @@
   // máy giảng viên (cổng trả đủ đáp án) → được chọn số giây mỗi câu trước khi chơi
   var teacherFlag = false;
   function isTeacher() { return teacherFlag; }
-  window.HA_GAMES = { isTeacher: isTeacher, setOpen: setOpen, lb: LB, confetti: confetti, check: check, load: load, find: find, fromRows: fromRows, rowToQuestion: rowToQuestion, slugify: slugify, sfx: Sfx, names: Names, toggleFull: toggleFull, shuffle: shuffle };
+  function reset() { promise = null; try { sessionStorage.removeItem(CACHE_KEY); } catch (e) {} }
+  window.HA_GAMES = { reset: reset, isTeacher: isTeacher, setOpen: setOpen, lb: LB, confetti: confetti, check: check, load: load, find: find, fromRows: fromRows, rowToQuestion: rowToQuestion, slugify: slugify, sfx: Sfx, names: Names, toggleFull: toggleFull, shuffle: shuffle };
 })();

@@ -879,3 +879,16 @@ div.lesson-link.locked { cursor: default; opacity: .75; }
 .dd-absent span { padding: 5px 12px; border-radius: 999px; background: rgba(255,90,90,0.12); border: 1px solid rgba(255,90,90,0.35); font-size: 0.92rem; }
 .dd-absent small { color: var(--muted); }
 @media (max-width: 640px) { .dd-qr { grid-template-columns: 1fr; } .dd-gv { padding: 16px; } .dd-gv .gv-table { font-size: 0.85rem; } .dd-gv .gv-table td, .dd-gv .gv-table th { padding: 6px; } }
+
+/* ===== BẢNG ĐIỀU KHIỂN GIẢNG VIÊN (đầu Góc giảng viên): 4 con số tóm tắt, bấm để tới phần đó ===== */
+.gv-dash { padding: 18px; margin-bottom: 18px; background: var(--aura-1) padding-box, var(--edge) border-box; }
+.gv-dash-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.gv-dash-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 820px) { .gv-dash-tiles { grid-template-columns: repeat(4, 1fr); } }
+.gv-dt { display: flex; flex-direction: column; gap: 4px; min-height: 84px; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.16); background: rgba(3,4,7,0.45); color: #fff; text-decoration: none; }
+.gv-dt:hover, .gv-dt:focus-visible { border-color: var(--lime); background: rgba(212,255,36,0.10); }
+.gv-dt-n { font: 800 2rem/1 var(--font-body); color: var(--lime); font-variant-numeric: tabular-nums; }
+.gv-dt span { font-size: 0.9rem; color: rgba(255,255,255,0.78); }
+#gv-qr-box, #gv-lessons, #gv-tasks, #gv-games-box { scroll-margin-top: calc(var(--header-h) + 16px); }
+#gv-games .game-switch button[data-on="1"][aria-pressed="true"] { background: var(--ok); color: #03140c; }
+#gv-games .game-switch button[data-on="0"][aria-pressed="true"] { background: rgba(255,255,255,0.16); color: #fff; }
