@@ -136,10 +136,11 @@ li + li { margin-top: 0.3em; }
 .brand-text small { color: var(--faint); font-size: 0.66rem; letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap; }
 
 .nav { display: none; }
-.nav a { color: var(--muted); font-weight: 500; font-size: 0.94rem; padding: 8px 14px; border-radius: 999px; text-decoration: none !important; transition: color .2s, background .2s; }
+.nav a { color: var(--muted); font-family: var(--font-head); font-weight: 700; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; padding: 10px 13px; border-radius: 999px; text-decoration: none !important; transition: color .2s, background .2s; }
 .nav a:hover { color: var(--text); background: var(--surface-2); }
 .nav a[aria-current="page"] { color: #fff; background: var(--blue); }
-@media (min-width: 960px) { .nav { display: flex; gap: 2px; } }
+@media (min-width: 960px) { .nav { display: flex; gap: 2px; flex-wrap: nowrap; margin-left: 14px; } }
+@media (min-width: 960px) and (max-width: 1180px) { .nav a { padding: 9px 9px; font-size: 0.7rem; letter-spacing: 0.04em; } .site-header:has(.role-switch) .brand-text small { display: none; } }
 
 .icon-btn {
   width: 42px; height: 42px; flex: none; border-radius: 999px; display: grid; place-items: center;
@@ -829,7 +830,7 @@ a.resource:hover, button.resource:hover { background: var(--aura-2); filter: bri
 .resource.is-locked .lock-tag, .media-card.is-locked .lock-tag { flex: none; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.18)); color: var(--text-2); }
 /* Công tắc SINH VIÊN | GIẢNG VIÊN (chỉ máy giảng viên) */
 .role-switch { display: inline-flex; flex: none; border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; padding: 3px; background: rgba(255,255,255,0.05); margin-left: 8px; }
-.role-switch button { border: 0; background: transparent; color: rgba(255,255,255,0.75); font: 700 0.72rem/1 Inter, system-ui, sans-serif; letter-spacing: .05em; padding: 9px 12px; border-radius: 999px; cursor: pointer; min-height: 36px; white-space: nowrap; }
+.role-switch button { border: 0; background: transparent; color: rgba(255,255,255,0.75); font: 700 0.72rem/1 var(--font-head), system-ui, sans-serif; letter-spacing: .06em; padding: 9px 12px; border-radius: 999px; cursor: pointer; min-height: 36px; white-space: nowrap; }
 .role-switch button[aria-pressed="true"] { background: var(--lime); color: #030407; }
 .role-switch button[data-role="sv"][aria-pressed="true"] { background: #ffb547; }
 @media (max-width: 420px) { .role-switch button { padding: 8px 8px; font-size: .64rem; } }
