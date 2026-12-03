@@ -310,7 +310,7 @@
     if (dataPromise) return dataPromise;
     try {
       var cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-      if (cached && cached.id === cacheId() && Date.now() - cached.at < CACHE_MS) { dataPromise = Promise.resolve(build(cached.tabs)); return dataPromise; }
+      if (cached && cached.id === cacheId() && Date.now() - cached.at < CACHE_MS) { if (cached.ti) teacherInfo = cached.ti; dataPromise = Promise.resolve(build(cached.tabs)); return dataPromise; }
       var failAt = Number(sessionStorage.getItem(CACHE_KEY + ".fail") || 0);
       if (Date.now() - failAt < CACHE_MS) { dataPromise = Promise.resolve(null); return dataPromise; }
     } catch (e) {}
@@ -326,7 +326,7 @@
     });
     dataPromise = getTabs.then(function (tabs) {
       if (!tabs.MON_HOC.length) throw new Error("sheet empty");
-      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: idAtStart, at: Date.now(), tabs: tabs })); } catch (e) {}
+      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: idAtStart, at: Date.now(), tabs: tabs, ti: teacherInfo })); } catch (e) {}
       return build(tabs);
     }).catch(function (e) {
       try { sessionStorage.setItem(CACHE_KEY + ".fail", String(Date.now())); } catch (x) {}

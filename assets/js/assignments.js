@@ -117,6 +117,8 @@
       items = (r[1].items || []).filter(function (it) { return names[it.course]; });
       var TI = window.HA_SHEET && window.HA_SHEET.teacherInfo && window.HA_SHEET.teacherInfo();
       if (!TI) { student(); return; }
+      var hb = document.querySelector(".page-hero .btn-row");
+      if (hb) hb.innerHTML = '<a class="btn btn-lime" href="' + H.url("giao-vien/index.html#gv-tasks") + '">MỞ NỘP BÀI &amp; CHẤM ĐIỂM</a>';
       chips();
       if (!items.length) { root.innerHTML = '<div class="state"><h3>Chưa có bài tập</h3><p style="margin:0">Giảng viên sẽ đưa bài tập và lịch thi lên khi đến lịch.</p></div>'; jump.innerHTML = ""; return; }
       draw();

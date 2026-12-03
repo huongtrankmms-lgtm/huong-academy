@@ -70,8 +70,8 @@
     if (!info) { go.disabled = true; go.textContent = "MÃ GIẢNG VIÊN CHƯA ĐÚNG"; }
     drawList();
   }).catch(function (e) { pick.innerHTML = "<option>" + esc(e.message) + "</option>"; });
-  minSel.value = H.store.get("gvMin", "5");
-  minSel.onchange = function () { H.store.set("gvMin", minSel.value); };
+  minSel.value = H.store.get("gvMinutes", "5");
+  minSel.onchange = function () { H.store.set("gvMinutes", minSel.value); };
   pick.onchange = function () { H.store.set("gvLast", pick.value); };
   go.onclick = function () {
     var key = pick.value, p = pins[key];

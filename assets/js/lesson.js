@@ -106,7 +106,7 @@
   function lockedScreen() {
     main.innerHTML = '<div class="container section"><div class="card pin-card locked-card">' +
       '<div class="locked-ico" aria-hidden="true">🔒</div><span class="eyebrow">Bài chưa mở</span><h1>BÀI NÀY CHƯA MỞ</h1><p class="pin-lesson" hidden></p>' +
-      '<p class="muted">Giảng viên sẽ mở bài cho lớp. Cuối buổi cô chiếu mã QR: em quét mã (hoặc vào mục <b>Điểm danh</b>) để điểm danh và mở bài.</p>' +
+      '<p class="muted">Cuối buổi Giảng viên chiếu mã QR: em quét mã (hoặc vào mục <b>Điểm danh</b>) để điểm danh và mở bài.</p>' +
       '<div class="btn-row" style="justify-content:center;margin-top:12px"><a class="btn btn-gold btn-sm" href="' + H.url("courses/course.html?id=" + encodeURIComponent(course)) + '">Về trang môn học</a></div>' +
       "</div></div>";
     addPresentButton(H.$(".pin-card .btn-row", main));

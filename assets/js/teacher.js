@@ -105,21 +105,22 @@
       "</div></div>" +
       '<div class="gv-qr card">' +
         '<span class="eyebrow">Cuối buổi học</span><h2>TẠO <span class="hl">QR ĐIỂM DANH</span></h2>' +
-        '<p class="muted" style="margin:0 0 14px">Chọn bài vừa dạy rồi bấm nút. Mã QR + PIN hiện to trên màn hình. Đếm nhanh số bạn trong lớp và so với số đã điểm danh trên màn.</p>' +
+        '<p class="muted" style="margin:0 0 14px">Chọn bài vừa dạy rồi bấm nút: mã QR + PIN hiện to trên màn hình.</p>' +
         '<label class="gv-field"><span>Bài vừa dạy</span><select id="gv-pick" disabled><option>Đang tải danh sách bài…</option></select></label>' +
         '<label class="gv-field"><span>Mã dùng trong (ngắn hơn = khó gửi mã cho bạn vắng)</span><select id="gv-min"><option value="2">2 phút</option><option value="3">3 phút</option><option value="5">5 phút</option><option value="10">10 phút</option></select></label>' +
         '<button class="btn btn-lime gv-qr-go" type="button" id="gv-qr-go" disabled>📱 TẠO QR CUỐI BUỔI</button>' +
+        '<p style="margin:12px 0 0;text-align:center"><a href="' + esc(H.url("diem-danh/index.html")) + '">Xem ai đã có mặt hôm nay →</a></p>' +
       "</div>" +
       '<div class="gv-share card">' +
         '<div><span class="eyebrow">Gửi cho sinh viên</span><p class="gv-url">' + esc(STUDENT_URL) + '</p><p class="muted" style="margin:0">Sinh viên chỉ thấy bài cô đã mở. Link trang này (' + esc(TEACHER_URL) + ") đừng gửi cho sinh viên.</p></div>" +
         '<div class="btn-row"><button class="btn btn-lime btn-sm" type="button" data-copy="' + esc(STUDENT_URL) + '">SAO CHÉP LINK SINH VIÊN</button><button class="btn btn-ghost btn-sm" type="button" id="gv-out">THOÁT TRÊN MÁY NÀY</button></div>' +
       "</div>" +
       head("Cuối buổi học", 'ĐIỂM DANH <span class="hl">&amp; MỞ BÀI</span>') +
-      '<p class="callout"><b>Cuối buổi:</b> bấm <b>QR CUỐI BUỔI</b> ở bài vừa dạy → chiếu mã QR + PIN (2–10 phút tùy cô chọn). Sinh viên quét hoặc gõ mã, nhập MSSV và họ tên: được điểm danh và mở bài, tải tài liệu. Mỗi lần bấm là mã mới. Danh sách nằm ở nút <b>ĐIỂM DANH</b> và tab DIEM_DANH trong Sheet. <b>Mở cho cả lớp</b> (kể cả bạn vắng): bấm <b>🔓 MỞ CẢ LỚP</b> ở bài đó (hoặc ghi <b>Có</b> ở cột mo_cho_sv). Ô để trống = bài khóa. Bạn không có điện thoại: bấm <b>+ ĐIỂM DANH TAY</b>.</p>' +
+      '<p class="callout">Mỗi lần bấm <b>QR CUỐI BUỔI</b> là một mã mới: sinh viên quét để điểm danh và mở bài đó. <b>🔓 MỞ CẢ LỚP</b> = mở cho cả bạn vắng. Bạn không có điện thoại: bấm <b>ĐIỂM DANH</b> → <b>+ ĐIỂM DANH TAY</b>.</p>' +
       '<div class="btn-row" style="margin-bottom:20px"><a class="btn btn-ghost" target="_blank" rel="noopener" href="' + esc(LINKS[0].href) + '">MỞ SHEET</a><button class="btn btn-ghost" type="button" id="gv-reload">TẢI LẠI TRẠNG THÁI</button></div>' +
       '<div id="gv-lessons"></div>' +
       head("Bài tập & Thi", 'NỘP BÀI <span class="hl">&amp; CHẤM ĐIỂM</span>') +
-      '<p class="callout"><b>Mỗi bài thi có mã PIN riêng.</b> Bấm <b>MỞ NỘP BÀI</b> ở bài cần thu → chiếu mã QR + PIN. Sinh viên vào web → <b>Bài tập &amp; Thi → Nộp bài</b>, nhập PIN, MSSV, họ tên, tải file lên. File vào thư mục Drive riêng của cô, tên vào tab NOP_BAI. Hết giờ vẫn nhận thêm 10 phút nhưng ghi <b>Muộn</b>. Bấm <b>BÀI NỘP</b> để mở file, chấm điểm, nhận xét, tải Excel. Sinh viên chỉ xem được điểm của mình sau khi cô bấm <b>CÔNG BỐ ĐIỂM</b>.</p>' +
+      '<p class="callout">Bấm <b>MỞ NỘP BÀI</b> → chiếu mã cho lớp. Sinh viên nộp file PDF (tối đa 10 MB). Bấm <b>BÀI NỘP</b> để xem file, chấm điểm, tải Excel. Sinh viên chỉ thấy điểm khi cô bấm <b>CÔNG BỐ ĐIỂM</b>.</p>' +
       '<div class="btn-row gv-task-bar"><label class="gv-field gv-dur"><span>Thời gian nộp khi bấm MỞ NỘP BÀI</span><select id="gv-dur">' +
         [[30, "30 phút"], [45, "45 phút"], [60, "60 phút"], [90, "90 phút"], [120, "2 giờ"], [180, "3 giờ"], [1440, "1 ngày"], [4320, "3 ngày"], [10080, "7 ngày"], [20160, "14 ngày"]]
           .map(function (o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("") +
@@ -150,6 +151,7 @@
     document.getElementById("gv-task-reload").addEventListener("click", loadTasks);
     loadState();
     loadTasks();
+    if (location.hash) setTimeout(function () { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView({ block: "start" }); }, 1500);
   }
 
   var state = null, pins = {}, openAll = null;
@@ -184,7 +186,7 @@
     sel.innerHTML = html || "<option>Chưa có bài học</option>";
     if (last && sel.querySelector('option[value="' + last.replace(/"/g, "") + '"]')) sel.value = last;
     var minSel = document.getElementById("gv-min");
-    if (minSel) { minSel.value = H.store.get("gvMin", "3"); minSel.onchange = function () { H.store.set("gvMin", minSel.value); }; }
+    if (minSel) { minSel.value = H.store.get("gvMinutes", "5"); minSel.onchange = function () { H.store.set("gvMinutes", minSel.value); }; }
     sel.disabled = !html; go.disabled = !html || !GATE;
     if (!GATE) go.textContent = "CHƯA BẬT CỔNG NỘI DUNG";
     sel.onchange = function () { H.store.set("gvLast", sel.value); };
@@ -324,7 +326,7 @@
   }
   function openPin(key, btn) {
     btn.disabled = true; btn.textContent = "ĐANG MỞ…";
-    var mins = (document.getElementById("gv-min") || {}).value || H.store.get("gvMin", "3");
+    var mins = (document.getElementById("gv-min") || {}).value || H.store.get("gvMinutes", "5");
     gate("open", "&lesson=" + encodeURIComponent(key) + "&minutes=" + encodeURIComponent(mins)).then(function (d) {
       pins[key] = d; drawLessons(); showPin(key);
     }).catch(function (e) { H.toast("Không mở được: " + e.message, "err"); drawLessons(); });
@@ -535,6 +537,7 @@
       var keys = Object.keys(decks).filter(function (k) { return k.charAt(0) !== "_"; });
       var groups = {};
       keys.forEach(function (k) { var p = k.split("/"); (groups[p[0]] = groups[p[0]] || []).push(p[1]); });
+      Object.keys(groups).forEach(function (c) { groups[c].sort(function (a, b) { return a.localeCompare(b, "vi", { numeric: true }); }); });
       dbox.innerHTML = Object.keys(groups).map(function (course) {
         var c = state && state.courses.filter(function (x) { return x.id === course; })[0];
         return '<div class="course-block"><h2>' + esc(c ? c.title : course) + '</h2><div class="set-list">' +
