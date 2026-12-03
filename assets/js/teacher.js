@@ -156,6 +156,8 @@
     document.getElementById("gv-out").addEventListener("click", function () {
       try { localStorage.removeItem("ha.gv"); } catch (e) {}
       if (window.HA_SHEET) window.HA_SHEET.clearCache();
+      // máy dùng chung: xoá luôn bài giảng đã lưu để dạy khi mất mạng
+      if (window.HA_OFFLINE) window.HA_OFFLINE.clear();
       lockScreen("");
     });
     document.getElementById("gv-reload").addEventListener("click", function () {

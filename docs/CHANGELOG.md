@@ -1,5 +1,11 @@
 # Nhật ký thay đổi
 
+## Dạy được khi mất mạng (laptop Giảng viên) – 03/12/2026
+- Máy đã vào Góc giảng viên: có mạng thì mở trang chủ một lần, máy tự lưu các trang, Timer, Vòng quay, Đua vịt, game, 19 bản trình chiếu, nội dung môn/bài và PDF bài giảng. Mất mạng (hoặc wifi không vào được mạng) thì mở bản đã lưu, giống hệt lúc có mạng. Video YouTube, QR điểm danh, nộp bài vẫn cần mạng.
+- File mới: `sw.js` (service worker), `assets/js/offline.js`. `sheet.js`: lệnh cổng content/games/today/tasks/file trên máy giảng viên được lưu và dùng lại khi mất mạng. Máy sinh viên không lưu nội dung bài.
+- Bấm "Thoát trên máy này" thì xoá dữ liệu bài đã lưu. Mỗi lần đổi `?v=` là service worker mới tự thay bản cũ.
+- Sao lưu: tag `backup-truoc-offline-20261203` (main ngay trước khi đưa lên).
+
 ## Đáp án trắc nghiệm chấm trên máy chủ – 03/12/2026
 - Máy sinh viên không còn nhận đáp án đúng và giải thích (xem mã nguồn trang cũng không thấy). Chọn xong, trang hỏi Cổng nội dung (`op=check`) rồi mới hiện đúng/sai; điểm tốc độ tính lúc bấm, không tính thời gian chờ. Máy giảng viên (đã nhập mã) vẫn nhận đủ đáp án để chiếu lớp không phải chờ.
 - Nộp bài: hết giờ thì nút NỘP BÀI tự khóa; đang gửi file mà lỡ đóng trang thì trình duyệt hỏi lại; nút SAO CHÉP MÃ biên nhận.

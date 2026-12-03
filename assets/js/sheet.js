@@ -143,8 +143,30 @@
       .finally(function () { clearTimeout(timer); });
   }
   var lastError = null;
-  // opt: { timeout: mili giây, progress: function(đã tải, tổng) }
+  // Máy giảng viên: nội dung, câu hỏi game, danh sách hôm nay, file PDF được lưu lại trên máy (assets/js/offline.js).
+  // Mất mạng (hoặc wifi không vào được mạng) thì dùng bản đã lưu thay vì báo lỗi.
   function fetchGate(op, extra, attempt, opt) {
+    var O = window.HA_OFFLINE, name = O && O.cacheName(op, extra);
+    if (!name) return fetchGateNet(op, extra, attempt, opt);
+    opt = opt || {};
+    return O.read(name).then(function (c) {
+      var fresh = c && Date.now() - c.at < 864e5;
+      // PDF đã lưu trong ngày: mở ngay (file lớn tải qua cổng mất cả phút); mất mạng: dùng bản đã lưu
+      if (c && ((op === "file" && fresh) || O.isDown())) { lastError = null; return c.d; }
+      var o2 = opt;
+      if (c && op !== "file") { o2 = {}; for (var k in opt) o2[k] = opt[k]; o2.timeout = Math.min(opt.timeout || 30000, 8000); }
+      return fetchGateNet(op, extra, c ? 3 : attempt, o2).then(function (d) {
+        O.save(name, d); O.markUp(); return d;
+      }, function (e) {
+        if (e && e.gate) throw e;
+        O.markDown();
+        if (!c) throw e;
+        lastError = null; return c.d;
+      });
+    });
+  }
+  // opt: { timeout: mili giây, progress: function(đã tải, tổng) }
+  function fetchGateNet(op, extra, attempt, opt) {
     opt = opt || {};
     var url = GATE + (GATE.indexOf("?") < 0 ? "?" : "&") + "op=" + op + (extra || "") + who() + "&_=" + Math.floor(Date.now() / CACHE_MS);
     var ctrl = "AbortController" in window ? new AbortController() : null;
@@ -159,7 +181,7 @@
         if (e.gate && !/quá nhiều|too many|invoked/i.test(e.message)) throw e;
         if (attempt >= 3) { if (!e.gate) lastError = e; throw e; }
         if (opt.onRetry) try { opt.onRetry(attempt + 1); } catch (x) {}
-        return new Promise(function (res) { setTimeout(res, 600 + Math.random() * 1400 * (attempt + 1)); }).then(function () { return fetchGate(op, extra, attempt + 1, opt); });
+        return new Promise(function (res) { setTimeout(res, 600 + Math.random() * 1400 * (attempt + 1)); }).then(function () { return fetchGateNet(op, extra, attempt + 1, opt); });
       })
       .then(function (d) { lastError = null; return d; });
   }
