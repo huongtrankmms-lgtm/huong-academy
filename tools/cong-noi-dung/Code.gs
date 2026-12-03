@@ -224,6 +224,19 @@ function rowLesson_(f, r) {
   return id ? f.fileLesson[id] || '' : '';
 }
 
+// Bài tập/thi mở khi: giảng viên xem; hoặc cột mo_cho_sv của dòng = "Có";
+// hoặc dòng gắn với một bài (so_bai) mà máy này đã được mở, và mo_cho_sv của dòng không ghi "Không".
+// Thi giữa kỳ/cuối kỳ không gắn bài thì luôn khoá cho tới khi ghi "Có".
+var TASK_KEEP = ['ma_mon', 'loai', 'tieu_de', 'so_bai', 'han_nop'];
+function taskOpen_(who, f, r) {
+  if (who.teacher) return true;
+  var m = String(r.mo_cho_sv || '').trim().toLowerCase();
+  if (m === 'có' || m === 'co') return true;
+  if (m === 'không' || m === 'khong') return false;
+  var key = rowLesson_(f, r);
+  return !!key && can_(who, f, key);
+}
+
 function contentFor_(who) {
   var f = full_(), t = f.tabs;
   var bai = t.BAI_HOC.map(function (r) {
@@ -232,8 +245,16 @@ function contentFor_(who) {
     var s = {}; LOCKED_KEEP.forEach(function (k) { s[k] = r[k] || ''; }); s.mo_cho_sv = 'Không';
     return s; // bài chưa mở: chỉ còn tên bài
   });
-  var keep = function (r) { return can_(who, f, rowLesson_(f, r)); };
-  var out = { tabs: { MON_HOC: t.MON_HOC, BAI_HOC: bai, TAI_LIEU: t.TAI_LIEU.filter(keep), BAI_TAP: t.BAI_TAP.filter(keep) }, teacher: who.teacher };
+  var lockedTaskFiles = {};
+  t.BAI_TAP.forEach(function (r) { var id = fileId_(r.link_de || ''); if (id && !taskOpen_(who, f, r)) lockedTaskFiles[id] = 1; });
+  var keep = function (r) { return can_(who, f, rowLesson_(f, r)) && !lockedTaskFiles[fileId_(r.link || '')]; };
+  // Bài tập & thi: giữ trong Sheet, chỉ trả nội dung khi đã mở; chưa mở thì chỉ còn tên + "khoa".
+  var bt = t.BAI_TAP.map(function (r) {
+    if (taskOpen_(who, f, r)) return r;
+    var s = {}; TASK_KEEP.forEach(function (k) { s[k] = r[k] || ''; }); s.khoa = 'Có';
+    return s;
+  });
+  var out = { tabs: { MON_HOC: t.MON_HOC, BAI_HOC: bai, TAI_LIEU: t.TAI_LIEU.filter(keep), BAI_TAP: bt }, teacher: who.teacher };
   if (who.teacher) { out.openAll = Object.keys(f.openAll); out.pins = activePins_(); }
   return out;
 }
@@ -251,6 +272,9 @@ function fileFor_(who, id) {
   var f = full_(), allowed = false;
   if (f.fileLesson[id]) allowed = can_(who, f, f.fileLesson[id]);
   else allowed = f.tabs.TAI_LIEU.some(function (r) { return fileId_(r.link) === id && can_(who, f, rowLesson_(f, r)); });
+  // file đề thi/bài tập: chỉ khi dòng BAI_TAP đó đã mở (kể cả khi file cũng nằm trong TAI_LIEU)
+  var tasks = f.tabs.BAI_TAP.filter(function (r) { return fileId_(r.link_de || '') === id; });
+  if (tasks.length) allowed = tasks.some(function (r) { return taskOpen_(who, f, r); });
   if (!allowed) return { error: 'Bài này chưa mở' };
   var file = DriveApp.getFileById(id), blob = file.getBlob();
   if (blob.getBytes().length > 30 * 1024 * 1024) return { error: 'File quá lớn' };

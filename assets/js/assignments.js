@@ -15,6 +15,14 @@
   function card(it) {
     var c = names[it.course] || it.course;
     var kind = KINDS.filter(function (x) { return x.k === it.kind; })[0] || KINDS[0];
+    if (it.locked) {
+      return '<article class="task bt-card bt-locked">' +
+        '<span class="eyebrow">' + esc(c) + " · " + esc(kind.tag) + "</span>" +
+        "<h3>🔒 " + esc(it.title) + "</h3>" +
+        (it.due ? '<div class="bt-meta"><span class="tag">Hạn: ' + esc(it.due) + "</span></div>" : "") +
+        '<div class="bt-foot"><small class="muted">Chưa mở. Giảng viên sẽ mở đề trên lớp khi đến lịch.</small></div>' +
+        "</article>";
+    }
     var meta = [];
     if (it.weight) meta.push('<span class="tag tag-lime">' + esc(it.weight) + "</span>");
     if (it.due) meta.push('<span class="tag">Hạn: ' + esc(it.due) + "</span>");

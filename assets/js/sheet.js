@@ -230,7 +230,15 @@
       else if (/cuối|cuoi/.test(l)) kind = "cuoi-ky";
       if (!kind) return;
       var no = String(r.so_bai || "").trim(), ref = no ? byNo[cid + "#" + no] : null;
-      if (ref && ref.locked) return; // bài học chưa mở thì bài tập cũng ẩn
+      // Khoá: cổng nội dung đánh dấu "khoa"; khi chưa có cổng thì tự xét: dòng ghi mo_cho_sv "Có" mới mở,
+      // ghi "Không" là khoá, để trống thì theo bài gắn kèm (thi giữa/cuối kỳ không gắn bài = khoá).
+      var mo = slug(r.mo_cho_sv);
+      var open = GATE ? r.khoa !== "Có" : (/^c[oó]$/.test(mo) ? true : /^kh[oô]ng$/.test(mo) ? false : !!(ref && !ref.locked));
+      if (!open) {
+        assignments.push({ course: cid, kind: kind, title: r.tieu_de, locked: true, due: r.han_nop || "",
+          lesson: ref && !ref.locked ? { id: ref.id, number: no } : null, steps: [], deliverable: "", weight: "", brief: "", submit: "" });
+        return;
+      }
       var tk = task(r.tieu_de + "\n" + (r.mo_ta || "")) || {};
       assignments.push({
         course: cid, kind: kind, title: r.tieu_de, lesson: ref ? { id: ref.id, number: no } : null,
