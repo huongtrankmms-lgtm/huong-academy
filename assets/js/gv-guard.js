@@ -1,4 +1,4 @@
-/* Trang công cụ của giảng viên: máy chưa nhập mã giảng viên thì chuyển về Góc giáo viên.
+/* Trang công cụ của giảng viên: máy chưa nhập mã giảng viên thì chuyển về Góc giảng viên.
    (Chỉ để gom gọn, không phải bảo mật: các công cụ này không chứa nội dung bài học.) */
 (function () {
   var gv = null;

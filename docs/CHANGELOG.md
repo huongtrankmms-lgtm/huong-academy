@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## Đổi chữ "giáo viên" → "giảng viên", nền aura đồng bộ – 03/12/2026
+- Mọi chữ hiển thị "giáo viên" đổi thành "giảng viên" (đường dẫn /giao-vien/ giữ nguyên để link cũ vẫn chạy).
+- 3 kiểu nền ô Trang chủ dùng cho mọi thẻ và khung có nền (biến --aura-1/2/3 trong main.css).
+
 ## Link sinh viên và Góc giáo viên, khóa bài bằng mã PIN – 03/12/2026
 - **Link sinh viên** (trang chủ) chỉ còn: Môn học, Bài tập & Thi, Media, Games (trắc nghiệm). **Góc giáo viên** `giao-vien/` (nhập mã giảng viên, cùng mã Trình chiếu): mở bài bằng PIN, trình chiếu, vòng quay, đua vịt, Timer, thêm bộ câu hỏi, link Sheet/Drive/Bản đồ tài liệu. Các trang công cụ tự chuyển về Góc giáo viên nếu máy chưa nhập mã.
 - **Cổng nội dung** (`tools/cong-noi-dung/Code.gs`, Apps Script chạy trong Google của giảng viên): Sheet nội dung, Sheet trò chơi và thư mục PDF để riêng tư; web chỉ nhận bài đã mở. Bài mở khi: cột `mo_cho_sv` = Có (cả lớp), hoặc máy đó đã nhập mã PIN của bài. Bài chưa mở: chỉ có tên bài, không nội dung, không PDF, không bài tập, không trò chơi.

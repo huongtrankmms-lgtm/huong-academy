@@ -608,7 +608,7 @@ kbd { font-family: var(--font-body); font-size: 0.78rem; border: 1px solid var(-
 .bt-lesson { margin-left: auto; color: var(--lime); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
 .bt-empty { padding: 22px; text-align: left; }
 
-/* ---------- Mã PIN mở bài & Góc giáo viên (03/12/2026) ---------- */
+/* ---------- Mã PIN mở bài & Góc giảng viên (03/12/2026) ---------- */
 .pin-card, .gv-login { max-width: 520px; margin: 0 auto; padding: 32px 24px; text-align: center; }
 .pin-card h2, .gv-login h2 { margin: 10px 0 8px; }
 .pin-input { display: block; width: 100%; max-width: 280px; margin: 18px auto; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line-strong); background: rgba(255,255,255,0.04); color: #fff; font: 700 2.2rem/1 var(--font-body); letter-spacing: 0.3em; text-align: center; font-variant-numeric: tabular-nums; }
@@ -649,7 +649,7 @@ kbd { font-family: var(--font-body); font-size: 0.78rem; border: 1px solid var(-
 
 @media (max-width: 760px) { .pin-show .ps-qr { width: 80vw; height: 80vw; } .pin-show .ps-pin { font-size: 17vw; } }
 .bt-locked { opacity: .72; border-style: dashed; }
-/* Góc giáo viên: khối tạo QR cuối buổi luôn ở đầu trang */
+/* Góc giảng viên: khối tạo QR cuối buổi luôn ở đầu trang */
 .gv-qr { padding: 24px; margin-bottom: 20px; border: 2px solid var(--lime, #D4FF24); background: linear-gradient(135deg, rgba(212,255,36,0.10), rgba(21,88,201,0.18)); }
 .gv-qr h2 { margin: 6px 0 8px; }
 .gv-qr select { width: 100%; min-height: 48px; font-size: 1rem; border-radius: 12px; padding: 0 12px; background: #0d1222; color: #fff; border: 1px solid rgba(255,255,255,0.2); }
