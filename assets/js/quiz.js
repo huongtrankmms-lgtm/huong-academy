@@ -45,7 +45,7 @@
       '<div class="g-center"><span class="eyebrow">Game Zone</span><h1>' + esc(set.title) + "</h1>" +
       (best ? '<p class="muted">Kỷ lục trên máy này: <b class="q-score">' + best.toLocaleString("vi-VN") + "</b> điểm</p>" : "") +
       '<div class="mode-pick">' +
-        '<button class="card" type="button" data-mode="practice"><div class="card-icon">📘</div><h3>Luyện tập</h3><p>Không giới hạn thời gian. Trả lời xong xem đáp án và giải thích.</p></button>' +
+        '<button class="card" type="button" data-mode="practice"><div class="card-icon">📘</div><h3>Luyện tập</h3><p>Mỗi câu có đồng hồ đếm ngược. Đúng được 100 điểm, xem đáp án và giải thích.</p></button>' +
         '<button class="card" type="button" data-mode="timed"><div class="card-icon">⏱</div><h3>Thử thách bấm giờ</h3><p>Mỗi câu có giờ. Trả lời đúng và càng nhanh càng nhiều điểm.</p></button>' +
       "</div>" +
       '<div class="opt-row"><label class="switch"><input type="checkbox" id="opt-shuffle" checked> Trộn thứ tự câu</label>' +
@@ -86,9 +86,9 @@
     render(
       '<div class="q-progress"><i style="width:' + (S.i / n * 100) + '%"></i></div>' +
       '<div class="q-top"><span class="q-count">Câu ' + (S.i + 1) + " / " + n + "</span>" +
-      (S.mode === "timed" ? '<span class="q-score" id="q-clock" aria-live="off">' + q.time + "s</span>" : "") +
+      '<span class="q-score q-clock" id="q-clock" aria-live="off" title="Thời gian còn lại">⏱ ' + q.time + "s</span>" +
       '<span class="q-score" id="q-pts">' + S.score.toLocaleString("vi-VN") + " điểm</span>" + toolsHTML() + "</div>" +
-      (S.mode === "timed" ? '<div class="q-bar" id="q-bar"><i></i></div>' : "") +
+      '<div class="q-bar" id="q-bar"><i></i></div>' +
       '<h2 class="q-text">' + H.rich(q.q) + "</h2>" +
       (q.image ? '<img class="q-img" src="' + esc(imgUrl(q.image)) + '" alt="Hình minh họa câu hỏi" loading="eager" referrerpolicy="no-referrer">' : "") +
       '<div class="answers' + (q.type === "tf" ? " tf" : "") + '" role="group" aria-label="Các đáp án">' +
@@ -105,7 +105,7 @@
     var hh = head ? head.getBoundingClientRect().height : 0;
     if (top < hh || top > window.innerHeight * 0.5) window.scrollTo(0, Math.max(0, window.pageYOffset + top - hh - 8));
     S.t0 = performance.now(); S.locked = false;
-    if (S.mode === "timed") runClock(q);
+    runClock(q); // cả 2 chế độ đều có đồng hồ đếm ngược
     var first = stage.querySelector(".ans"); if (first && !matchMedia("(hover: none)").matches) first.focus({ preventScroll: true });
   }
 
@@ -121,7 +121,7 @@
       var left = Math.max(0, total - (performance.now() - S.t0)), sec = Math.ceil(left / 1000);
       if (bar) bar.style.transform = "scaleX(" + (left / total) + ")";
       if (sec !== lastSec) {
-        lastSec = sec; if (clock) clock.textContent = sec + "s";
+        lastSec = sec; if (clock) clock.textContent = "⏱ " + sec + "s";
         if (sec <= 5 && sec > 0) { G.sfx.tick(); $("#q-bar").classList.add("low"); }
       }
       if (left <= 0) { answer(-1); return; }
@@ -199,7 +199,7 @@
       '<div class="g-center"><div class="stars" aria-label="' + stars + ' sao">' + "★★★".slice(0, stars) + '<span style="opacity:.25">' + "★★★".slice(stars) + "</span></div>" +
       '<div class="big-score">' + S.right + "/" + n + "</div>" +
       '<p class="lead" style="margin-top:12px">' + msg + "</p>" +
-      (S.mode === "timed" ? '<p class="q-score">' + S.score.toLocaleString("vi-VN") + " điểm" + (record ? " · KỶ LỤC MỚI 🏆" : "") + "</p>" : "") +
+      '<p class="q-score">' + S.score.toLocaleString("vi-VN") + " điểm" + (record ? " · KỶ LỤC MỚI 🏆" : "") + "</p>" +
       '<div class="btn-row" style="justify-content:center;margin-top:18px">' +
         '<button class="btn btn-gold" type="button" id="again">' + I.reset + " Chơi lại</button>" +
         (S.wrong.length ? '<button class="btn btn-blue" type="button" id="again-wrong">Chơi lại ' + S.wrong.length + " câu sai</button>" : "") +

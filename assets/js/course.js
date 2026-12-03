@@ -89,7 +89,7 @@
         }).join("") + "</tbody></table></div>");
     }
 
-    add("games", "Game ôn bài", '<p style="margin:0 0 14px">Trắc nghiệm 4 đáp án, Đúng/Sai và thử thách bấm giờ cho các bài đã học. Điểm game để ôn bài, không phải điểm chính thức.</p>' +
+    add("games", "Game ôn bài", '<p style="margin:0 0 14px">Trắc nghiệm 4 đáp án, Đúng/Sai và thử thách bấm giờ cho các bài đã học.</p>' +
       '<a class="btn btn-lime btn-sm" href="' + H.url("games/index.html#mon-" + encodeURIComponent(c.id)) + '">' + I.game.replace("<svg", '<svg width="16" height="16"') + " Chơi game ôn bài</a>");
 
     var toc = sections.map(function (s) { return '<a href="#' + s.key + '">' + esc(s.title) + "</a>"; }).join("");

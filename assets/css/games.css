@@ -157,3 +157,6 @@ body.pseudo-full .stage { position: fixed; inset: 0; z-index: 90; border-radius:
 /* nền aura đồng bộ (03/12/2026) – xem main.css */
 .stage { background: var(--aura-2); }
 .winner-pop .box { background: var(--aura-1) padding-box, linear-gradient(135deg, var(--lime), var(--violet), var(--blue)) border-box; }
+
+/* đồng hồ đếm ngược luôn hiện trong game trắc nghiệm */
+.q-clock { font-variant-numeric: tabular-nums; padding: 4px 12px; border-radius: 99px; background: rgba(212,255,36,0.12); border: 1px solid rgba(212,255,36,0.35); font-size: 1.05rem; }
