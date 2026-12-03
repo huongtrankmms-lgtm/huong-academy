@@ -84,15 +84,20 @@
     return d;
   }
   function passes() { try { return JSON.parse(ls("ha.passes") || "{}") || {}; } catch (e) { return {}; } }
+  // Máy giảng viên bấm "Xem như sinh viên": gửi lên như một máy sinh viên mới (không mã giảng viên, không vé)
+  // để cô thấy đúng màn hình sinh viên. Góc giảng viên và Trình chiếu luôn dùng quyền giảng viên.
+  var PAGE_ID = document.documentElement.getAttribute("data-page") || "";
+  function asStudent() { return PAGE_ID !== "giao-vien" && PAGE_ID !== "present" && !!ls("ha.gv") && ls("ha.asStudent") === "1"; }
+  function whoPasses() { return asStudent() ? {} : passes(); }
   function who() {
     var q = "&dev=" + encodeURIComponent(device());
-    var p = passes(), list = Object.keys(p).map(function (k) { return p[k]; });
+    var p = whoPasses(), list = Object.keys(p).map(function (k) { return p[k]; });
     if (list.length) q += "&p=" + encodeURIComponent(list.join(","));
-    var gv = ls("ha.gv"); if (gv) q += "&gv=" + encodeURIComponent(gv);
+    var gv = asStudent() ? "" : ls("ha.gv"); if (gv) q += "&gv=" + encodeURIComponent(gv);
     return q;
   }
   // bộ nhớ đệm gắn với vé + mã giảng viên: nhận vé mới là tải lại
-  function cacheId() { return GATE ? GATE + "|" + Object.keys(passes()).sort().join(",") + "|" + (ls("ha.gv") ? "gv" : "") : SHEET_ID; }
+  function cacheId() { return GATE ? GATE + "|" + Object.keys(whoPasses()).sort().join(",") + "|" + (ls("ha.gv") && !asStudent() ? "gv" : "") : SHEET_ID; }
   function clearCache() { try { sessionStorage.removeItem(CACHE_KEY); sessionStorage.removeItem(CACHE_KEY + ".fail"); sessionStorage.removeItem("ha.gamesCache"); } catch (e) {} dataPromise = null; }
   // Nhập mã PIN giảng viên đưa trên lớp → nhận vé của bài đó
   function unlock(pin, mssv, ten, onRetry) {
@@ -342,5 +347,5 @@
     return !!(SHEET_ID || GATE) && /^content\/(courses|media|[a-z0-9-]+|[a-z0-9-]+\/[\w-]+)\.json$/.test(path) && path !== "content/home.json";
   }
 
-  window.HA_SHEET = { gateDown: function () { return !!lastError; }, handles: handles, get: get, gate: GATE, fetchGate: fetchGate, postGate: postGate, addPass: addPass, device: device, load: load, unlock: unlock, clearCache: clearCache, teacherInfo: function () { return teacherInfo; }, cacheId: cacheId, _parseCSV: parseCSV, _build: build };
+  window.HA_SHEET = { asStudent: asStudent, gateDown: function () { return !!lastError; }, handles: handles, get: get, gate: GATE, fetchGate: fetchGate, postGate: postGate, addPass: addPass, device: device, load: load, unlock: unlock, clearCache: clearCache, teacherInfo: function () { return teacherInfo; }, cacheId: cacheId, _parseCSV: parseCSV, _build: build };
 })();

@@ -807,3 +807,7 @@ a.resource:hover, button.resource:hover { background: var(--aura-2); filter: bri
 .gv-edit-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .gv-edit-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); color: #fff; text-decoration: none; font-weight: 600; font-size: 0.95rem; }
 .gv-edit-btn:hover, .gv-edit-btn:focus-visible { background: rgba(212,255,36,0.14); border-color: var(--lime); }
+/* Máy giảng viên: nhắc đang dùng quyền giảng viên / đang xem như sinh viên */
+.role-banner { background: #10204a; border-bottom: 1px solid var(--lime); color: #eef3ff; font-size: .95rem; }
+.role-banner.is-student { background: #2a1f00; border-bottom-color: #ffb547; }
+.role-banner .container { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }

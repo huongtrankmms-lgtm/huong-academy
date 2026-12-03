@@ -312,7 +312,11 @@ function can_(who, f, key) { key = String(key || '').toLowerCase(); return !key 
 function rowLesson_(f, r) {
   if (r.so_bai && f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()]) return f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()];
   var id = fileId_(r.link || r.link_de || '');
-  return id ? f.fileLesson[id] || '' : '';
+  if (id && f.fileLesson[id]) return f.fileLesson[id];
+  // tài liệu không ghi so_bai nhưng ghi chú "dùng trong Bài 4" → coi như thuộc Bài 4 (khóa theo bài đó)
+  var m = /b[àa]i\s*(\d+)/i.exec(String(r.ghi_chu || ''));
+  if (m && f.byNo[mon_(r.ma_mon) + '#' + m[1]]) return f.byNo[mon_(r.ma_mon) + '#' + m[1]];
+  return '';
 }
 
 // Bài tập/thi mở khi: giảng viên xem; hoặc cột mo_cho_sv của dòng = "Có";

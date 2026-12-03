@@ -9,7 +9,7 @@
   "use strict";
   var H = window.HA, G = window.HA_GAMES, $ = H.$, esc = H.esc, I = H.icons;
   var stage = $("#stage"), bo = H.param("bo") || "", mode = H.param("mode") === "practice" ? "practice" : "timed";
-  var isGV = false; try { isGV = !!localStorage.getItem("ha.gv"); } catch (e) {}
+  var isGV = false; try { isGV = !!localStorage.getItem("ha.gv") && !(window.HA_SHEET.asStudent && window.HA_SHEET.asStudent()); } catch (e) {}
   var timer = null, title = "", lastFull = null;
 
   if (!G.lb.ok()) { stage.innerHTML = '<div class="g-center"><h2>Chưa bật bảng xếp hạng</h2><p class="lead">Trang cần Cổng nội dung.</p></div>'; return; }

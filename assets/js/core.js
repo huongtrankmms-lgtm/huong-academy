@@ -512,10 +512,31 @@
     }).catch(function () {});
   }
 
+  // Máy đã nhập mã giảng viên thấy MỌI bài và PDF. Nhắc rõ để cô không tưởng sinh viên cũng thấy,
+  // và cho chuyển nhanh sang "Xem như sinh viên".
+  function roleBanner() {
+    if (!store.get("gv") || PAGE === "giao-vien" || PAGE === "present") return;
+    var S = window.HA_SHEET, stu = !!(S && S.asStudent && S.asStudent());
+    var b = document.createElement("div");
+    b.className = "role-banner" + (stu ? " is-student" : "");
+    b.innerHTML = '<div class="container"><span>' + (stu
+      ? "👀 Cô đang <b>XEM NHƯ SINH VIÊN</b>: bài chưa mở sẽ hiện khóa, đúng như sinh viên thấy."
+      : "🔑 Máy này đang dùng <b>QUYỀN GIẢNG VIÊN</b> nên thấy mọi bài và PDF. Sinh viên chỉ thấy bài cô đã mở.") +
+      '</span><button class="btn btn-sm ' + (stu ? "btn-ghost" : "btn-lime") + '" type="button">' + (stu ? "TRỞ LẠI QUYỀN GIẢNG VIÊN" : "XEM NHƯ SINH VIÊN") + "</button></div>";
+    var host = document.getElementById("site-header");
+    if (host && host.parentNode) host.parentNode.insertBefore(b, host.nextSibling); else document.body.prepend(b);
+    $("button", b).addEventListener("click", function () {
+      try { if (stu) localStorage.removeItem("ha.asStudent"); else localStorage.setItem("ha.asStudent", "1"); } catch (e) {}
+      if (S && S.clearCache) S.clearCache();
+      location.reload();
+    });
+  }
+
   function boot() {
     bindTilt();
     renderHeader();
     renderFooter();
+    roleBanner();
     gateBanner();
     reveal(document);
     bindVideos(document);
