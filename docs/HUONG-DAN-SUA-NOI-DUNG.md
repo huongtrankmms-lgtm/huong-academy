@@ -32,6 +32,11 @@ Nếu web không đọc được Sheet (mất mạng, file bị đổi quyền),
 
 Kỹ thuật: mã Sheet nằm ở `assets/js/config.js` (`contentSheetId`), bộ đọc ở `assets/js/sheet.js` (đọc tab qua `docs.google.com/.../gviz/tq?tqx=out:csv`). Để trống `contentSheetId` thì web quay về đọc `content/*.json` như trước.
 
+## Thu bài và chấm điểm (tab BAI_TAP, NOP_BAI)
+- Mỗi bài tập/bài thi là 1 dòng ở tab `BAI_TAP`; cột `ma_bt` do hệ thống tự điền, không cần sửa.
+- Thu bài: Góc giảng viên → NỘP BÀI & CHẤM ĐIỂM → MỞ NỘP BÀI → chiếu mã. Chấm: bấm BÀI NỘP, gõ điểm và nhận xét. Muốn sinh viên xem điểm: CÔNG BỐ ĐIỂM.
+- Tab `NOP_BAI` là sổ nộp bài (tự tạo). Có thể sửa điểm/nhận xét ngay trong Sheet; không xóa cột `ma_nop`, `ma_bien_nhan`.
+
 ## Trò chơi: Google Sheet "HUONG ACADEMY – Trò chơi"
 - Nằm trong thư mục Drive HUONG ACADEMY. Tab **TRO_CHOI**: mỗi dòng là một câu hỏi. Các dòng cùng `ten_bo` = cùng một trò chơi.
 - `loai`: *4 đáp án* hoặc *Đúng/Sai*. `dap_an_dung`: A, B, C, D (hoặc Đúng / Sai). `giay`: số giây ở chế độ bấm giờ. `hien`: ghi *Không* để ẩn câu.

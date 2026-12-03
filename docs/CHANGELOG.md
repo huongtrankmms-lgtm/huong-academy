@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## Nộp bài & chấm điểm (Bài tập & Thi) – 03/12/2026
+- Mỗi dòng tab `BAI_TAP` có mã riêng ở cột `ma_bt` (cổng tự điền, ví dụ `printing-gk`). Đừng đổi mã khi đã có bài nộp.
+- Góc giảng viên → **NỘP BÀI & CHẤM ĐIỂM**: chọn thời gian (30 phút … 14 ngày) → **MỞ NỘP BÀI** → chiếu QR + PIN 6 số riêng của bài đó. Hết giờ nhận thêm 10 phút, ghi "Muộn N phút". **ĐÓNG NỘP** để dừng sớm.
+- Sinh viên: Bài tập & Thi → **NỘP BÀI** (`bai-tap/nop.html`): PIN + MSSV + họ tên → xem đề → tải tối đa 10 file (mỗi file ≤ 20 MB) và/hoặc dán link; bài nhóm ghi MSSV các bạn cùng nhóm. Nhận **mã biên nhận** 6 ký tự.
+- File vào thư mục Drive riêng tư "HUONG ACADEMY – Bài nộp / <mã bài> · <tên bài> / <MSSV> – <họ tên>"; mỗi lần nộp là 1 dòng ở tab `NOP_BAI` (nộp lại = lần 2, 3…, giảng viên chấm bản mới nhất).
+- **BÀI NỘP (n)**: mở file, nhập điểm + nhận xét (tự lưu vào cột `diem`, `nhan_xet`), xóa bài nộp nhầm, **TẢI EXCEL** (.xlsx thật), **CÔNG BỐ ĐIỂM**. Sinh viên chỉ xem điểm của mình bằng MSSV + mã biên nhận, sau khi công bố.
+
 ## Ảnh lớn Trang chủ bản sạch – 03/12/2026
 - Ảnh Gemini bản mới của giảng viên (`hero-huong-v3`), sửa tay 3 chữ sai trong ảnh: lon "HOONG AORBSITY" → HUONG ACADEMY, túi "RACGAGE" → PACKAGE, hộp "BEYONO" → BEYOND.
 
