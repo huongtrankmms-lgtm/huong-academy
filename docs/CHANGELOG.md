@@ -4,6 +4,9 @@
 - Máy sinh viên không còn nhận đáp án đúng và giải thích (xem mã nguồn trang cũng không thấy). Chọn xong, trang hỏi Cổng nội dung (`op=check`) rồi mới hiện đúng/sai; điểm tốc độ tính lúc bấm, không tính thời gian chờ. Máy giảng viên (đã nhập mã) vẫn nhận đủ đáp án để chiếu lớp không phải chờ.
 - Nộp bài: hết giờ thì nút NỘP BÀI tự khóa; đang gửi file mà lỡ đóng trang thì trình duyệt hỏi lại; nút SAO CHÉP MÃ biên nhận.
 
+## Ảnh lớn Trang chủ bản xanh lá – 03/12/2026
+- Ảnh Gemini bản xanh lá/chanh (`hero-huong-v4`): túi "PACKAGE MATTER" → MATTERS; làm mờ chữ lỗi trên bìa sách ở kệ và tờ rơi kệ mica.
+
 ## Nộp bài & chấm điểm (Bài tập & Thi) – 03/12/2026
 - Mỗi dòng tab `BAI_TAP` có mã riêng ở cột `ma_bt` (cổng tự điền, ví dụ `printing-gk`). Đừng đổi mã khi đã có bài nộp.
 - Góc giảng viên → **NỘP BÀI & CHẤM ĐIỂM**: chọn thời gian (30 phút … 14 ngày) → **MỞ NỘP BÀI** → chiếu QR + PIN 6 số riêng của bài đó. Hết giờ nhận thêm 10 phút, ghi "Muộn N phút". **ĐÓNG NỘP** để dừng sớm.
