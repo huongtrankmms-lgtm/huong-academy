@@ -251,16 +251,20 @@
     });
     tlRows.forEach(function (r) {
       var cid = slug(r.ma_mon), url = (r.link || "").trim();
-      if (!url || lockedUrls[url]) return;
+      if (!url) return;
       var kind = typeOf(r.loai, url), title = r.tieu_de || "Tài liệu", note = r.ghi_chu || "";
+      // Tài liệu thuộc bài chưa mở (cột so_bai, ghi chú "Bài N", hoặc là slide của bài khóa): hiện 🔒 Chưa mở, không xem/tải.
+      // (Máy sinh viên vốn không nhận các dòng này từ cổng; máy giảng viên nhận đủ nhưng cũng thấy khóa như sinh viên.)
+      var no = String(r.so_bai || "").trim() || ((/b[àa]i\s*(\d+)/i.exec(note) || [])[1] || "");
+      var ref = no ? byNo[cid + "#" + no] : null, lk = !!(lockedUrls[url] || (ref && ref.locked));
       var c = detail[cid];
       if (c) {
-        if (kind === "video") c.videos.push({ title: title, youtube: url, source: note || "YouTube" });
-        else if (kind === "slide") c.slides.push({ title: title, url: url, note: note || "Slide bài giảng" });
-        else if (kind === "image") c.images.push({ src: url, caption: title });
-        else c.readings.push({ title: title, url: url, note: note });
+        if (kind === "video") c.videos.push({ title: title, youtube: url, source: note || "YouTube", locked: lk });
+        else if (kind === "slide") c.slides.push({ title: title, url: url, note: note || "Slide bài giảng", locked: lk });
+        else if (kind === "image") { if (!lk) c.images.push({ src: url, caption: title }); }
+        else c.readings.push({ title: title, url: url, note: note, locked: lk });
       }
-      media.push({ type: kind === "slide" || kind === "doc" ? "pdf" : kind, course: c ? cid : "chung", title: title, url: url, note: note });
+      media.push({ type: kind === "slide" || kind === "doc" ? "pdf" : kind, course: c ? cid : "chung", title: title, url: url, note: note, locked: lk });
     });
     // Tab BAI_TAP (không bắt buộc): bài tập nhóm, cá nhân, giữa kỳ, cuối kỳ
     (t.BAI_TAP || []).forEach(function (r) {

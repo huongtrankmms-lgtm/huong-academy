@@ -8,6 +8,10 @@
   var main = H.$("#course-root");
 
   function resource(r, kind) {
+    if (r.locked) {
+      return '<div class="resource is-locked" aria-disabled="true"><span class="r-ico pdf">🔒</span><span class="r-body"><b>' + esc(r.title) +
+        '</b><small>Bài chưa mở · điểm danh cuối buổi để mở</small></span><span class="lock-tag">Chưa mở</span></div>';
+    }
     var isPdf = kind === "pdf" || /\.pdf($|\?)/i.test(r.url || "") || H.isDrive(r.url);
     var ico = isPdf ? '<span class="r-ico pdf">PDF</span>' : '<span class="r-ico link">LINK</span>';
     var sub = esc(r.note || (H.isDrive(r.url) ? "Google Drive" : isPdf ? "Tài liệu PDF" : "Trang web"));
@@ -54,7 +58,10 @@
     if (c.slides && c.slides.length)
       add("slide", "Slide bài giảng", '<div class="resource-list">' + c.slides.map(function (r) { return resource(r, "pdf"); }).join("") + "</div>");
     if (c.videos && c.videos.length)
-      add("video", "Video", '<div class="grid grid-2">' + c.videos.map(function (v) { return "<div>" + H.videoHTML(v) + "</div>"; }).join("") + "</div>");
+      add("video", "Video", '<div class="grid grid-2">' + c.videos.map(function (v) {
+        return v.locked ? '<div class="resource is-locked" aria-disabled="true"><span class="r-ico link">🔒</span><span class="r-body"><b>' + esc(v.title) + '</b><small>Video của bài chưa mở</small></span><span class="lock-tag">Chưa mở</span></div>'
+          : "<div>" + H.videoHTML(v) + "</div>";
+      }).join("") + "</div>");
     if (c.images && c.images.length)
       add("hinh-anh", "Hình ảnh minh họa", '<div class="gallery cols-3">' + c.images.map(function (im) {
         return '<figure class="figure"><button type="button" data-img="' + esc(im.src) + '" data-title="' + esc(im.caption) + '" aria-label="Phóng to: ' + esc(im.caption) + '">' +

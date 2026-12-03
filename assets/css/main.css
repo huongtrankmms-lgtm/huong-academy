@@ -811,3 +811,6 @@ a.resource:hover, button.resource:hover { background: var(--aura-2); filter: bri
 .role-banner { background: #10204a; border-bottom: 1px solid var(--lime); color: #eef3ff; font-size: .95rem; }
 .role-banner.is-student { background: #2a1f00; border-bottom-color: #ffb547; }
 .role-banner .container { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
+/* Tài liệu của bài chưa mở: chỉ hiện tên + khóa */
+.resource.is-locked, .media-card.is-locked { opacity: .62; cursor: not-allowed; }
+.resource.is-locked .lock-tag, .media-card.is-locked .lock-tag { flex: none; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.18)); color: var(--text-2); }
