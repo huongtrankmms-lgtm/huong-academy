@@ -14,6 +14,11 @@
    "match": "bao bi",
    "course": "packaging",
    "prefix": "bb-"
+  },
+  {
+   "match": "posm",
+   "course": "posm",
+   "prefix": "pm-"
   }
  ]
 }
