@@ -1,1 +1,1 @@
-{"v": 3, "salt": "a5d594b5652b711dbb5bf7e375dfce4a", "iter": 250000, "check": "a0ebaa9809c763200255099521dcd4fd003b00d378e6c37b51b8324f09b5962a027db2a778f9d10a6f4ec258", "slides": 30, "size": 1890195, "parts": ["pack-a5d594b5-1.bin"], "deck": {"o": 1882430, "l": 7765}}
+{"v": 3, "salt": "0d5c3515211d57460fe35ebcb9db0bad", "iter": 250000, "check": "8139e3f1dd94e30ad1271f6711b5a80a7d4a4ee0a229c895dac0069dc47d556a686c0e8447e0ec4f53446102", "slides": 30, "size": 1890195, "parts": ["pack-0d5c3515-1.bin"], "deck": {"o": 1882430, "l": 7765}}
