@@ -1,0 +1,50 @@
+{
+ "packaging/bb-03": {
+  "id": "1aX4XbM24l-AjaQBQevuSfiirC346sDpC",
+  "name": "BAI 3 CONG THAI HOC VA KET CAU BAO BI.pptx",
+  "md5": "82f3ff96b56db43ac7d479243160e0b4",
+  "modified": "2026-12-03T00:30:17.107Z"
+ },
+ "packaging/bb-04": {
+  "id": "1QY26cmrEJV7NdCeIDvyP75H04K3nkN9A",
+  "name": "Bai 4 VẬT LIỆU BAO BÌ.pptx",
+  "md5": "76e7270931afc6b98c37611cce324711",
+  "modified": "2026-12-03T00:30:05.291Z"
+ },
+ "packaging/bb-06": {
+  "id": "1div061TmVDDb8rdM81Q0IwjlZnqkImqi",
+  "name": "Bài 6 IN ẤN VÀ THÀNH PHẨM pptx.pptx",
+  "md5": "4c602a4d7083985a4c6b566a22fe0c92",
+  "modified": "2026-12-03T00:29:53.154Z"
+ },
+ "printing/in-02": {
+  "id": "1jmTZ24NfVA8zMbUn6sjlr7Op9cvh-mKj",
+  "name": "BÀI 2-CÁC YÊU TỐ KỸ THUẬT CỦA FILE IN pptx.pptx",
+  "md5": "2482e782961c5c82460132596e58bb97",
+  "modified": "2026-12-03T00:30:37.211Z"
+ },
+ "printing/in-03": {
+  "id": "1lg5gAu3qTPqKe48SBlGPMj5pkHsAVzKs",
+  "name": "Bài 3 MÀU SẮC VÀ THIẾT KẾ .pptx",
+  "md5": "a05ec3735f14c514c2541bbc97970586",
+  "modified": "2026-12-03T00:31:08.758Z"
+ },
+ "printing/in-04": {
+  "id": "1CZEljpDzTLhySczkL8T1EeAOF4K7oGcm",
+  "name": "Bai 4 CÁC PHƯƠNG PHÁP IN PHỔ BIẾN.pptx",
+  "md5": "21060479d6fc89828b2e2433beace933",
+  "modified": "2026-12-03T00:30:49.814Z"
+ },
+ "printing/in-06": {
+  "id": "1GL5aLf21H8ZvSsKtMq4yrr2es1-vfDep",
+  "name": "Bài 6  DÀN TRANG VÀ ĐÓNG SÁCH .pptx",
+  "md5": "8623be258357d7c3706945e318bdc0e1",
+  "modified": "2026-12-03T00:31:11.548Z"
+ },
+ "printing/in-07": {
+  "id": "1jKPGdlqZNJaWsggDpJH-JSxInto4YdwO",
+  "name": "Bai 7 HOÀN THIỆN BỀ MẶT SẢN PHẨM VÀ TÍNH GIÁ THÀNH.pptx",
+  "md5": "5bf8e9ab0e4baa7fc4c3127705b65fdf",
+  "modified": "2026-12-03T00:30:46.217Z"
+ }
+}
