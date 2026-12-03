@@ -36,7 +36,8 @@
       // thẻ gọn: 1 dòng, không chiếm chỗ
       return '<article class="task bt-card bt-locked">' +
         '<span class="eyebrow">' + esc(c) + " · " + esc(kind.tag) + "</span>" +
-        '<p class="bt-lock-line">🔒 <b>' + esc(it.title) + "</b> · <span class=\"muted\">Chưa mở</span></p>" +
+        '<p class="bt-lock-line">🔒 <b>' + esc(it.title) + "</b> · <span class=\"muted\">Chưa mở</span>" +
+        (it.id && H.config.contentGateUrl ? ' · <a class="bt-pinlink" href="' + H.url("bai-tap/nop.html?bt=" + encodeURIComponent(it.id)) + '">Có mã PIN? Vào nộp bài →</a>' : "") + "</p>" +
         "</article>";
     }
     var meta = [];
@@ -46,13 +47,14 @@
     var btns = [];
     if (it.brief) btns.push('<a class="btn btn-ghost btn-sm" href="' + esc(H.resolve(it.brief)) + '" target="_blank" rel="noopener">Xem đề ↗</a>');
     if (it.submit) btns.push('<a class="btn btn-gold btn-sm" href="' + esc(H.resolve(it.submit)) + '" target="_blank" rel="noopener">Nộp bài ↗</a>');
+    else if (it.id && H.config.contentGateUrl) btns.push('<a class="btn btn-lime btn-sm" href="' + H.url("bai-tap/nop.html?bt=" + encodeURIComponent(it.id)) + '">NỘP BÀI</a>');
     return '<article class="task bt-card">' +
       '<span class="eyebrow">' + esc(c) + " · " + esc(kind.tag) + "</span>" +
       "<h3>" + esc(it.title) + "</h3>" +
       (meta.length ? '<div class="bt-meta">' + meta.join("") + "</div>" : "") +
       (it.steps && it.steps.length ? "<ol>" + it.steps.map(function (s) { return "<li>" + H.rich(s) + "</li>"; }).join("") + "</ol>" : "") +
       (it.deliverable ? '<p class="bt-deliv"><b class="gold">Sản phẩm:</b> ' + H.rich(it.deliverable) + "</p>" : "") +
-      '<div class="bt-foot">' + (btns.length ? btns.join("") : '<small class="muted">Đề và link nộp bài giảng viên gửi trên lớp.</small>') + lesson + "</div>" +
+      '<div class="bt-foot">' + (btns.length ? btns.join("") : '<small class="muted">Đề và mã nộp bài giảng viên đưa trên lớp.</small>') + lesson + "</div>" +
       "</article>";
   }
 

@@ -123,6 +123,19 @@
     }
     return pump();
   }
+  // Lưu "vé" do cổng ký (vd. vé xem đề sau khi nhập đúng PIN nộp bài)
+  function addPass(key, pass) { var p = passes(); p[key] = pass; ls("ha.passes", JSON.stringify(p)); clearCache(); }
+  // Gửi dữ liệu lớn (file bài nộp) lên cổng bằng POST. text/plain để trình duyệt không hỏi trước (CORS).
+  function postGate(body, opt) {
+    opt = opt || {};
+    body.dev = device();
+    var ctrl = "AbortController" in window ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, opt.timeout || 180000);
+    return fetch(GATE, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain;charset=utf-8" }, signal: ctrl ? ctrl.signal : undefined, credentials: "omit", redirect: "follow" })
+      .then(function (r) { if (!r.ok) throw new Error("gate " + r.status); return r.json(); })
+      .then(function (d) { if (!d || d.error) { var e = new Error(d && d.error || "gate"); e.gate = true; throw e; } return d; })
+      .finally(function () { clearTimeout(timer); });
+  }
   var lastError = null;
   // opt: { timeout: mili giây, progress: function(đã tải, tổng) }
   function fetchGate(op, extra, attempt, opt) {
@@ -262,13 +275,13 @@
       if (!open) {
         // đề thi còn khoá: ẩn luôn phần "Nhiệm vụ" của bài gắn kèm (thường chép lại đề)
         if (exam && ref && lessons[cid + "/" + ref.id]) delete lessons[cid + "/" + ref.id].task;
-        assignments.push({ course: cid, kind: kind, title: r.tieu_de, locked: true, due: r.han_nop || "",
+        assignments.push({ id: slug(r.ma_bt), course: cid, kind: kind, title: r.tieu_de, locked: true, due: r.han_nop || "",
           lesson: ref && !ref.locked ? { id: ref.id, number: no } : null, steps: [], deliverable: "", weight: "", brief: "", submit: "" });
         return;
       }
       var tk = task(r.tieu_de + "\n" + (r.mo_ta || "")) || {};
       assignments.push({
-        course: cid, kind: kind, title: r.tieu_de, lesson: ref ? { id: ref.id, number: no } : null,
+        id: slug(r.ma_bt), course: cid, kind: kind, title: r.tieu_de, lesson: ref ? { id: ref.id, number: no } : null,
         steps: tk.steps || [], deliverable: tk.deliverable || "", weight: r.ty_le || "", due: r.han_nop || "",
         brief: (r.link_de || "").trim(), submit: (r.link_nop || "").trim()
       });
@@ -329,5 +342,5 @@
     return !!(SHEET_ID || GATE) && /^content\/(courses|media|[a-z0-9-]+|[a-z0-9-]+\/[\w-]+)\.json$/.test(path) && path !== "content/home.json";
   }
 
-  window.HA_SHEET = { gateDown: function () { return !!lastError; }, handles: handles, get: get, gate: GATE, fetchGate: fetchGate, load: load, unlock: unlock, clearCache: clearCache, teacherInfo: function () { return teacherInfo; }, cacheId: cacheId, _parseCSV: parseCSV, _build: build };
+  window.HA_SHEET = { gateDown: function () { return !!lastError; }, handles: handles, get: get, gate: GATE, fetchGate: fetchGate, postGate: postGate, addPass: addPass, device: device, load: load, unlock: unlock, clearCache: clearCache, teacherInfo: function () { return teacherInfo; }, cacheId: cacheId, _parseCSV: parseCSV, _build: build };
 })();

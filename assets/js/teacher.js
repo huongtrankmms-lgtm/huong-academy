@@ -103,6 +103,13 @@
       '<p class="callout"><b>Cuối buổi:</b> bấm <b>QR CUỐI BUỔI</b> ở bài vừa dạy → chiếu mã QR + PIN (2–10 phút tùy cô chọn). Sinh viên quét hoặc gõ mã, nhập MSSV và họ tên: được điểm danh và mở bài, tải tài liệu. Mỗi lần bấm là mã mới. Danh sách nằm ở nút <b>ĐIỂM DANH</b> và tab DIEM_DANH trong Sheet. <b>Mở cho cả lớp</b> (kể cả bạn vắng): bấm <b>🔓 MỞ CẢ LỚP</b> ở bài đó (hoặc ghi <b>Có</b> ở cột mo_cho_sv). Ô để trống = bài khóa. Bạn không có điện thoại: bấm <b>+ ĐIỂM DANH TAY</b>.</p>' +
       '<div class="btn-row" style="margin-bottom:20px"><a class="btn btn-ghost" target="_blank" rel="noopener" href="' + esc(LINKS[0].href) + '">MỞ SHEET</a><button class="btn btn-ghost" type="button" id="gv-reload">TẢI LẠI TRẠNG THÁI</button></div>' +
       '<div id="gv-lessons"></div>' +
+      head("Bài tập & Thi", 'NỘP BÀI <span class="hl">&amp; CHẤM ĐIỂM</span>') +
+      '<p class="callout"><b>Mỗi bài thi có mã PIN riêng.</b> Bấm <b>MỞ NỘP BÀI</b> ở bài cần thu → chiếu mã QR + PIN. Sinh viên vào web → <b>Bài tập &amp; Thi → Nộp bài</b>, nhập PIN, MSSV, họ tên, tải file lên. File vào thư mục Drive riêng của cô, tên vào tab NOP_BAI. Hết giờ vẫn nhận thêm 10 phút nhưng ghi <b>Muộn</b>. Bấm <b>BÀI NỘP</b> để mở file, chấm điểm, nhận xét, tải Excel. Sinh viên chỉ xem được điểm của mình sau khi cô bấm <b>CÔNG BỐ ĐIỂM</b>.</p>' +
+      '<div class="btn-row gv-task-bar"><label class="gv-field gv-dur"><span>Thời gian nộp khi bấm MỞ NỘP BÀI</span><select id="gv-dur">' +
+        [[30, "30 phút"], [45, "45 phút"], [60, "60 phút"], [90, "90 phút"], [120, "2 giờ"], [180, "3 giờ"], [1440, "1 ngày"], [4320, "3 ngày"], [10080, "7 ngày"], [20160, "14 ngày"]]
+          .map(function (o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("") +
+      '</select></label><button class="btn btn-ghost" type="button" id="gv-task-reload">TẢI LẠI</button></div>' +
+      '<div id="gv-tasks"></div>' +
       head("Trên lớp", 'CÔNG CỤ <span class="hl">LỚP HỌC</span>') +
       '<div class="g-tools">' + TOOLS.map(function (t) { return tile(t, false); }).join("") + "</div>" +
       head("Trình chiếu có hiệu ứng", 'TRÌNH <span class="hl">CHIẾU</span>') +
@@ -123,7 +130,11 @@
     document.getElementById("gv-reload").addEventListener("click", function () {
       loadState();
     });
+    var dur = document.getElementById("gv-dur");
+    dur.value = H.store.get("gvDur", "60"); dur.onchange = function () { H.store.set("gvDur", dur.value); };
+    document.getElementById("gv-task-reload").addEventListener("click", loadTasks);
     loadState();
+    loadTasks();
   }
 
   var state = null, pins = {}, openAll = null;
@@ -308,6 +319,182 @@
       delete pins[key]; drawLessons(); H.toast("Đã kết thúc. Bạn nào đã điểm danh vẫn giữ bài.");
     }).catch(function (e) { H.toast("Không đóng được: " + e.message, "err"); });
   }
+
+  /* =========================================================
+     BÀI TẬP & THI: mở nộp bài bằng PIN riêng, xem bài nộp, chấm điểm, xuất Excel
+     ========================================================= */
+  var tasks = null;
+  var KIND_TAG = function (t) { return t.nhom ? "Nhóm" : /giữa|giua/i.test(t.loai) ? "Giữa kỳ" : /cuối|cuoi/i.test(t.loai) ? "Cuối kỳ" : /cá nhân|ca nhan/i.test(t.loai) ? "Cá nhân" : (t.loai || "Bài tập"); };
+  function dt(t) { var d = new Date(t), z = function (n) { return ("0" + n).slice(-2); }; return z(d.getDate()) + "/" + z(d.getMonth() + 1) + " " + hm(t); }
+  function courseName(id) { var c = state && state.courses.filter(function (x) { return x.id === id; })[0]; return c ? c.title : id; }
+  function loadTasks() {
+    var box = document.getElementById("gv-tasks");
+    if (!box) return;
+    if (!GATE) { box.innerHTML = '<div class="state"><h3>Chưa bật Cổng nội dung</h3></div>'; return; }
+    H.showLoading(box, "Đang đọc danh sách bài tập & thi…");
+    gate("tasks").then(function (d) { tasks = d.tasks || []; drawTasks(); })
+      .catch(function (e) { H.showError(box, "Chưa đọc được bài tập & thi: " + e.message, loadTasks); });
+  }
+  function taskOf(id) { return (tasks || []).filter(function (t) { return t.id === id; })[0]; }
+  function drawTasks() {
+    var box = document.getElementById("gv-tasks");
+    if (!box || !tasks) return;
+    H.done(box);
+    if (!tasks.length) { box.innerHTML = '<div class="state"><h3>Chưa có bài tập hay bài thi</h3><p style="margin:0">Thêm dòng vào tab BAI_TAP của Sheet (ma_mon, loai, tieu_de…), rồi bấm Tải lại.</p></div>'; return; }
+    var groups = {}, order = [];
+    tasks.forEach(function (t) { if (!groups[t.ma_mon]) { groups[t.ma_mon] = []; order.push(t.ma_mon); } groups[t.ma_mon].push(t); });
+    box.innerHTML = order.map(function (cid) {
+      return '<div class="course-block"><h2>' + esc(courseName(cid)) + '</h2><ul class="gv-lessons">' + groups[cid].map(function (t) {
+        var open = t.pin && t.exp > Date.now() - 600000, act = "";
+        if (open) act += '<span class="gv-pin">PIN ' + esc(t.pin) + "</span>" + '<small class="muted">' + (t.exp > Date.now() ? "đến " + dt(t.exp) : "đang ân hạn") + "</small>" +
+          '<button class="btn btn-lime btn-sm" data-xshow="' + esc(t.id) + '">CHIẾU MÃ</button><button class="btn btn-ghost btn-sm" data-xclose="' + esc(t.id) + '">ĐÓNG NỘP</button>';
+        else act += '<button class="btn btn-lime btn-sm" data-xopen="' + esc(t.id) + '">MỞ NỘP BÀI</button>';
+        act += '<button class="btn btn-ghost btn-sm" data-xsubs="' + esc(t.id) + '">BÀI NỘP (' + t.count + ")</button>";
+        act += t.published ? '<span class="tag tag-lime">Đã công bố điểm</span>' : "";
+        return '<li><span class="gv-no">' + esc(({ "Nhóm": "N", "Giữa kỳ": "GK", "Cuối kỳ": "CK", "Cá nhân": "CN" })[KIND_TAG(t)] || "BT") + '</span><span class="gv-t">' + esc(t.tieu_de) +
+          (t.han_nop ? ' <small class="muted">· hạn ' + esc(t.han_nop) + "</small>" : "") + '</span><span class="gv-act">' + act + "</span></li>";
+      }).join("") + "</ul></div>";
+    }).join("");
+  }
+  function examOpen(id, btn) {
+    var mins = (document.getElementById("gv-dur") || {}).value || H.store.get("gvDur", "60");
+    btn.disabled = true; btn.textContent = "ĐANG MỞ…";
+    gate("examopen", "&task=" + encodeURIComponent(id) + "&minutes=" + encodeURIComponent(mins)).then(function (d) {
+      var t = taskOf(id); if (t) { t.pin = d.pin; t.exp = d.exp; }
+      drawTasks(); showExam(id);
+    }).catch(function (e) { H.toast("Không mở được: " + e.message, "err"); drawTasks(); });
+  }
+  function examClose(id) {
+    if (!window.confirm("Đóng nộp bài? Sinh viên sẽ không nộp thêm được bằng mã này.")) return;
+    gate("examclose", "&task=" + encodeURIComponent(id)).then(function () {
+      var t = taskOf(id); if (t) { t.pin = ""; t.exp = 0; }
+      drawTasks(); H.toast("Đã đóng nộp bài.", "ok");
+    }).catch(function (e) { H.toast("Chưa đóng được: " + e.message, "err"); });
+  }
+  /* Màn chiếu mã nộp bài (nền trắng, chữ to như QR điểm danh) */
+  function showExam(id) {
+    var t = taskOf(id); if (!t || !t.pin) return;
+    var link = STUDENT_URL + "bai-tap/nop.html?pin=" + t.pin;
+    var el = document.createElement("div"), timer = null, poll = null;
+    el.className = "pin-show"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Mã nộp bài");
+    el.innerHTML = '<div class="ps-title">NỘP BÀI · ' + esc(t.tieu_de) + "</div>" +
+      '<div class="ps-row"><div class="ps-qr">' + qrSVG(link) + "</div>" +
+      '<div><div class="ps-help">Vào web → <b>Bài tập &amp; Thi</b> → <b>Nộp bài</b><br>gõ mã PIN</div><div class="ps-pin">' + esc(t.pin.slice(0, 3) + " " + t.pin.slice(3)) + "</div>" +
+      '<div class="ps-help"><span class="ps-left">…</span> · Đã nộp: <b class="ps-count">' + t.count + "</b></div></div></div>" +
+      '<div class="ps-names"></div>' +
+      '<div class="btn-row"><button class="btn btn-ghost" data-hide>ẨN TÊN</button><button class="btn btn-ghost" data-x>THU NHỎ</button><button class="btn btn-ghost" data-fs>TOÀN MÀN HÌNH</button><button class="btn btn-ghost" data-end>ĐÓNG NỘP BÀI</button></div>';
+    document.body.appendChild(el);
+    var left = el.querySelector(".ps-left"), count = el.querySelector(".ps-count"), names = el.querySelector(".ps-names");
+    function tick() {
+      var ms = t.exp - Date.now();
+      if (ms > 864e5) { left.innerHTML = "Nộp đến <b>" + esc(dt(t.exp)) + "</b>"; return; }
+      if (ms <= 0) { left.innerHTML = ms > -600000 ? "<b>Hết giờ</b> (còn nhận muộn " + Math.ceil((ms + 600000) / 60000) + " phút)" : "<b>Đã đóng</b>"; return; }
+      var s = Math.ceil(ms / 1000), h = Math.floor(s / 3600);
+      left.innerHTML = "Còn <b>" + (h ? h + ":" : "") + ("0" + Math.floor(s % 3600 / 60)).slice(-2) + ":" + ("0" + (s % 60)).slice(-2) + "</b>";
+    }
+    function refresh() {
+      gate("subs", "&task=" + encodeURIComponent(id)).then(function (d) {
+        var seen = {}, rows = (d.rows || []).filter(function (r) { if (seen[r.mssv]) return false; seen[r.mssv] = 1; return true; });
+        count.textContent = rows.length; t.count = rows.length;
+        names.innerHTML = rows.slice(-12).reverse().map(function (r) { return "<span>" + esc(r.ten) + "</span>"; }).join("");
+      }).catch(function () {});
+    }
+    timer = setInterval(tick, 1000); tick();
+    poll = setInterval(refresh, 10000); refresh();
+    function bye() { clearInterval(timer); clearInterval(poll); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} el.remove(); document.removeEventListener("keydown", k); drawTasks(); }
+    function k(e) { if (e.key === "Escape") bye(); }
+    document.addEventListener("keydown", k);
+    el.querySelector("[data-x]").addEventListener("click", bye);
+    el.querySelector("[data-hide]").addEventListener("click", function (e) { var h = names.classList.toggle("is-hidden"); e.target.textContent = h ? "HIỆN TÊN" : "ẨN TÊN"; });
+    el.querySelector("[data-fs]").addEventListener("click", function () { try { el.requestFullscreen(); } catch (e) {} });
+    el.querySelector("[data-end]").addEventListener("click", function () { bye(); examClose(id); });
+  }
+  /* Danh sách bài nộp: mở file, chấm điểm, nhận xét (tự lưu), xuất Excel, công bố điểm */
+  function showSubs(id) {
+    var t = taskOf(id) || { id: id, tieu_de: id };
+    var m = H.modal("Bài nộp · " + t.tieu_de, '<div class="state" role="status">Đang tải…</div>', "");
+    var body = m.querySelector(".modal-body"), acts = m.querySelector(".m-actions");
+    m.querySelector(".modal-box").classList.add("gv-wide");
+    gate("subs", "&task=" + encodeURIComponent(id)).then(function (d) {
+      var rows = d.rows || [], latest = {}, showOld = false;
+      rows.forEach(function (r) { latest[r.mssv] = r.id; }); // dòng sau = lần nộp mới hơn
+      function cur() { return rows.filter(function (r) { return latest[r.mssv] === r.id; }); }
+      acts.innerHTML = (d.folder ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(d.folder) + '">THƯ MỤC DRIVE</a>' : "") +
+        '<button class="btn btn-ghost btn-sm" data-xls>TẢI EXCEL</button>' +
+        '<button class="btn btn-' + (d.published ? "ghost" : "lime") + ' btn-sm" data-pub>' + (d.published ? "ẨN ĐIỂM" : "CÔNG BỐ ĐIỂM") + "</button>";
+      function draw() {
+        var list = showOld ? rows : cur(), old = rows.length - cur().length;
+        var graded = cur().filter(function (r) { return r.diem !== ""; }).length;
+        body.innerHTML = '<p class="muted" style="margin:0 0 12px">' + cur().length + " bạn đã nộp · đã chấm " + graded + "/" + cur().length +
+          (d.published ? ' · <b class="gold">điểm đang công bố</b>' : " · điểm chưa công bố") +
+          (old ? ' · <button type="button" class="pin-notme" data-old>' + (showOld ? "Ẩn" : "Hiện") + " " + old + " lần nộp cũ</button>" : "") + "</p>" +
+          (list.length ? '<div class="gv-scroll"><table class="gv-table gv-grade"><thead><tr><th>#</th><th>Sinh viên</th><th>Bài nộp</th><th>Lúc nộp</th><th>Điểm</th><th>Nhận xét</th><th></th></tr></thead><tbody>' +
+          list.map(function (r, i) {
+            var files = r.ids.map(function (fid, j) { return '<a target="_blank" rel="noopener" href="https://drive.google.com/file/d/' + encodeURIComponent(fid) + '/view">' + esc(r.files[j] || "file " + (j + 1)) + "</a>"; });
+            if (r.link) files.push('<a target="_blank" rel="noopener" href="' + esc(/^https:\/\//.test(r.link) ? r.link : "#") + '">🔗 Link bài làm</a>');
+            var isOld = latest[r.mssv] !== r.id;
+            return '<tr' + (isOld ? ' class="is-old"' : "") + "><td>" + (i + 1) + "</td><td><b>" + esc(r.ten) + "</b><br><small>" + esc(r.mssv) + (r.lop ? " · " + esc(r.lop) : "") + "</small>" +
+              (r.members ? '<br><small class="muted">Nhóm: ' + esc(r.members) + "</small>" : "") + "</td>" +
+              '<td class="gv-files">' + files.join("<br>") + "</td>" +
+              "<td>" + esc(dt(r.t)) + (r.lan > 1 ? "<br><small>lần " + r.lan + (isOld ? " (cũ)" : "") + "</small>" : "") + (/muộn/i.test(r.late) ? '<br><span class="lock-tag">' + esc(r.late) + "</span>" : "") + "</td>" +
+              '<td><input class="gv-score" data-id="' + esc(r.id) + '" data-f="diem" inputmode="decimal" maxlength="5" value="' + esc(r.diem) + '" aria-label="Điểm của ' + esc(r.ten) + '"></td>' +
+              '<td><textarea class="gv-nx" data-id="' + esc(r.id) + '" data-f="nx" rows="2" maxlength="500" aria-label="Nhận xét cho ' + esc(r.ten) + '">' + esc(r.nx) + "</textarea></td>" +
+              '<td><button type="button" class="nb-x" data-del="' + esc(r.id) + '" title="Xóa bài nộp này" aria-label="Xóa bài nộp của ' + esc(r.ten) + '">✕</button></td></tr>';
+          }).join("") + "</tbody></table></div>" : '<div class="state"><h3>Chưa có bài nộp</h3><p style="margin:0">Bấm MỞ NỘP BÀI để thu bài.</p></div>');
+        var o = body.querySelector("[data-old]"); if (o) o.addEventListener("click", function () { showOld = !showOld; draw(); });
+      }
+      function save(el) {
+        var r = rows.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!r) return;
+        var row = el.closest("tr"), diem = row.querySelector("[data-f=diem]").value.trim(), nx = row.querySelector("[data-f=nx]").value.trim();
+        if (diem === r.diem && nx === r.nx) return;
+        if (diem && !/^\d{1,3}([.,]\d{1,2})?$/.test(diem)) { H.toast("Điểm phải là số, ví dụ 8.5", "err"); el.focus(); return; }
+        el.classList.add("is-saving");
+        gate("grade", "&id=" + encodeURIComponent(r.id) + "&diem=" + encodeURIComponent(diem) + "&nx=" + encodeURIComponent(nx)).then(function (x) {
+          r.diem = x.diem; r.nx = x.nx; el.classList.remove("is-saving"); el.classList.add("is-saved");
+          setTimeout(function () { el.classList.remove("is-saved"); }, 1500);
+        }).catch(function (e) { el.classList.remove("is-saving"); H.toast("Chưa lưu được: " + e.message, "err"); });
+      }
+      body.addEventListener("change", function (e) { if (e.target.dataset && e.target.dataset.f) save(e.target); });
+      body.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.classList.contains("gv-score")) { e.preventDefault(); save(e.target); var n = e.target.closest("tr").nextElementSibling; if (n) n.querySelector(".gv-score").focus(); } });
+      body.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-del]"); if (!b) return;
+        var r = rows.filter(function (x) { return x.id === b.dataset.del; })[0];
+        if (!r || !window.confirm("Xóa bài nộp của " + r.ten + " (" + r.mssv + ")? File của lần nộp này sẽ vào Thùng rác Drive.")) return;
+        gate("delsub", "&id=" + encodeURIComponent(r.id)).then(function () {
+          rows = rows.filter(function (x) { return x.id !== r.id; });
+          latest = {}; rows.forEach(function (x) { latest[x.mssv] = x.id; });
+          draw(); H.toast("Đã xóa.", "ok"); loadTasks();
+        }).catch(function (e2) { H.toast("Chưa xóa được: " + e2.message, "err"); });
+      });
+      acts.querySelector("[data-xls]").addEventListener("click", function () {
+        var out = [["STT", "MSSV", "Họ và tên", "Lớp", "Thành viên nhóm", "Thời gian nộp", "Đúng hạn / Muộn", "Lần nộp", "Số file", "Điểm", "Nhận xét", "Link bài làm", "Thư mục Drive"]];
+        cur().forEach(function (r, i) {
+          var dnum = r.diem === "" ? "" : Number(r.diem);
+          out.push([i + 1, r.mssv, r.ten, r.lop || "", r.members || "", dt(r.t).replace(" ", "/" + new Date(r.t).getFullYear() + " "), r.late, r.lan, r.ids.length, isNaN(dnum) ? r.diem : dnum, r.nx || "", r.link || "", r.folder || ""]);
+        });
+        window.HA_XLSX.download("diem-" + id + "-" + new Date().toISOString().slice(0, 10) + ".xlsx", String(t.tieu_de || id), out, [5, 13, 26, 10, 30, 18, 14, 8, 7, 7, 40, 30, 30]);
+      });
+      acts.querySelector("[data-pub]").addEventListener("click", function (e) {
+        var on = !d.published, btn = e.target;
+        if (on && !window.confirm("Công bố điểm? Mỗi sinh viên xem được ĐIỂM CỦA MÌNH bằng MSSV + mã biên nhận (không thấy điểm bạn khác).")) return;
+        btn.disabled = true;
+        gate("publish", "&task=" + encodeURIComponent(id) + "&on=" + (on ? 1 : 0)).then(function (x) {
+          d.published = x.published; var tt = taskOf(id); if (tt) tt.published = x.published;
+          btn.disabled = false; btn.textContent = x.published ? "ẨN ĐIỂM" : "CÔNG BỐ ĐIỂM"; btn.className = "btn btn-" + (x.published ? "ghost" : "lime") + " btn-sm";
+          draw(); drawTasks(); H.toast(x.published ? "Đã công bố điểm." : "Đã ẩn điểm.", "ok");
+        }).catch(function (e2) { btn.disabled = false; H.toast("Chưa lưu được: " + e2.message, "err"); });
+      });
+      draw();
+    }).catch(function (e) { body.innerHTML = '<div class="state error"><h3>Không tải được</h3><p>' + esc(e.message) + "</p></div>"; });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-xopen],[data-xshow],[data-xclose],[data-xsubs]");
+    if (!b || !root.contains(b)) return;
+    if (b.dataset.xopen) examOpen(b.dataset.xopen, b);
+    else if (b.dataset.xshow) showExam(b.dataset.xshow);
+    else if (b.dataset.xclose) examClose(b.dataset.xclose);
+    else if (b.dataset.xsubs) showSubs(b.dataset.xsubs);
+  });
 
   function loadState() {
     var box = document.getElementById("gv-lessons"), dbox = document.getElementById("gv-decks");

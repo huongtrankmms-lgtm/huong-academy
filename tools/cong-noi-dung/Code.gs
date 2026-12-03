@@ -45,6 +45,16 @@ function doGet(e) {
       case 'close': teacherOnly_(who); return json_(closePin_(p.lesson));
       case 'pins': teacherOnly_(who); return json_({ pins: activePins_() });
       case 'ping': return json_({ ok: true, teacher: who.teacher, locked: who.gvLocked || false });
+      // Bài tập & Thi: nộp bài, chấm điểm (xem phần "NỘP BÀI" cuối file)
+      case 'examcheck': return json_(examCheck_(p.pin, who.dev, p.mssv, p.ten));
+      case 'lookup': return json_(lookup_(p.mssv, p.code, who.dev));
+      case 'tasks': teacherOnly_(who); return json_(tasks_());
+      case 'examopen': teacherOnly_(who); return json_(examOpen_(p.task, Number(p.minutes) || 60));
+      case 'examclose': teacherOnly_(who); return json_(examClose_(p.task));
+      case 'subs': teacherOnly_(who); return json_(subs_(p.task));
+      case 'grade': teacherOnly_(who); return json_(grade_(p.id, p.diem, p.nx));
+      case 'delsub': teacherOnly_(who); return json_(delSub_(p.id));
+      case 'publish': teacherOnly_(who); return json_(publish_(p.task, p.on));
     }
     return json_({ error: 'op?' });
   } catch (err) {
@@ -301,10 +311,12 @@ function rowLesson_(f, r) {
 // Bài tập/thi mở khi: giảng viên xem; hoặc cột mo_cho_sv của dòng = "Có";
 // hoặc dòng gắn với một bài (so_bai) mà máy này đã được mở, và mo_cho_sv của dòng không ghi "Không".
 // Thi giữa kỳ/cuối kỳ không gắn bài thì luôn khoá cho tới khi ghi "Có".
-var TASK_KEEP = ['ma_mon', 'loai', 'tieu_de', 'so_bai', 'han_nop'];
+var TASK_KEEP = ['ma_mon', 'loai', 'tieu_de', 'so_bai', 'han_nop', 'ma_bt'];
 function isExam_(r) { return /giữa|giua|cuối|cuoi/i.test(String(r.loai || '')); }
 function taskOpen_(who, f, r) {
   if (who.teacher) return true;
+  // đã nhập đúng mã PIN nộp bài của đề này: được xem đề
+  if (r.ma_bt && who.passes['bt/' + String(r.ma_bt).trim().toLowerCase()]) return true;
   var m = String(r.mo_cho_sv || '').trim().toLowerCase();
   if (m === 'có' || m === 'co') return true;
   if (m === 'không' || m === 'khong') return false;
@@ -391,6 +403,8 @@ function setup() {
   ScriptApp.newTrigger('lockDown').timeBased().everyHours(1).create();
   ScriptApp.newTrigger('backupWeekly').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(22).create();
   lockDown();
+  ensureTaskIds_();
+  submitSheet_();
   var f = full_();
   console.log('Xong. Bài học: ' + f.tabs.BAI_HOC.length + ' · mở cho cả lớp: ' + Object.keys(f.openAll).length);
 }
@@ -406,4 +420,355 @@ function backupWeekly() {
   while (fs.hasNext()) files.push(fs.next());
   files.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
   files.slice(10).forEach(function (f) { f.setTrashed(true); });
+}
+
+/* =====================================================================
+   NỘP BÀI & CHẤM ĐIỂM (Bài tập & Thi)
+   - Mỗi dòng tab BAI_TAP có mã riêng ở cột ma_bt (cổng tự điền nếu trống).
+   - Giảng viên bấm "MỞ NỘP BÀI" ở Góc giảng viên → mã PIN 6 số + QR, sống trong thời gian cô chọn.
+   - Sinh viên nhập PIN + MSSV + họ tên → xem đề, tải file lên. File nằm trong thư mục Drive RIÊNG TƯ
+     "HUONG ACADEMY – Bài nộp / <mã bài> · <tên bài> / <MSSV> – <họ tên>" của cô.
+   - Mỗi lần nộp ghi 1 dòng ở tab NOP_BAI (Sheet nội dung). Nộp lại = thêm dòng mới (lần 2, 3…).
+   - Nộp sau giờ đóng (trong 10 phút ân hạn) vẫn nhận nhưng ghi "Muộn N phút".
+   - Cô chấm điểm + nhận xét ngay trên Góc giảng viên (ghi vào cột diem, nhan_xet).
+   - Sinh viên chỉ xem được điểm của mình, bằng MSSV + mã biên nhận, và chỉ khi cô đã bấm "CÔNG BỐ ĐIỂM".
+   ===================================================================== */
+var SUBMIT_TAB = 'NOP_BAI';
+var SUBMIT_FOLDER = 'HUONG ACADEMY – Bài nộp';
+var SUBMIT_GRACE_MIN = 10;   // phút ân hạn sau giờ đóng (ghi "Muộn")
+var SUBMIT_MAX_MB = 20;      // mỗi file tối đa 20 MB (file lớn hơn: nộp link)
+var SUBMIT_MAX_FILES = 10;
+var SUB_HEAD = ['thoi_gian', 'ma_nop', 'ma_bt', 'ma_mon', 'tieu_de', 'mssv', 'ho_ten', 'lop', 'thanh_vien', 'so_file',
+  'ten_file', 'link_thu_muc', 'link_ngoai', 'tre_han', 'lan_nop', 'diem', 'nhan_xet', 'ma_bien_nhan', 'may', 'id_file'];
+
+function doPost(e) {
+  try {
+    var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (b.op === 'upload') return json_(upload_(b));
+    if (b.op === 'submit') return json_(submit_(b));
+    return json_({ error: 'op?' });
+  } catch (err) {
+    return json_({ error: String(err && err.message || err) });
+  }
+}
+
+function cleanTask_(s) { return String(s || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40); }
+function kindCode_(loai) {
+  var l = String(loai || '').toLowerCase();
+  if (/nhóm|nhom/.test(l)) return 'nhom';
+  if (/cá nhân|ca nhan/.test(l)) return 'cn';
+  if (/giữa|giua/.test(l)) return 'gk';
+  if (/cuối|cuoi/.test(l)) return 'ck';
+  return 'bt';
+}
+function isGroup_(r) { return /nhóm|nhom/i.test(String(r.loai || '')); }
+
+/* Điền mã bài (cột ma_bt) cho các dòng BAI_TAP còn trống. Mã cũ giữ nguyên. */
+function ensureTaskIds_() {
+  var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName('BAI_TAP');
+  if (!sh || sh.getLastRow() < 1) return 0;
+  var v = sh.getDataRange().getDisplayValues(), head = v[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  var cm = head.indexOf('ma_mon'), cl = head.indexOf('loai'), ct = head.indexOf('tieu_de'), ci = head.indexOf('ma_bt');
+  if (cm < 0 || ct < 0) return 0;
+  if (ci < 0) { ci = head.length; sh.getRange(1, ci + 1).setValue('ma_bt'); }
+  var used = {}, n = 0;
+  for (var r = 1; r < v.length; r++) { var x = cleanTask_(v[r][ci]); if (x) used[x] = 1; }
+  for (r = 1; r < v.length; r++) {
+    if (cleanTask_(v[r][ci]) || !String(v[r][ct]).trim() || !String(v[r][cm]).trim()) continue;
+    var base = cleanTask_(mon_(v[r][cm]) + '-' + kindCode_(cl >= 0 ? v[r][cl] : '')), id = base, k = 1;
+    while (used[id]) id = base + (++k);
+    used[id] = 1; sh.getRange(r + 1, ci + 1).setValue(id); n++;
+  }
+  if (n) clearCache_('full');
+  return n;
+}
+function taskById_(id) {
+  id = cleanTask_(id);
+  var rows = full_().tabs.BAI_TAP;
+  for (var i = 0; i < rows.length; i++) if (cleanTask_(rows[i].ma_bt) === id) return rows[i];
+  return null;
+}
+
+/* Mã PIN nộp bài: lưu riêng với mã điểm danh */
+function xpins_() {
+  var raw = PropertiesService.getScriptProperties().getProperty('XPINS');
+  var all = raw ? JSON.parse(raw) : {}, now = Date.now(), out = {};
+  Object.keys(all).forEach(function (pin) { if (all[pin].exp + SUBMIT_GRACE_MIN * 60000 > now) out[pin] = all[pin]; });
+  return out;
+}
+function saveXpins_(x) { PropertiesService.getScriptProperties().setProperty('XPINS', JSON.stringify(x)); }
+function examOpen_(task, minutes) {
+  task = cleanTask_(task);
+  var r = taskById_(task);
+  if (!r) { ensureTaskIds_(); r = taskById_(task); }
+  if (!r) throw new Error('Không thấy bài ' + task + ' trong tab BAI_TAP');
+  examFolder_(task, r); // tạo sẵn thư mục để cả lớp nộp cùng lúc không bị trùng thư mục
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var x = xpins_(), lessonPins = pins_();
+    Object.keys(x).forEach(function (k) { if (x[k].task === task) delete x[k]; });
+    var pin;
+    do { pin = String(Math.floor(100000 + Math.random() * 900000)); } while (x[pin] || lessonPins[pin]);
+    var exp = Date.now() + Math.min(Math.max(minutes, 5), 20160) * 60000; // 5 phút … 14 ngày
+    x[pin] = { task: task, exp: exp, at: Date.now() };
+    saveXpins_(x);
+    return { pin: pin, task: task, exp: exp };
+  } finally { lock.releaseLock(); }
+}
+function examClose_(task) {
+  task = cleanTask_(task);
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var x = xpins_();
+    Object.keys(x).forEach(function (k) { if (x[k].task === task) delete x[k]; });
+    saveXpins_(x);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
+/* Kiểm tra PIN + MSSV cho mọi bước nộp bài. Trả bài, hạn, họ tên chuẩn (theo danh sách lớp nếu có). */
+function examGate_(pin, dev, mssv, ten) {
+  dev = String(dev || '').replace(/[^\w-]/g, '').slice(0, 40);
+  if (dev.length < 16) throw new Error('Thiết bị không hợp lệ, tải lại trang');
+  mssv = cleanId_(mssv); ten = cleanName_(ten);
+  if (mssv.length < 5) throw new Error('Nhập MSSV (ít nhất 5 ký tự)');
+  if (ten.length < 4) throw new Error('Nhập họ và tên');
+  var c = CacheService.getScriptCache(), slot = 'xfail:' + dev + ':' + Math.floor(Date.now() / 60000);
+  var fails = Number(c.get(slot) || 0);
+  if (fails > 8) throw new Error('Nhập sai quá nhiều lần, chờ 1 phút rồi thử lại');
+  pin = String(pin || '').replace(/\D/g, '');
+  var hit = xpins_()[pin];
+  if (!hit) { c.put(slot, String(fails + 1), 120); throw new Error('Mã PIN nộp bài không đúng hoặc đã đóng'); }
+  var r = taskById_(hit.task);
+  if (!r) throw new Error('Bài này không còn trong Sheet');
+  var lop = '', roster = roster_();
+  if (roster.count) {
+    var st = roster.byId[mssv];
+    if (!st) throw new Error('MSSV ' + mssv + ' không có trong danh sách lớp. Kiểm tra lại MSSV hoặc báo giảng viên.');
+    ten = st.ten || ten; lop = st.lop || '';
+  }
+  var late = Math.max(0, Math.ceil((Date.now() - hit.exp) / 60000));
+  return { pin: pin, hit: hit, r: r, task: hit.task, dev: dev, mssv: mssv, ten: ten, lop: lop, late: late };
+}
+
+function examCheck_(pin, dev, mssv, ten) {
+  var g;
+  try { g = examGate_(pin, dev, mssv, ten); } catch (err) { return { ok: false, error: String(err.message || err) }; }
+  var key = 'bt/' + g.task, prev = subRows_(g.task).filter(function (s) { return s.mssv === g.mssv; }).length;
+  return {
+    ok: true, task: g.task, pass: key + '.' + sign_(key, g.dev), mssv: g.mssv, ten: g.ten, lop: g.lop,
+    ma_mon: g.r.ma_mon || '', loai: g.r.loai || '', tieu_de: g.r.tieu_de || '', mo_ta: g.r.mo_ta || '',
+    link_de: g.r.link_de || '', han_nop: g.r.han_nop || '', nhom: isGroup_(g.r),
+    exp: g.hit.exp, grace: SUBMIT_GRACE_MIN, late: g.late, prev: prev, maxMb: SUBMIT_MAX_MB, maxFiles: SUBMIT_MAX_FILES
+  };
+}
+
+/* Thư mục Drive (riêng tư, của giảng viên) */
+function submitRoot_() {
+  var pr = PropertiesService.getScriptProperties(), id = pr.getProperty('XROOT');
+  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (x) {} }
+  var it = DriveApp.getFoldersByName(SUBMIT_FOLDER), root = null;
+  while (it.hasNext()) { var c = it.next(); if (!c.isTrashed()) { root = c; break; } }
+  if (!root) root = DriveApp.createFolder(SUBMIT_FOLDER);
+  pr.setProperty('XROOT', root.getId());
+  return root;
+}
+function examFolder_(task, r) {
+  var pr = PropertiesService.getScriptProperties(), id = pr.getProperty('XF:' + task);
+  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (x) {} }
+  var name = task + ' · ' + cleanName_(r.tieu_de || '').slice(0, 50), root = submitRoot_(), it = root.getFoldersByName(name);
+  var folder = it.hasNext() ? it.next() : root.createFolder(name);
+  pr.setProperty('XF:' + task, folder.getId());
+  return folder;
+}
+function studentFolder_(g) {
+  var ex = examFolder_(g.task, g.r), name = g.mssv + ' – ' + g.ten, it = ex.getFoldersByName(name);
+  return it.hasNext() ? it.next() : ex.createFolder(name);
+}
+
+/* Tải 1 file lên (gửi lần lượt từng file) */
+function upload_(b) {
+  var g = examGate_(b.pin, b.dev, b.mssv, b.ten);
+  var c = CacheService.getScriptCache(), k = 'xup:' + g.dev + ':' + Math.floor(Date.now() / 600000), n = Number(c.get(k) || 0);
+  if (n >= 40) throw new Error('Tải lên quá nhiều lần, chờ 10 phút rồi thử lại');
+  c.put(k, String(n + 1), 700);
+  var bytes = Utilities.base64Decode(String(b.b64 || ''));
+  if (!bytes.length) throw new Error('File trống');
+  if (bytes.length > SUBMIT_MAX_MB * 1024 * 1024) throw new Error('File quá ' + SUBMIT_MAX_MB + ' MB. Hãy nén lại hoặc nộp bằng link Drive.');
+  var name = String(b.name || 'bai-nop').replace(/[\u0000-\u001f\\\/:*?"<>|]/g, '_').slice(0, 120) || 'bai-nop';
+  var mime = /^[\w.+-]+\/[\w.+-]+$/.test(String(b.mime || '')) ? String(b.mime) : 'application/octet-stream';
+  var file = studentFolder_(g).createFile(Utilities.newBlob(bytes, mime, name));
+  return { ok: true, id: file.getId(), name: file.getName(), size: bytes.length };
+}
+
+/* Bấm "NỘP BÀI": ghi 1 dòng vào NOP_BAI */
+function submit_(b) {
+  var g = examGate_(b.pin, b.dev, b.mssv, b.ten);
+  var folder = studentFolder_(g), fid = folder.getId(), ids = [], names = [];
+  (b.files || []).slice(0, SUBMIT_MAX_FILES).forEach(function (id) {
+    id = String(id || '').replace(/[^\w-]/g, '');
+    if (!id) return;
+    var f = DriveApp.getFileById(id), ok = false, ps = f.getParents();
+    while (ps.hasNext()) if (ps.next().getId() === fid) ok = true;
+    if (ok) { ids.push(id); names.push(f.getName()); }
+  });
+  var link = String(b.link || '').trim().split(/\s+/)[0] || '';
+  if (link && !/^https:\/\/[^\s<>"']+$/.test(link)) throw new Error('Link phải bắt đầu bằng https://');
+  link = link.slice(0, 500);
+  if (!ids.length && !link) throw new Error('Chưa có file hoặc link nào để nộp');
+  // thành viên nhóm: MSSV cách nhau bởi dấu phẩy, chấm phẩy hoặc xuống dòng
+  var roster = roster_(), seen = {}, mem = [];
+  seen[g.mssv] = 1;
+  String(b.members || '').split(/[\s,;]+/).forEach(function (x) {
+    var id = cleanId_(x);
+    if (id.length < 5 || seen[id] || mem.length >= 12) return;
+    seen[id] = 1;
+    mem.push(id + (roster.count && roster.byId[id] ? ' ' + roster.byId[id].ten : ''));
+  });
+  var code = receipt_(), maNop = Utilities.getUuid().replace(/-/g, '').slice(0, 12), now = new Date();
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lan;
+  try {
+    var sh = submitSheet_();
+    lan = subRows_(g.task, sh).filter(function (s) { return s.mssv === g.mssv; }).length + 1;
+    var o = { thoi_gian: now, ma_nop: maNop, ma_bt: g.task, ma_mon: g.r.ma_mon || '', tieu_de: "'" + cleanName_(g.r.tieu_de || ''),
+      mssv: "'" + g.mssv, ho_ten: "'" + g.ten, lop: g.lop, thanh_vien: mem.length ? "'" + mem.join('; ') : '',
+      so_file: ids.length, ten_file: names.length ? "'" + names.join(' | ').replace(/^[=+@-]/, '') : '',
+      link_thu_muc: folder.getUrl(), link_ngoai: link ? "'" + link : '', tre_han: g.late ? 'Muộn ' + g.late + ' phút' : 'Đúng hạn',
+      lan_nop: lan, diem: '', nhan_xet: '', ma_bien_nhan: code, may: g.dev.slice(0, 8), id_file: ids.join(',') };
+    var head = subHead_(sh);
+    sh.appendRow(head.map(function (h) { return o.hasOwnProperty(h) ? o[h] : ''; }));
+  } finally { lock.releaseLock(); }
+  return { ok: true, code: code, at: now.getTime(), late: g.late, lan: lan, files: names, link: link, members: mem, tieu_de: g.r.tieu_de || '' };
+}
+function receipt_() {
+  var a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = '';
+  for (var i = 0; i < 6; i++) s += a.charAt(Math.floor(Math.random() * a.length));
+  return s;
+}
+
+/* Tab NOP_BAI */
+function submitSheet_() {
+  var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName(SUBMIT_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(SUBMIT_TAB);
+    sh.appendRow(SUB_HEAD);
+    sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm:ss');
+    sh.getRange('F:F').setNumberFormat('@');
+  }
+  return sh;
+}
+function subHead_(sh) {
+  var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  var miss = SUB_HEAD.filter(function (h) { return head.indexOf(h) < 0; });
+  if (miss.length) { sh.getRange(1, head.length + 1, 1, miss.length).setValues([miss]); head = head.concat(miss); }
+  return head;
+}
+function subRows_(task, sh) {
+  sh = sh || SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(SUBMIT_TAB);
+  if (!sh || sh.getLastRow() < 2) return [];
+  var head = subHead_(sh), v = sh.getRange(2, 1, sh.getLastRow() - 1, head.length).getValues(), out = [];
+  var tz = Session.getScriptTimeZone();
+  v.forEach(function (row, i) {
+    var o = { _row: i + 2 };
+    head.forEach(function (h, j) { if (h) o[h] = row[j]; });
+    if (task && cleanTask_(o.ma_bt) !== task) return;
+    o.t = o.thoi_gian instanceof Date ? o.thoi_gian.getTime() : String(o.thoi_gian || '');
+    ['ma_nop', 'ma_bt', 'mssv', 'ho_ten', 'lop', 'thanh_vien', 'ten_file', 'link_thu_muc', 'link_ngoai', 'tre_han', 'nhan_xet', 'ma_bien_nhan', 'id_file', 'tieu_de', 'ma_mon']
+      .forEach(function (k) { o[k] = String(o[k] == null ? '' : o[k]).replace(/^'/, ''); });
+    o.mssv = cleanId_(o.mssv);
+    out.push(o);
+  });
+  return out;
+}
+
+/* Góc giảng viên: danh sách bài tập & thi + trạng thái mở nộp + số bài đã nộp */
+function tasks_() {
+  ensureTaskIds_();
+  var rows = full_().tabs.BAI_TAP, x = xpins_(), pub = published_(), byTask = {}, count = {};
+  Object.keys(x).forEach(function (pin) { byTask[x[pin].task] = { pin: pin, exp: x[pin].exp }; });
+  subRows_('').forEach(function (s) {
+    var t = cleanTask_(s.ma_bt); count[t] = count[t] || {}; count[t][s.mssv] = 1;
+  });
+  return {
+    grace: SUBMIT_GRACE_MIN,
+    tasks: rows.filter(function (r) { return cleanTask_(r.ma_bt); }).map(function (r) {
+      var id = cleanTask_(r.ma_bt), p = byTask[id];
+      return { id: id, ma_mon: mon_(r.ma_mon), loai: r.loai || '', tieu_de: r.tieu_de || '', han_nop: r.han_nop || '', nhom: isGroup_(r),
+        pin: p ? p.pin : '', exp: p ? p.exp : 0, count: count[id] ? Object.keys(count[id]).length : 0, published: !!pub[id] };
+    })
+  };
+}
+function subs_(task) {
+  task = cleanTask_(task);
+  var folderUrl = '';
+  try { var id = PropertiesService.getScriptProperties().getProperty('XF:' + task); if (id) folderUrl = DriveApp.getFolderById(id).getUrl(); } catch (x) {}
+  return {
+    folder: folderUrl, published: !!published_()[task],
+    rows: subRows_(task).map(function (s) {
+      var d = s.diem;
+      return { id: s.ma_nop, t: s.t, mssv: s.mssv, ten: s.ho_ten, lop: s.lop, members: s.thanh_vien, files: s.ten_file ? s.ten_file.split(' | ') : [],
+        ids: s.id_file ? s.id_file.split(',') : [], folder: s.link_thu_muc, link: s.link_ngoai, late: s.tre_han, lan: Number(s.lan_nop) || 1,
+        diem: d === '' || d == null ? '' : String(d), nx: s.nhan_xet, code: s.ma_bien_nhan };
+    })
+  };
+}
+function findSub_(id) {
+  id = String(id || '').replace(/[^\w]/g, '');
+  if (!id) throw new Error('Thiếu mã bài nộp');
+  var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(SUBMIT_TAB);
+  var rows = subRows_('', sh).filter(function (s) { return s.ma_nop === id; });
+  if (!rows.length) throw new Error('Không thấy bài nộp này (có thể đã bị xóa trong Sheet)');
+  return { sh: sh, row: rows[0], head: subHead_(sh) };
+}
+function grade_(id, diem, nx) {
+  var f = findSub_(id), d = String(diem == null ? '' : diem).trim().replace(',', '.'), val = '';
+  if (d !== '') {
+    val = Number(d);
+    if (isNaN(val) || val < 0 || val > 100) throw new Error('Điểm phải là số (ví dụ 8.5)');
+  }
+  nx = cleanName_(String(nx || '').slice(0, 500)).slice(0, 500);
+  f.sh.getRange(f.row._row, f.head.indexOf('diem') + 1).setValue(val);
+  f.sh.getRange(f.row._row, f.head.indexOf('nhan_xet') + 1).setValue(nx ? "'" + nx : '');
+  return { ok: true, diem: val === '' ? '' : String(val), nx: nx };
+}
+function delSub_(id) {
+  var f = findSub_(id);
+  String(f.row.id_file || '').split(',').forEach(function (fid) {
+    if (!fid) return;
+    try { DriveApp.getFileById(fid).setTrashed(true); } catch (x) {}
+  });
+  f.sh.deleteRow(f.row._row);
+  return { ok: true };
+}
+function published_() {
+  var raw = PropertiesService.getScriptProperties().getProperty('XPUB');
+  return raw ? JSON.parse(raw) : {};
+}
+function publish_(task, on) {
+  task = cleanTask_(task);
+  var p = published_();
+  if (String(on) === '1') p[task] = Date.now(); else delete p[task];
+  PropertiesService.getScriptProperties().setProperty('XPUB', JSON.stringify(p));
+  return { ok: true, published: !!p[task] };
+}
+
+/* Sinh viên xem điểm của mình: MSSV + mã biên nhận (6 ký tự nhận khi nộp) */
+function lookup_(mssv, code, dev) {
+  dev = String(dev || '').replace(/[^\w-]/g, '').slice(0, 40) || 'x';
+  var c = CacheService.getScriptCache(), slot = 'lk:' + dev + ':' + Math.floor(Date.now() / 600000), n = Number(c.get(slot) || 0);
+  if (n >= 15) return { ok: false, error: 'Tra cứu quá nhiều lần, chờ 10 phút rồi thử lại' };
+  c.put(slot, String(n + 1), 700);
+  mssv = cleanId_(mssv); code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (mssv.length < 5 || code.length !== 6) return { ok: false, error: 'Nhập MSSV và mã biên nhận 6 ký tự' };
+  var pub = published_();
+  var hit = subRows_('').filter(function (s) {
+    var mem = s.thanh_vien.split(';').map(function (m) { return cleanId_(String(m).trim().split(' ')[0]); });
+    return s.ma_bien_nhan === code && (s.mssv === mssv || mem.indexOf(mssv) >= 0);
+  })[0];
+  if (!hit) return { ok: false, error: 'Không thấy bài nộp với MSSV và mã biên nhận này' };
+  var shown = !!pub[cleanTask_(hit.ma_bt)];
+  return { ok: true, tieu_de: hit.tieu_de, t: hit.t, late: hit.tre_han, files: hit.ten_file ? hit.ten_file.split(' | ').length : 0,
+    published: shown, diem: shown && hit.diem !== '' ? String(hit.diem) : '', nx: shown ? hit.nhan_xet : '' };
 }
