@@ -112,15 +112,15 @@
     if ((!SHEET_ID && !GATE) || !window.HA_SHEET) { promise = fallback(); return promise; }
     try {
       var c = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-      if (c && c.id === (GATE ? window.HA_SHEET.cacheId() : SHEET_ID) && Date.now() - c.at < CACHE_MS) { promise = Promise.resolve(fromRows(c.rows)); return promise; }
+      if (c && c.id === (GATE ? window.HA_SHEET.cacheId() : SHEET_ID) && Date.now() - c.at < CACHE_MS) { teacherFlag = !!c.t; promise = Promise.resolve(fromRows(c.rows)); return promise; }
     } catch (e) {}
     // Có Cổng nội dung: chỉ nhận câu hỏi của bài đã mở (máy chủ lọc), Sheet trò chơi để riêng tư.
     var idAtStart = GATE ? window.HA_SHEET.cacheId() : SHEET_ID;
-    var getRows = GATE ? window.HA_SHEET.fetchGate("games").then(function (d) { return d.rows || []; }) : fetchSheet();
+    var getRows = GATE ? window.HA_SHEET.fetchGate("games").then(function (d) { teacherFlag = !d.check && !!(d.rows || []).length; return d.rows || []; }) : fetchSheet();
     promise = getRows.then(function (rows) {
       var d = fromRows(rows);
       if (!d.sets.length) throw new Error("no games");
-      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: idAtStart, at: Date.now(), rows: rows })); } catch (e) {}
+      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: idAtStart, at: Date.now(), rows: rows, t: teacherFlag })); } catch (e) {}
       d.source = "sheet";
       return d;
     }).catch(function (e) {
@@ -267,5 +267,8 @@
   function check(qid, a) {
     return window.HA_SHEET.fetchGate("check", "&q=" + encodeURIComponent(qid) + "&a=" + encodeURIComponent(a), 2, { timeout: 15000 });
   }
-  window.HA_GAMES = { check: check, load: load, find: find, fromRows: fromRows, rowToQuestion: rowToQuestion, slugify: slugify, sfx: Sfx, names: Names, toggleFull: toggleFull, shuffle: shuffle };
+  // máy giảng viên (cổng trả đủ đáp án) → được chọn số giây mỗi câu trước khi chơi
+  var teacherFlag = false;
+  function isTeacher() { return teacherFlag; }
+  window.HA_GAMES = { isTeacher: isTeacher, check: check, load: load, find: find, fromRows: fromRows, rowToQuestion: rowToQuestion, slugify: slugify, sfx: Sfx, names: Names, toggleFull: toggleFull, shuffle: shuffle };
 })();

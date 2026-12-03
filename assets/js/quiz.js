@@ -11,6 +11,7 @@
   var H = window.HA, G = window.HA_GAMES, $ = H.$, esc = H.esc, I = H.icons;
   var stage = $("#stage"), setId = H.param("bo") || "";
   var DEFAULT_TIME = 20;
+  var S0sec = 0; // số giây giảng viên chọn cho lượt chơi này (0 = theo Sheet)
   var S = null; // trạng thái lượt chơi
 
   function render(html) { stage.innerHTML = html; }
@@ -48,21 +49,36 @@
         '<button class="card" type="button" data-mode="practice"><div class="card-icon">📘</div><h3>Luyện tập</h3><p>Mỗi câu có đồng hồ đếm ngược. Đúng được 100 điểm, xem đáp án và giải thích.</p></button>' +
         '<button class="card" type="button" data-mode="timed"><div class="card-icon">⏱</div><h3>Thử thách bấm giờ</h3><p>Mỗi câu có giờ. Trả lời đúng và càng nhanh càng nhiều điểm.</p></button>' +
       "</div>" +
+      secPickHTML() +
       '<div class="opt-row"><label class="switch"><input type="checkbox" id="opt-shuffle" checked> Trộn thứ tự câu</label>' +
       '<label class="switch"><input type="checkbox" id="opt-shuffle-ans"> Trộn đáp án</label></div></div>'
     );
     stage.querySelectorAll("[data-mode]").forEach(function (b) {
       b.addEventListener("click", function () {
         G.sfx.unlock();
+        S0sec = secOverride();
         start(set, b.getAttribute("data-mode"), $("#opt-shuffle").checked, $("#opt-shuffle-ans").checked);
       });
     });
   }
 
+  /* Giảng viên chọn số giây mỗi câu (chiếu lên lớp). "Theo Sheet" = cột giay của từng câu, trống thì 20 giây. */
+  function secPickHTML() {
+    if (!G.isTeacher || !G.isTeacher()) return "";
+    var cur = H.store.get("quizSec", "0");
+    var opts = [["0", "Theo Sheet (cột giay, trống = " + DEFAULT_TIME + " giây)"], ["10", "10 giây"], ["15", "15 giây"], ["20", "20 giây"], ["30", "30 giây"], ["45", "45 giây"], ["60", "60 giây"], ["90", "90 giây"]];
+    return '<div class="opt-row"><label class="switch" for="opt-sec">⏱ Giây mỗi câu:</label> <select id="opt-sec" class="input" style="width:auto">' +
+      opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>";
+  }
+  function secOverride() {
+    var el = $("#opt-sec"); if (!el) return 0;
+    H.store.set("quizSec", el.value); return Number(el.value) || 0;
+  }
+
   function prepare(q, shuffleAns) {
     var idx = q.options.map(function (_, i) { return i; });
     if (shuffleAns && q.type === "mcq") idx = G.shuffle(idx);
-    return { src: q, map: idx, type: q.type, q: q.q, image: q.image, explain: q.explain, time: q.time || DEFAULT_TIME,
+    return { src: q, map: idx, type: q.type, q: q.q, image: q.image, explain: q.explain, time: S0sec || q.time || DEFAULT_TIME,
       options: idx.map(function (i) { return q.options[i]; }), correct: q.correct >= 0 ? idx.indexOf(q.correct) : -1 };
   }
 

@@ -39,7 +39,7 @@ Kỹ thuật: mã Sheet nằm ở `assets/js/config.js` (`contentSheetId`), bộ
 
 ## Trò chơi: Google Sheet "HUONG ACADEMY – Trò chơi"
 - Nằm trong thư mục Drive HUONG ACADEMY. Tab **TRO_CHOI**: mỗi dòng là một câu hỏi. Các dòng cùng `ten_bo` = cùng một trò chơi.
-- `loai`: *4 đáp án* hoặc *Đúng/Sai*. `dap_an_dung`: A, B, C, D (hoặc Đúng / Sai). `giay`: số giây ở chế độ bấm giờ. `hien`: ghi *Không* để ẩn câu.
+- `loai`: *4 đáp án* hoặc *Đúng/Sai*. `dap_an_dung`: A, B, C, D (hoặc Đúng / Sai). `giay`: số giây đếm ngược của câu đó (5–240, để trống = 20 giây), dùng cho cả Luyện tập và Thử thách. Trên máy giảng viên (đã nhập mã), màn chọn chế độ có thêm ô **Giây mỗi câu** (10–90 giây) để đổi nhanh cho cả lượt chơi. `hien`: ghi *Không* để ẩn câu.
 - Sửa chữ, thêm dòng, xóa dòng → khoảng 1 phút sau tải lại trang Games là thấy.
 - Có sẵn câu hỏi ở Kahoot, Blooket, Word: vào web → Games → **Thêm bộ câu hỏi**, dán vào, bấm Sao chép rồi dán vào dòng trống đầu tiên của tab TRO_CHOI.
 

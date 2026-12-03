@@ -160,3 +160,4 @@ body.pseudo-full .stage { position: fixed; inset: 0; z-index: 90; border-radius:
 
 /* đồng hồ đếm ngược luôn hiện trong game trắc nghiệm */
 .q-clock { font-variant-numeric: tabular-nums; padding: 4px 12px; border-radius: 99px; background: rgba(212,255,36,0.12); border: 1px solid rgba(212,255,36,0.35); font-size: 1.05rem; }
+#opt-sec { min-height: 44px; border-radius: 12px; padding: 0 12px; background: #0d1222; color: #fff; border: 1px solid rgba(255,255,255,0.2); font-size: 1rem; max-width: 100%; }
