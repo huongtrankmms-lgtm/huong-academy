@@ -46,5 +46,65 @@
   "name": "Bai 7 HOÀN THIỆN BỀ MẶT SẢN PHẨM VÀ TÍNH GIÁ THÀNH.pptx",
   "md5": "5bf8e9ab0e4baa7fc4c3127705b65fdf",
   "modified": "2026-12-03T00:30:46.217Z"
+ },
+ "packaging/bb-01": {
+  "id": "1zE8BZ1_UHNDv35L2Xl57Mmd1fLL7EjpN",
+  "name": "Bài 1 TỔNG QUAN VỀ NGUYÊN LÝ THIẾT KẾ BAO BÌ.pptx",
+  "md5": "39ce7b6355058792d484ae2b27780d2a",
+  "modified": "2026-12-03T01:21:19.370Z"
+ },
+ "packaging/bb-02": {
+  "id": "1yTmcsAmjz-4C4rlnpfO88NowllGBxcOq",
+  "name": "Bài 2 CHỨC NĂNG CỦA BAO BÌ.pptx",
+  "md5": "1fc194eeae31fe2accf64955bc4eb225",
+  "modified": "2026-12-03T01:21:21.337Z"
+ },
+ "packaging/bb-05": {
+  "id": "1FriQR7NJpIHYxdW0mxwg3BlHQsEMTUk0",
+  "name": "BÀI 5 - TƯ DUY THIẾT KẾ BAO BÌ.pptx",
+  "md5": "435e384abcfb4bbe3c692427e3a7a776",
+  "modified": "2026-12-03T01:21:23.522Z"
+ },
+ "posm/pm-02": {
+  "id": "1bbZMUakBmDE1saD4nUERBJlMaq5eG9ce",
+  "name": "Bài 2 - Hành trình trải nghiệm POSM.pptx",
+  "md5": "5cb84a327b949ca72b546fd74dc840f5",
+  "modified": "2026-12-03T02:43:49.244Z"
+ },
+ "posm/pm-03": {
+  "id": "1y73bol8O6aav7h34VCJJCYHE4PC96LNg",
+  "name": "Bài 3 - Hiệu ứng ánh sáng trong trưng bày POSM.pptx",
+  "md5": "e24fdbab5972436465f98145e39af77f",
+  "modified": "2026-12-03T02:43:52.555Z"
+ },
+ "posm/pm-04": {
+  "id": "1UKZBc1OZDTALWdNZIxQFtvBv3WwM34R9",
+  "name": "Bài 4 - Quy trình thiết kế.pptx",
+  "md5": "9c80d8c290849aac967068e56b709fc6",
+  "modified": "2026-12-03T02:43:54.212Z"
+ },
+ "posm/pm-05": {
+  "id": "1Y2CvjVLRO-4PTQjMl4PkpSK2WpBFk9sB",
+  "name": "Bài 5 - Từ KV đến POSM.pptx",
+  "md5": "ba7a13e9e4abf2370209176e21f2f882",
+  "modified": "2026-12-03T02:43:57.085Z"
+ },
+ "posm/pm-06": {
+  "id": "1_5BddSg4RTQYoePzJ2RayTwX3WnR6CYH",
+  "name": "Bài 6 - Brand, Agency, Production, Market.pptx",
+  "md5": "da18a828c8d977496f15aa3bdf70db7f",
+  "modified": "2026-12-03T02:43:59.132Z"
+ },
+ "printing/in-01": {
+  "id": "11CwN38hBJCIom5ydvkBFKBTcFyH2AGKc",
+  "name": "BÀI 1 TỔNG QUAN MÔN KỸ THUẬT IN.pptx",
+  "md5": "50aaa966444193048cde09cac9beeb8f",
+  "modified": "2026-12-03T01:21:13.744Z"
+ },
+ "printing/in-05": {
+  "id": "1C0tWpUfLkwFh49-g-BMucdKxa33k9iQm",
+  "name": "BÀI 5 CÔNG NGHỆ IN VÀ ỨNG DỤNG HIỆN ĐẠI.pptx",
+  "md5": "f5539f144683bee5d0b2fceb79d9ed79",
+  "modified": "2026-12-03T01:21:16.325Z"
  }
 }
