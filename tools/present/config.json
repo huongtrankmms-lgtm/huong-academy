@@ -18,7 +18,9 @@
   {
    "match": "posm",
    "course": "posm",
-   "prefix": "pm-"
+   "prefix": "pm-",
+   "auto": true
   }
- ]
+ ],
+ "_note_auto": "auto=true: PPT không có hiệu ứng thì tự cho nội dung hiện dần từng phần khi bấm (hiệu ứng có sẵn trong PPT luôn được ưu tiên)."
 }

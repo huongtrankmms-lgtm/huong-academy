@@ -65,6 +65,24 @@
   "md5": "435e384abcfb4bbe3c692427e3a7a776",
   "modified": "2026-12-03T01:21:23.522Z"
  },
+ "printing/in-01": {
+  "id": "11CwN38hBJCIom5ydvkBFKBTcFyH2AGKc",
+  "name": "BÀI 1 TỔNG QUAN MÔN KỸ THUẬT IN.pptx",
+  "md5": "50aaa966444193048cde09cac9beeb8f",
+  "modified": "2026-12-03T01:21:13.744Z"
+ },
+ "printing/in-05": {
+  "id": "1C0tWpUfLkwFh49-g-BMucdKxa33k9iQm",
+  "name": "BÀI 5 CÔNG NGHỆ IN VÀ ỨNG DỤNG HIỆN ĐẠI.pptx",
+  "md5": "f5539f144683bee5d0b2fceb79d9ed79",
+  "modified": "2026-12-03T01:21:16.325Z"
+ },
+ "posm/pm-01": {
+  "id": "14edDlrJvgx9mdagBzi4L1MG4l5vULaJt",
+  "name": "Bài 1 - Nhập môn nghệ thuật sắp đặt và trưng bày sản phẩm POSM.pptx",
+  "md5": "4f8e2aad00119cbcc7cccda0c2cc64f7",
+  "modified": "2026-12-03T02:43:46.681Z"
+ },
  "posm/pm-02": {
   "id": "1bbZMUakBmDE1saD4nUERBJlMaq5eG9ce",
   "name": "Bài 2 - Hành trình trải nghiệm POSM.pptx",
@@ -94,23 +112,5 @@
   "name": "Bài 6 - Brand, Agency, Production, Market.pptx",
   "md5": "da18a828c8d977496f15aa3bdf70db7f",
   "modified": "2026-12-03T02:43:59.132Z"
- },
- "printing/in-01": {
-  "id": "11CwN38hBJCIom5ydvkBFKBTcFyH2AGKc",
-  "name": "BÀI 1 TỔNG QUAN MÔN KỸ THUẬT IN.pptx",
-  "md5": "50aaa966444193048cde09cac9beeb8f",
-  "modified": "2026-12-03T01:21:13.744Z"
- },
- "printing/in-05": {
-  "id": "1C0tWpUfLkwFh49-g-BMucdKxa33k9iQm",
-  "name": "BÀI 5 CÔNG NGHỆ IN VÀ ỨNG DỤNG HIỆN ĐẠI.pptx",
-  "md5": "f5539f144683bee5d0b2fceb79d9ed79",
-  "modified": "2026-12-03T01:21:16.325Z"
- },
- "posm/pm-01": {
-  "id": "14edDlrJvgx9mdagBzi4L1MG4l5vULaJt",
-  "name": "Bài 1 - Nhập môn nghệ thuật sắp đặt và trưng bày sản phẩm POSM.pptx",
-  "md5": "4f8e2aad00119cbcc7cccda0c2cc64f7",
-  "modified": "2026-12-03T02:43:46.681Z"
  }
 }

@@ -56,7 +56,7 @@
 
     var nav = '<nav class="lesson-nav" aria-label="Bài trước và bài sau">' +
       (prev ? '<a href="' + lessonUrl(prev) + '"><small>← Bài trước</small>' + esc(prev.title) + "</a>" : '<a href="' + H.url("courses/course.html?id=" + c.id) + '"><small>← Quay lại</small>Trang môn ' + esc(c.title) + "</a>") +
-      (next ? '<a class="next" href="' + lessonUrl(next) + '"><small>' + (next.locked ? "Bài sau · 🔒 chưa mở" : "Bài sau →") + "</small>" + esc(next.title) + "</a>" : '<a class="next" href="' + H.url("courses/course.html?id=" + c.id) + '"><small>Hoàn thành môn →</small>Về trang môn ' + esc(c.title) + "</a>") +
+      (next ? (next.locked ? '<span class="next is-locked"><small>Bài sau · 🔒 chưa mở</small>' + esc(next.title) + "</span>" : '<a class="next" href="' + lessonUrl(next) + '"><small>Bài sau →</small>' + esc(next.title) + "</a>") : '<a class="next" href="' + H.url("courses/course.html?id=" + c.id) + '"><small>Hoàn thành môn →</small>Về trang môn ' + esc(c.title) + "</a>") +
       "</nav>";
 
     main.innerHTML =
@@ -73,6 +73,13 @@
     addPresentButton(H.$(".page-hero .btn-row", main));
     H.$all("[data-pdf]", main).forEach(function (b) { b.addEventListener("click", function () { H.openPDF({ url: b.dataset.pdf, title: b.dataset.title }); }); });
     H.$all("[data-img]", main).forEach(function (b) { b.addEventListener("click", function () { H.openImage(b.dataset.img, b.dataset.title); }); });
+    // tiến độ: mở hết video + slide + tài liệu của bài = Đã học
+    var pkey = c.id + "/" + id, items = H.$all(".lesson-body [data-pdf], .lesson-body a.resource, .lesson-body .video-facade", main);
+    H.prog.visit(pkey, items.length);
+    items.forEach(function (el) {
+      var mk = function () { H.prog.seen(pkey, el.getAttribute("data-pdf") || el.getAttribute("href") || (el.closest(".video") || el).getAttribute("data-yt") || "video"); };
+      el.addEventListener("click", mk);
+    });
     window.scrollTo(0, 0);
   }
 
@@ -99,7 +106,25 @@
     if (st && /^[a-z0-9-]+$/.test(course) && /^[\w-]+$/.test(id)) addPresentButton(st);
   }
 
-  /* Bài chưa mở: điểm danh bằng mã PIN/QR cuối buổi để mở bài */
+  /* Bài chưa mở (sinh viên bấm vào): chỉ báo khóa, KHÔNG hiện ô PIN/MSSV cho khỏi mất công gõ.
+     Điểm danh + mở bài chỉ qua mã QR cuối buổi hoặc mục Điểm danh (PIN đã biết là bài nào). */
+  function lockedScreen() {
+    main.innerHTML = '<div class="container section"><div class="card pin-card locked-card">' +
+      '<div class="locked-ico" aria-hidden="true">🔒</div><span class="eyebrow">Bài chưa mở</span><h1>BÀI NÀY CHƯA MỞ</h1><p class="pin-lesson" hidden></p>' +
+      '<p class="muted">Giảng viên sẽ mở bài cho lớp. Cuối buổi cô chiếu mã QR: em quét mã (hoặc vào mục <b>Điểm danh</b>) để điểm danh và mở bài.</p>' +
+      '<div class="btn-row" style="justify-content:center;margin-top:12px"><a class="btn btn-gold btn-sm" href="' + H.url("courses/course.html?id=" + encodeURIComponent(course)) + '">Về trang môn học</a></div>' +
+      "</div></div>";
+    addPresentButton(H.$(".pin-card .btn-row", main));
+    if (/^[a-z0-9-]+$/.test(course) && /^[\w-]+$/.test(id)) H.loadJSON("content/" + course + ".json").then(function (c) {
+      var L = c && flatLessons(c).filter(function (x) { return x.id === id; })[0], el = H.$(".pin-lesson", main);
+      if (!L || !el) return;
+      el.textContent = "Bài " + (L.number || "") + " – " + L.title + " · " + (c.title || c.code || "");
+      el.hidden = false;
+      document.title = "Bài " + (L.number || "") + " (chưa mở): " + L.title + " · HUONG ACADEMY";
+    }).catch(function () {});
+  }
+
+  /* Quét QR cuối buổi (link có ?pin=): điểm danh bằng mã PIN để mở bài */
   function pinScreen(msg, pin) {
     var canPin = window.HA_SHEET && window.HA_SHEET.gate && window.HA_PIN;
     if (!canPin) { fail("Bài này chưa mở", "Bài học sẽ mở trên lớp. Hẹn gặp bạn ở lớp nhé!"); return; }
@@ -135,9 +160,9 @@
     }).then(function (c) {
       if (!c) return;
       if (!flatLessons(c).some(function (x) { return x.id === id; })) { fail("Không tìm thấy bài học", "Bài này không có trong danh sách của môn " + c.title + "."); return; }
-      if (isLocked(c)) { pinScreen(""); return; }
+      if (isLocked(c)) { lockedScreen(); return; }
       return H.loadJSON("content/" + course + "/" + id + ".json").then(function (L) {
-        if (!L || L.locked) { pinScreen(""); return; }
+        if (!L || L.locked) { lockedScreen(); return; }
         render(c, L);
       });
     }).catch(function (e) { H.showError(wrap, e.message, load); });

@@ -8,6 +8,10 @@
   var main = H.$("#course-root");
 
   function resource(r, kind) {
+    if (r.locked) {
+      return '<div class="resource is-locked" aria-disabled="true"><span class="r-ico pdf">🔒</span><span class="r-body"><b>' + esc(r.title) +
+        '</b><small>Bài chưa mở · điểm danh cuối buổi để mở</small></span><span class="lock-tag">Chưa mở</span></div>';
+    }
     var isPdf = kind === "pdf" || /\.pdf($|\?)/i.test(r.url || "") || H.isDrive(r.url);
     var ico = isPdf ? '<span class="r-ico pdf">PDF</span>' : '<span class="r-ico link">LINK</span>';
     var sub = esc(r.note || (H.isDrive(r.url) ? "Google Drive" : isPdf ? "Tài liệu PDF" : "Trang web"));
@@ -34,27 +38,46 @@
       add("muc-tieu", "Mục tiêu môn học", '<ul class="objectives">' + c.objectives.map(function (o) { return "<li>" + H.rich(o) + "</li>"; }).join("") + "</ul>");
 
     var lessonNo = 0;
+    // Tiến độ: máy giảng viên thấy "Đã dạy" (bài đã mở cho lớp / đã có điểm danh); sinh viên thấy ✅ Đã học / ◐ Đang học
+    var TI = window.HA_SHEET && window.HA_SHEET.teacherInfo && window.HA_SHEET.teacherInfo();
+    var taught = {}; if (TI) (TI.openAll || []).concat(TI.taught || []).forEach(function (k) { taught[String(k).toLowerCase()] = 1; });
+    var cnt = { total: 0, done: 0, doing: 0, taught: 0 };
+    function mark(l) {
+      var key = c.id + "/" + l.id;
+      cnt.total++;
+      if (TI) { if (taught[key.toLowerCase()]) { cnt.taught++; return '<span class="prog-tag taught">✓ Đã dạy</span>'; } return '<span class="prog-tag todo">Chưa dạy</span>'; }
+      if (l.locked) return "";
+      var st = H.prog.state(key);
+      if (st === "done") { cnt.done++; return '<span class="prog-tag done" title="Đã điểm danh hoặc đã xem hết tài liệu">✅ Đã học</span>'; }
+      if (st === "doing") { cnt.doing++; return '<span class="prog-tag doing" title="Đã vào bài, chưa xem hết tài liệu"><i class="half" aria-hidden="true"></i>Đang học</span>'; }
+      return "";
+    }
     if (!(c.chapters || []).some(function (ch) { return ch.lessons && ch.lessons.length; }))
       add("chuong-bai", "Chương và bài học", '<div class="state soon"><h3>Bài giảng đang được cập nhật</h3><p style="margin:0">Giảng viên sẽ sớm đưa bài giảng của môn này lên.</p></div>');
-    else add("chuong-bai", "Chương và bài học", (c.chapters || []).map(function (ch, ci) {
+    else add("chuong-bai", "Chương và bài học", "<!--PROG-->" + (c.chapters || []).map(function (ch, ci) {
       return '<details class="chapter"' + (ci === 0 ? " open" : "") + "><summary>" +
         '<span class="ch-no">CH. ' + (ci + 1) + "</span><h3>" + esc(ch.title) + ' <small class="ch-count">· ' + (ch.lessons || []).length + " bài</small></h3>" + I.chev + "</summary>" +
         '<ul class="lesson-list">' + (ch.lessons || []).map(function (l) {
           lessonNo++;
           var no = l.number ? String(l.number) : (lessonNo < 10 ? "0" : "") + lessonNo;
-          if (l.locked) return '<li><a class="lesson-link locked" href="' + H.url("courses/lesson.html?course=" + c.id + "&id=" + encodeURIComponent(l.id)) + '">' +
+          // bài khóa: không bấm được (không dẫn tới màn nhập mã)
+          var pm = mark(l);
+          if (l.locked) return '<li><div class="lesson-link locked" aria-disabled="true">' +
             '<span class="l-no">' + esc(no.length < 2 ? "0" + no : no) + "</span>" +
-            '<span class="l-body"><b>' + esc(l.title) + '</b><small>Điểm danh cuối buổi để mở bài</small></span><span class="lock-tag">Chưa mở</span></a></li>';
+            '<span class="l-body"><b>' + esc(l.title) + '</b><small>Giảng viên sẽ mở bài trên lớp</small></span><span class="lock-tag">🔒 Chưa mở</span></div></li>';
           return '<li><a class="lesson-link" href="' + H.url("courses/lesson.html?course=" + c.id + "&id=" + encodeURIComponent(l.id)) + '">' +
             '<span class="l-no">' + esc(no.length < 2 ? "0" + no : no) + "</span>" +
-            '<span class="l-body"><b>' + esc(l.title) + "</b><small>" + esc(l.summary || "") + (l.duration ? " · " + esc(l.duration) : "") + "</small></span>" + I.arrow + "</a></li>";
+            '<span class="l-body"><b>' + esc(l.title) + "</b><small>" + esc(l.summary || "") + (l.duration ? " · " + esc(l.duration) : "") + "</small></span>" + pm + I.arrow + "</a></li>";
         }).join("") + "</ul></details>";
     }).join(""));
 
     if (c.slides && c.slides.length)
       add("slide", "Slide bài giảng", '<div class="resource-list">' + c.slides.map(function (r) { return resource(r, "pdf"); }).join("") + "</div>");
     if (c.videos && c.videos.length)
-      add("video", "Video", '<div class="grid grid-2">' + c.videos.map(function (v) { return "<div>" + H.videoHTML(v) + "</div>"; }).join("") + "</div>");
+      add("video", "Video", '<div class="grid grid-2">' + c.videos.map(function (v) {
+        return v.locked ? '<div class="resource is-locked" aria-disabled="true"><span class="r-ico link">🔒</span><span class="r-body"><b>' + esc(v.title) + '</b><small>Video của bài chưa mở</small></span><span class="lock-tag">Chưa mở</span></div>'
+          : "<div>" + H.videoHTML(v) + "</div>";
+      }).join("") + "</div>");
     if (c.images && c.images.length)
       add("hinh-anh", "Hình ảnh minh họa", '<div class="gallery cols-3">' + c.images.map(function (im) {
         return '<figure class="figure"><button type="button" data-img="' + esc(im.src) + '" data-title="' + esc(im.caption) + '" aria-label="Phóng to: ' + esc(im.caption) + '">' +
@@ -89,9 +112,17 @@
         }).join("") + "</tbody></table></div>");
     }
 
-    add("games", "Game ôn bài", '<p style="margin:0 0 14px">Trắc nghiệm 4 đáp án, Đúng/Sai và thử thách bấm giờ cho các bài đã học. Điểm game để ôn bài, không phải điểm chính thức.</p>' +
+    add("games", "Game ôn bài", '<p style="margin:0 0 14px">Trắc nghiệm 4 đáp án, Đúng/Sai và thử thách bấm giờ cho các bài đã học.</p>' +
       '<a class="btn btn-lime btn-sm" href="' + H.url("games/index.html#mon-" + encodeURIComponent(c.id)) + '">' + I.game.replace("<svg", '<svg width="16" height="16"') + " Chơi game ôn bài</a>");
 
+    sections.forEach(function (sec) { if (sec.key === "chuong-bai") sec.html = sec.html.replace("<!--PROG-->", progBar()); });
+    function progBar() {
+      if (!cnt.total) return "";
+      var k = TI ? cnt.taught : cnt.done, pct = Math.round(k / cnt.total * 100);
+      var label = TI ? "Đã dạy <b>" + k + "/" + cnt.total + "</b> bài" : "Đã học <b>" + k + "/" + cnt.total + "</b> bài" + (cnt.doing ? " · đang học " + cnt.doing : "");
+      return '<div class="course-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + cnt.total + '" aria-valuenow="' + k + '"><div class="cp-text"><span>' + label + '</span>' +
+        (TI ? "" : '<small>✅ = đã điểm danh hoặc xem hết tài liệu · <i class="half" aria-hidden="true"></i>Đang học = đã vào bài, chưa xong</small>') + '</div><div class="cp-bar"><i style="width:' + pct + '%"></i></div></div>';
+    }
     var toc = sections.map(function (s) { return '<a href="#' + s.key + '">' + esc(s.title) + "</a>"; }).join("");
     var chips = sections.map(function (s) { return '<a class="chip" href="#' + s.key + '">' + esc(s.title) + "</a>"; }).join("");
 

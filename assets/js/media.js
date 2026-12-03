@@ -46,6 +46,8 @@
     }
     grid.innerHTML = list.map(function (it) {
       var i = items.indexOf(it);
+      if (it.locked) return '<div class="card media-card is-locked" aria-disabled="true"><span class="thumb"><span class="ph" style="font-size:2rem">🔒</span><span class="type tag">Chưa mở</span></span>' +
+        '<span class="body"><b>' + esc(it.title) + "</b><small>" + esc(COURSES[it.course] || it.course) + " · bài chưa mở</small></span></div>";
       return '<button class="card media-card" type="button" data-i="' + i + '">' +
         '<span class="thumb">' + thumb(it) + '<span class="type tag tag-gold">' + esc(TYPES[it.type] || it.type) + "</span>" + (it.sample ? '<span class="tag tag-sample media-sample">Nội dung mẫu</span>' : "") + "</span>" +
         '<span class="body"><b>' + esc(it.title) + "</b><small>" + esc(COURSES[it.course] || it.course) + (it.note ? " · " + esc(it.note) : "") + "</small></span></button>";

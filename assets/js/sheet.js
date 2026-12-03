@@ -84,15 +84,20 @@
     return d;
   }
   function passes() { try { return JSON.parse(ls("ha.passes") || "{}") || {}; } catch (e) { return {}; } }
+  // Máy giảng viên bấm "Xem như sinh viên": gửi lên như một máy sinh viên mới (không mã giảng viên, không vé)
+  // để cô thấy đúng màn hình sinh viên. Góc giảng viên và Trình chiếu luôn dùng quyền giảng viên.
+  var PAGE_ID = document.documentElement.getAttribute("data-page") || "";
+  function asStudent() { return PAGE_ID !== "giao-vien" && PAGE_ID !== "present" && !!ls("ha.gv") && ls("ha.asStudent") === "1"; }
+  function whoPasses() { return asStudent() ? {} : passes(); }
   function who() {
     var q = "&dev=" + encodeURIComponent(device());
-    var p = passes(), list = Object.keys(p).map(function (k) { return p[k]; });
+    var p = whoPasses(), list = Object.keys(p).map(function (k) { return p[k]; });
     if (list.length) q += "&p=" + encodeURIComponent(list.join(","));
-    var gv = ls("ha.gv"); if (gv) q += "&gv=" + encodeURIComponent(gv);
+    var gv = asStudent() ? "" : ls("ha.gv"); if (gv) q += "&gv=" + encodeURIComponent(gv);
     return q;
   }
   // bộ nhớ đệm gắn với vé + mã giảng viên: nhận vé mới là tải lại
-  function cacheId() { return GATE ? GATE + "|" + Object.keys(passes()).sort().join(",") + "|" + (ls("ha.gv") ? "gv" : "") : SHEET_ID; }
+  function cacheId() { return GATE ? GATE + "|" + Object.keys(whoPasses()).sort().join(",") + "|" + (ls("ha.gv") && !asStudent() ? "gv" : "") : SHEET_ID; }
   function clearCache() { try { sessionStorage.removeItem(CACHE_KEY); sessionStorage.removeItem(CACHE_KEY + ".fail"); sessionStorage.removeItem("ha.gamesCache"); } catch (e) {} dataPromise = null; }
   // Nhập mã PIN giảng viên đưa trên lớp → nhận vé của bài đó
   function unlock(pin, mssv, ten, onRetry) {
@@ -246,16 +251,20 @@
     });
     tlRows.forEach(function (r) {
       var cid = slug(r.ma_mon), url = (r.link || "").trim();
-      if (!url || lockedUrls[url]) return;
+      if (!url) return;
       var kind = typeOf(r.loai, url), title = r.tieu_de || "Tài liệu", note = r.ghi_chu || "";
+      // Tài liệu thuộc bài chưa mở (cột so_bai, ghi chú "Bài N", hoặc là slide của bài khóa): hiện 🔒 Chưa mở, không xem/tải.
+      // (Máy sinh viên vốn không nhận các dòng này từ cổng; máy giảng viên nhận đủ nhưng cũng thấy khóa như sinh viên.)
+      var no = String(r.so_bai || "").trim() || ((/b[àa]i\s*(\d+)/i.exec(note) || [])[1] || "");
+      var ref = no ? byNo[cid + "#" + no] : null, lk = !!(lockedUrls[url] || (ref && ref.locked));
       var c = detail[cid];
       if (c) {
-        if (kind === "video") c.videos.push({ title: title, youtube: url, source: note || "YouTube" });
-        else if (kind === "slide") c.slides.push({ title: title, url: url, note: note || "Slide bài giảng" });
-        else if (kind === "image") c.images.push({ src: url, caption: title });
-        else c.readings.push({ title: title, url: url, note: note });
+        if (kind === "video") c.videos.push({ title: title, youtube: url, source: note || "YouTube", locked: lk });
+        else if (kind === "slide") c.slides.push({ title: title, url: url, note: note || "Slide bài giảng", locked: lk });
+        else if (kind === "image") { if (!lk) c.images.push({ src: url, caption: title }); }
+        else c.readings.push({ title: title, url: url, note: note, locked: lk });
       }
-      media.push({ type: kind === "slide" || kind === "doc" ? "pdf" : kind, course: c ? cid : "chung", title: title, url: url, note: note });
+      media.push({ type: kind === "slide" || kind === "doc" ? "pdf" : kind, course: c ? cid : "chung", title: title, url: url, note: note, locked: lk });
     });
     // Tab BAI_TAP (không bắt buộc): bài tập nhóm, cá nhân, giữa kỳ, cuối kỳ
     (t.BAI_TAP || []).forEach(function (r) {
@@ -305,7 +314,7 @@
     var idAtStart = cacheId();
     var getTabs = GATE ? fetchGate("content").then(function (d) {
       var t = d.tabs || {};
-      if (d.teacher) { teacherInfo = { openAll: d.openAll || [], pins: d.pins || [] }; }
+      if (d.teacher) { teacherInfo = { openAll: d.openAll || [], taught: d.taught || [], pins: d.pins || [] }; }
       return { MON_HOC: t.MON_HOC || [], BAI_HOC: t.BAI_HOC || [], TAI_LIEU: t.TAI_LIEU || [], BAI_TAP: t.BAI_TAP || [], THONG_BAO: t.THONG_BAO || [] };
     }) : Promise.all(TABS.map(fetchTab).concat([fetchTab("BAI_TAP").catch(function () { return []; })])).then(function (res) {
       var tabs = {}; TABS.forEach(function (n, i) { tabs[n] = res[i]; });
@@ -342,5 +351,5 @@
     return !!(SHEET_ID || GATE) && /^content\/(courses|media|[a-z0-9-]+|[a-z0-9-]+\/[\w-]+)\.json$/.test(path) && path !== "content/home.json";
   }
 
-  window.HA_SHEET = { gateDown: function () { return !!lastError; }, handles: handles, get: get, gate: GATE, fetchGate: fetchGate, postGate: postGate, addPass: addPass, device: device, load: load, unlock: unlock, clearCache: clearCache, teacherInfo: function () { return teacherInfo; }, cacheId: cacheId, _parseCSV: parseCSV, _build: build };
+  window.HA_SHEET = { asStudent: asStudent, gateDown: function () { return !!lastError; }, handles: handles, get: get, gate: GATE, fetchGate: fetchGate, postGate: postGate, addPass: addPass, device: device, load: load, unlock: unlock, clearCache: clearCache, teacherInfo: function () { return teacherInfo; }, cacheId: cacheId, _parseCSV: parseCSV, _build: build };
 })();

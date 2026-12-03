@@ -1,5 +1,19 @@
 # Nhật ký thay đổi
 
+## Đáp án trắc nghiệm chấm trên máy chủ – 03/12/2026
+- Máy sinh viên không còn nhận đáp án đúng và giải thích (xem mã nguồn trang cũng không thấy). Chọn xong, trang hỏi Cổng nội dung (`op=check`) rồi mới hiện đúng/sai; điểm tốc độ tính lúc bấm, không tính thời gian chờ. Máy giảng viên (đã nhập mã) vẫn nhận đủ đáp án để chiếu lớp không phải chờ.
+- Nộp bài: hết giờ thì nút NỘP BÀI tự khóa; đang gửi file mà lỡ đóng trang thì trình duyệt hỏi lại; nút SAO CHÉP MÃ biên nhận.
+
+## Ảnh lớn Trang chủ bản xanh lá – 03/12/2026
+- Ảnh Gemini bản xanh lá/chanh (`hero-huong-v4`): túi "PACKAGE MATTER" → MATTERS; làm mờ chữ lỗi trên bìa sách ở kệ và tờ rơi kệ mica.
+
+## Nộp bài & chấm điểm (Bài tập & Thi) – 03/12/2026
+- Mỗi dòng tab `BAI_TAP` có mã riêng ở cột `ma_bt` (cổng tự điền, ví dụ `printing-gk`). Đừng đổi mã khi đã có bài nộp.
+- Góc giảng viên → **NỘP BÀI & CHẤM ĐIỂM**: chọn thời gian (30 phút … 14 ngày) → **MỞ NỘP BÀI** → chiếu QR + PIN 6 số riêng của bài đó. Hết giờ nhận thêm 10 phút, ghi "Muộn N phút". **ĐÓNG NỘP** để dừng sớm.
+- Sinh viên: Bài tập & Thi → **NỘP BÀI** (`bai-tap/nop.html`): PIN + MSSV + họ tên → xem đề → tải tối đa 10 file (mỗi file ≤ 20 MB) và/hoặc dán link; bài nhóm ghi MSSV các bạn cùng nhóm. Nhận **mã biên nhận** 6 ký tự.
+- File vào thư mục Drive riêng tư "HUONG ACADEMY – Bài nộp / <mã bài> · <tên bài> / <MSSV> – <họ tên>"; mỗi lần nộp là 1 dòng ở tab `NOP_BAI` (nộp lại = lần 2, 3…, giảng viên chấm bản mới nhất).
+- **BÀI NỘP (n)**: mở file, nhập điểm + nhận xét (tự lưu vào cột `diem`, `nhan_xet`), xóa bài nộp nhầm, **TẢI EXCEL** (.xlsx thật), **CÔNG BỐ ĐIỂM**. Sinh viên chỉ xem điểm của mình bằng MSSV + mã biên nhận, sau khi công bố.
+
 ## Ảnh lớn Trang chủ bản sạch – 03/12/2026
 - **Một mã cho tất cả (03/12):** Trình chiếu dùng chung mã Góc giảng viên, máy đã đăng nhập thì mở thẳng; bỏ "mã trình chiếu" riêng; ô mã không còn tự viết HOA. Bài cũ tự khoá lại bằng mã mới khi mã trong Apps Script trình chiếu đổi.
 - Ảnh Gemini bản mới của giảng viên (`hero-huong-v3`), sửa tay 3 chữ sai trong ảnh: lon "HOONG AORBSITY" → HUONG ACADEMY, túi "RACGAGE" → PACKAGE, hộp "BEYONO" → BEYOND.
@@ -107,3 +121,15 @@ Theo TDD v3, mục 9.1, 9.2, 9.3, 9.5 và 10.1.
 - 14 hình minh họa SVG, 3 slide PDF mẫu, nhạc nền không lời tự tạo (không vướng bản quyền).
 - Chỗ cắm Đợt 2: `assets/js/config.js` (Supabase URL, publishable key, features).
 - 2026-12-03: Khoá đề thi & bài tập: Giữa kỳ/Cuối kỳ chỉ hiện tên + "Chưa mở" tới khi dòng BAI_TAP ghi mo_cho_sv = Có; phần Nhiệm vụ của bài gắn đề thi cũng ẩn. Cổng nội dung làm tương tự ở phía máy chủ và chặn tải file đề.
+
+## 03/12/2026 (chiều) – Game: đồng hồ, bảng xếp hạng, hoa giấy
+- Game trắc nghiệm: cả 2 chế độ đều có đồng hồ đếm ngược (mặc định 20 giây, cột `giay` từng câu), kêu tích tắc mỗi giây, 5 giây cuối kêu cao + nhấp nháy đỏ. Máy giảng viên chọn nhanh "Giây mỗi câu" 10–90.
+- Bỏ dòng "điểm trò chơi không phải điểm chính thức".
+- Bảng xếp hạng: sinh viên nhập tên + MSSV trước khi chơi; điểm do Cổng nội dung cộng (op lbstart / check kèm sid / lbsave), ghi tab BANG_XEP_HANG (Sheet trò chơi). Trang games/bang-xep-hang.html: top 10 tự cập nhật, chiếu toàn màn hình; máy giảng viên xem mọi lượt chơi (MSSV, điểm, từng câu Đ/S), tải Excel, "Làm mới bảng" theo buổi (không xóa dữ liệu).
+- Xong lượt chơi: hoa giấy + kèn mừng (3 sao hoành tráng hơn), chỉ trong game, theo nút 🔔.
+- Góc giảng viên: hộp SỬA NỘI DUNG đầu trang (Sheet nội dung, Sheet game, PPT, PDF, Bài nộp, Apps Script, Bản đồ).
+
+## 03/12 chiều (tiếp): chống gian lận game + tiến độ bài học
+- Game có bảng xếp hạng: máy chủ tự đo thời gian trả lời (ghi giờ lúc câu hiện, op `lbq`), không tin số giây máy gửi lên. Bỏ bước ghi giờ = chỉ được điểm tối thiểu. Câu của bộ khác không được cộng. Mỗi câu chấm 1 lần.
+- Bảng xếp hạng bắt buộc MSSV; có DANH_SACH thì tên lấy theo danh sách lớp, MSSV lạ bị chặn. Cột tung_cau ghi số giây từng câu, VD `1Đ(4s) 2S(12s)`.
+- Trang môn: dấu ✅ Đã học (đã điểm danh hoặc mở hết tài liệu của bài), Đang học (đã vào bài, chưa xong), 🔒 Chưa mở + thanh "Đã học x/y bài". Máy giảng viên: "✓ Đã dạy" (bài mở cho cả lớp hoặc đã có điểm danh) / "Chưa dạy".

@@ -39,6 +39,15 @@
     if (!q) return null;
     var time = parseInt(r.giay, 10);
     var base = { q: q, time: time >= 5 && time <= 240 ? time : 0, explain: (r.giai_thich || "").trim(), image: (r.hinh || "").trim() };
+    // Sinh viên: cổng không gửi đáp án; chọn xong mới hỏi máy chủ (check) bằng mã câu qid
+    if (r.qid && r.dap_an_dung == null) {
+      base.qid = String(r.qid); base.correct = -1;
+      if (r.kieu === "tf") { base.type = "tf"; base.options = ["Đúng", "Sai"]; return base; }
+      var o2 = [r.dap_an_a, r.dap_an_b, r.dap_an_c, r.dap_an_d].map(function (x) { return String(x || "").trim(); });
+      while (o2.length && !o2[o2.length - 1]) o2.pop();
+      if (o2.length < 2) return null;
+      base.type = "mcq"; base.options = o2; return base;
+    }
     var opts = [r.dap_an_a, r.dap_an_b, r.dap_an_c, r.dap_an_d].map(function (x) { return String(x || "").trim(); });
     var filled = opts.filter(Boolean).length;
     var tf = isTF(r.loai) || (filled === 0 && tfValue(r.dap_an_dung) >= 0);
@@ -103,15 +112,15 @@
     if ((!SHEET_ID && !GATE) || !window.HA_SHEET) { promise = fallback(); return promise; }
     try {
       var c = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-      if (c && c.id === (GATE ? window.HA_SHEET.cacheId() : SHEET_ID) && Date.now() - c.at < CACHE_MS) { promise = Promise.resolve(fromRows(c.rows)); return promise; }
+      if (c && c.id === (GATE ? window.HA_SHEET.cacheId() : SHEET_ID) && Date.now() - c.at < CACHE_MS) { teacherFlag = !!c.t; promise = Promise.resolve(fromRows(c.rows)); return promise; }
     } catch (e) {}
     // Có Cổng nội dung: chỉ nhận câu hỏi của bài đã mở (máy chủ lọc), Sheet trò chơi để riêng tư.
     var idAtStart = GATE ? window.HA_SHEET.cacheId() : SHEET_ID;
-    var getRows = GATE ? window.HA_SHEET.fetchGate("games").then(function (d) { return d.rows || []; }) : fetchSheet();
+    var getRows = GATE ? window.HA_SHEET.fetchGate("games").then(function (d) { teacherFlag = !d.check && !!(d.rows || []).length; return d.rows || []; }) : fetchSheet();
     promise = getRows.then(function (rows) {
       var d = fromRows(rows);
       if (!d.sets.length) throw new Error("no games");
-      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: idAtStart, at: Date.now(), rows: rows })); } catch (e) {}
+      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: idAtStart, at: Date.now(), rows: rows, t: teacherFlag })); } catch (e) {}
       d.source = "sheet";
       return d;
     }).catch(function (e) {
@@ -156,8 +165,17 @@
       wrong: function () { tone(220, 0, 0.35, "sawtooth", 0.12, 140); tone(165, 0.12, 0.4, "square", 0.06, 110); },
       tick: function () { tone(1200, 0, 0.05, "square", 0.05); },
       tock: function () { tone(800, 0, 0.05, "square", 0.04); },
+      // đồng hồ game: "tích" mỗi giây; 5 giây cuối kêu cao, to và dồn dập hơn
+      clock: function () { tone(950, 0, 0.06, "square", 0.06); },
+      urgent: function () { tone(1500, 0, 0.07, "square", 0.09); tone(1500, 0.25, 0.07, "square", 0.07); },
       start: function () { tone(523, 0, 0.12, "triangle", 0.2); tone(659, 0.12, 0.12, "triangle", 0.2); tone(784, 0.24, 0.12, "triangle", 0.2); tone(1047, 0.36, 0.35, "triangle", 0.22); },
       win: function () { [523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { tone(f, i * 0.12, 0.22, "triangle", 0.22); }); },
+      // kèn mừng chiến thắng (3 sao: dài và rộn ràng hơn)
+      fanfare: function (big) {
+        var seq = big ? [[523, 0], [523, 0.14], [523, 0.28], [698, 0.42], [880, 0.7], [784, 0.98], [880, 1.12], [1047, 1.3]] : [[523, 0], [659, 0.14], [784, 0.28], [1047, 0.46]];
+        seq.forEach(function (n, i) { var last = i === seq.length - 1; tone(n[0], n[1], last ? 0.7 : 0.16, "triangle", 0.24); tone(n[0] / 2, n[1], last ? 0.7 : 0.16, "square", 0.05); });
+        if (big) [1568, 2093, 2637].forEach(function (f, i) { tone(f, 1.5 + i * 0.09, 0.12, "sine", 0.08); });
+      },
       quack: function () { tone(520, 0, 0.12, "sawtooth", 0.08, 380); tone(500, 0.13, 0.14, "sawtooth", 0.08, 340); }
     };
   })();
@@ -175,7 +193,16 @@
     return st;
   }
   function saveClasses(st) { window.HA.store.set("classes", JSON.stringify(st)); }
-  /* Tên trên vòng quay/vịt: người Việt gọi bằng TÊN (chữ cuối). Trùng tên thì thêm chữ đệm, vẫn trùng thì giữ cả họ tên. */
+  /* Tên trên vòng quay/vịt: ĐỦ HỌ TÊN (lớp có nhiều bạn trùng tên), kèm 4 số cuối MSSV nếu danh sách có MSSV.
+     Chữ tự thu nhỏ / xuống dòng cho vừa ô. */
+  function fullLabels(list) {
+    return list.map(function (n) {
+      var m = /^(.*?)\s·\s(\S+)$/.exec(String(n));
+      return m ? m[1] + " · " + m[2].slice(-4) : String(n);
+    });
+  }
+  // tách "Họ tên · MSSV" để popup hiện to họ tên và đủ MSSV
+  function splitName(n) { var m = /^(.*?)\s·\s(\S+)$/.exec(String(n)); return m ? { ten: m[1], mssv: m[2] } : { ten: String(n), mssv: "" }; }
   function shortLabels(list) {
     var words = list.map(function (n) { return String(n).replace(/\s*\(\d+\)$/, "").split(/\s+/); });
     var pick = function (w, k) { return w.slice(-k).join(" "); };
@@ -193,7 +220,7 @@
   var Names = {
     get: function () { return classes().lists[classes().cur] || ""; },
     set: function (t) { var st = classes(); st.lists[st.cur] = t; saveClasses(st); },
-    labels: shortLabels,
+    labels: fullLabels, shortLabels: shortLabels, split: splitName,
     /* Ô chọn lớp phía trên ô danh sách: đổi lớp, thêm lớp, đổi tên, xóa */
     mountPicker: function (ta, onChange) {
       var wrap = document.createElement("div");
@@ -233,8 +260,14 @@
         var cells = line.split(/\t|;/).map(function (c) { return c.trim(); }).filter(Boolean);
         // bỏ dòng tiêu đề của bảng (STT, MSSV, Họ và tên…)
         if (cells.some(function (c) { return /^(stt|tt|mssv|mã sv|mã số sinh viên|họ và tên|họ tên|họ lót|họ đệm|tên|lớp|ghi chú)$/i.test(c); })) return;
-        if (cells.length > 1) cells = cells.filter(function (c) { return !/^[\d\s.\-_/]+$/.test(c) && !/^[A-Z]{0,3}\d{5,}$/i.test(c); });
+        // giữ MSSV (nếu có) để phân biệt người trùng họ tên: "Nguyễn Thị Hương · 22158123"
+        var id = "";
+        if (cells.length > 1) {
+          cells.forEach(function (c) { if (!id && /^[A-Z]{0,3}\d{5,}$/i.test(c)) id = c.toUpperCase(); });
+          cells = cells.filter(function (c) { return !/^[\d\s.\-_/]+$/.test(c) && !/^[A-Z]{0,3}\d{5,}$/i.test(c); });
+        }
         var name = cells.join(" ").replace(/^\d+[.)]\s*/, "").replace(/\s+/g, " ").trim();
+        if (name && id) name += " · " + id;
         if (!name || /^(stt|họ và tên|ho va ten|họ tên|tên|mssv|họ lót)$/i.test(name)) return;
         var base = name, n = 1;
         while (seen[name.toLowerCase()]) { n++; name = base + " (" + n + ")"; }
@@ -254,5 +287,51 @@
 
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
-  window.HA_GAMES = { load: load, find: find, fromRows: fromRows, rowToQuestion: rowToQuestion, slugify: slugify, sfx: Sfx, names: Names, toggleFull: toggleFull, shuffle: shuffle };
+  // Hỏi cổng đáp án đúng của 1 câu (a = vị trí đáp án gốc đã chọn, -1 = hết giờ)
+  // sid = mã lượt chơi trên bảng xếp hạng (máy chủ tự cộng điểm), u = số mili-giây đã dùng cho câu này
+  function check(qid, a, sid, u) {
+    return window.HA_SHEET.fetchGate("check", "&q=" + encodeURIComponent(qid) + "&a=" + encodeURIComponent(a) +
+      (sid ? "&run=" + encodeURIComponent(sid) + "&u=" + Math.round(u || 0) : ""), 2, { timeout: 15000 });
+  }
+  /* ---------- bảng xếp hạng (Cổng nội dung, tab BANG_XEP_HANG) ---------- */
+  function q_(o) { return Object.keys(o).map(function (k) { return "&" + k + "=" + encodeURIComponent(o[k] == null ? "" : o[k]); }).join(""); }
+  var LB = {
+    ok: function () { return !!(window.HA_SHEET && window.HA_SHEET.gate); },
+    start: function (set, mode, ten, mssv) { return window.HA_SHEET.fetchGate("lbstart", q_({ bo: set.id, title: set.title, mode: mode, ten: ten, mssv: mssv }), 1, { timeout: 15000 }); },
+    // câu vừa hiện: máy chủ ghi giờ để tự đo thời gian trả lời (chống sửa giờ trên máy)
+    q: function (sid, qid) { return window.HA_SHEET.fetchGate("lbq", q_({ run: sid, q: qid }), 2, { timeout: 15000 }); },
+    save: function (sid) { return window.HA_SHEET.fetchGate("lbsave", q_({ run: sid }), 2, { timeout: 20000 }); },
+    top: function (bo, mode) { return window.HA_SHEET.fetchGate("lb", q_({ bo: bo, mode: mode, t: Date.now() }), 1, { timeout: 20000 }); },
+    full: function (bo, mode) { return window.HA_SHEET.fetchGate("lbfull", q_({ bo: bo, mode: mode, t: Date.now() }), 1, { timeout: 30000 }); },
+    reset: function (bo) { return window.HA_SHEET.fetchGate("lbreset", q_({ bo: bo, t: Date.now() }), 0, { timeout: 20000 }); }
+  };
+
+  /* ---------- tung hoa giấy (chỉ trong game) ---------- */
+  function confetti(big) {
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var cv = document.createElement("canvas"), ctx = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.className = "confetti-layer"; cv.setAttribute("aria-hidden", "true");
+    document.body.appendChild(cv);
+    var W = cv.width = innerWidth * dpr, Hh = cv.height = innerHeight * dpr;
+    var cols = ["#D4FF24", "#1558C9", "#5fb4ff", "#b49bff", "#ffb547", "#ff8fb1", "#ffffff"], parts = [], n = big ? 260 : 140;
+    for (var i = 0; i < n; i++) {
+      var fromLeft = i % 2 === 0;
+      parts.push({ x: fromLeft ? 0 : W, y: Hh * (0.55 + Math.random() * 0.3), vx: (fromLeft ? 1 : -1) * (6 + Math.random() * 12) * dpr, vy: -(12 + Math.random() * 14) * dpr,
+        w: (6 + Math.random() * 8) * dpr, h: (8 + Math.random() * 10) * dpr, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: cols[i % cols.length] });
+    }
+    var t0 = performance.now(), dur = big ? 4200 : 3000;
+    (function frame(now) {
+      var el = now - t0; ctx.clearRect(0, 0, W, Hh);
+      parts.forEach(function (p) {
+        p.vy += 0.42 * dpr; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.globalAlpha = Math.max(0, 1 - el / dur);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); ctx.restore();
+      });
+      if (el < dur) requestAnimationFrame(frame); else cv.remove();
+    })(t0);
+  }
+  // máy giảng viên (cổng trả đủ đáp án) → được chọn số giây mỗi câu trước khi chơi
+  var teacherFlag = false;
+  function isTeacher() { return teacherFlag; }
+  window.HA_GAMES = { isTeacher: isTeacher, lb: LB, confetti: confetti, check: check, load: load, find: find, fromRows: fromRows, rowToQuestion: rowToQuestion, slugify: slugify, sfx: Sfx, names: Names, toggleFull: toggleFull, shuffle: shuffle };
 })();

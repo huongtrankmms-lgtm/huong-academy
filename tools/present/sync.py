@@ -174,7 +174,8 @@ def build():
             print('::group::' + k + ' – ' + f['name'])
             src = os.path.join(work, 'deck.pptx')
             download(f, src)
-            r = subprocess.run([py, os.path.join(HERE, 'build_present.py'), src, os.path.join(work, 'full'), '1600'],
+            r = subprocess.run([py, os.path.join(HERE, 'build_present.py'), src, os.path.join(work, 'full'), '1600']
+                               + (['auto'] if any(c.get('auto') and k.startswith(c['course'] + '/') for c in CFG['courses']) else []),
                                capture_output=True, text=True)
             print(r.stdout + r.stderr)
             if r.returncode:

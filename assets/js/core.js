@@ -32,6 +32,24 @@
     get: function (k, d) { try { var v = sessionStorage.getItem("ha." + k); return v === null ? d : v; } catch (e) { return d; } },
     set: function (k, v) { try { sessionStorage.setItem("ha." + k, v); } catch (e) {} }
   };
+
+  /* ---------- tiến độ học (lưu trên máy này) ----------
+     ha.prog = { "môn/bài": { v: lần mở cuối, n: số tài liệu của bài, s: { tài liệu đã mở: 1 } } }
+     ✅ Đã học = đã điểm danh bài đó (có vé mở bài) hoặc đã mở hết tài liệu; ◐ Đang học = đã vào bài nhưng chưa xong. */
+  var Prog = {
+    all: function () { try { return JSON.parse(localStorage.getItem("ha.prog") || "{}") || {}; } catch (e) { return {}; } },
+    save: function (o) { try { localStorage.setItem("ha.prog", JSON.stringify(o)); } catch (e) {} },
+    visit: function (key, n) { key = String(key).toLowerCase(); var o = Prog.all(), x = o[key] || { s: {} }; x.v = Date.now(); x.n = n; o[key] = x; Prog.save(o); },
+    seen: function (key, item) { key = String(key).toLowerCase(); var o = Prog.all(), x = o[key] || { s: {}, v: Date.now(), n: 1 }; x.s = x.s || {}; x.s[String(item).slice(0, 200)] = 1; o[key] = x; Prog.save(o); },
+    state: function (key) {
+      key = String(key).toLowerCase();
+      var passes = {}; try { passes = JSON.parse(localStorage.getItem("ha.passes") || "{}") || {}; } catch (e) {}
+      if (passes[key]) return "done";
+      var x = Prog.all()[key]; if (!x) return "";
+      var seen = Object.keys(x.s || {}).length;
+      return seen >= (x.n || 0) && (x.n || 0) > 0 ? "done" : "doing";
+    }
+  };
   function isExternal(u) { return /^https?:\/\//i.test(u || ""); }
   function resolve(u) { return isExternal(u) ? u : url(u); }
 
@@ -101,6 +119,7 @@
         (PAGE === "games" ? '<button class="icon-btn music-btn" type="button" aria-pressed="false" aria-label="Bật nhạc nền" title="Bật nhạc nền">' +
           I.music + '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>' +
         "</button>" : "") +
+        roleSwitchHTML() +
         '<button class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Mở menu">' + I.menu + "</button>" +
       "</div>";
     var mnav = document.createElement("nav");
@@ -122,6 +141,26 @@
       if (e.key === "Escape" && mnav.classList.contains("open")) mb.click();
     });
     if ($(".music-btn", host)) Music.bind($(".music-btn", host));
+    H_bindRoleSwitch(host);
+  }
+  /* Máy đã nhập mã giảng viên: công tắc SINH VIÊN | GIẢNG VIÊN trên thanh đầu trang (như đổi ngôn ngữ).
+     SINH VIÊN = thấy đúng như sinh viên (bài khóa hiện khóa). Máy sinh viên không thấy công tắc này. */
+  function roleSwitchHTML() {
+    if (!store.get("gv") || PAGE === "giao-vien" || PAGE === "present") return "";
+    var stu = store.get("asStudent") === "1";
+    return '<div class="role-switch" role="group" aria-label="Xem trang với vai">' +
+      '<button type="button" data-role="sv" aria-pressed="' + stu + '" title="Xem đúng như sinh viên thấy">SINH VIÊN</button>' +
+      '<button type="button" data-role="gv" aria-pressed="' + !stu + '" title="Quyền giảng viên: thấy mọi bài">GIẢNG VIÊN</button></div>';
+  }
+  function H_bindRoleSwitch(host) {
+    $all(".role-switch button", host).forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (b.getAttribute("aria-pressed") === "true") return;
+        try { if (b.getAttribute("data-role") === "sv") localStorage.setItem("ha.asStudent", "1"); else localStorage.removeItem("ha.asStudent"); } catch (e) {}
+        if (window.HA_SHEET && window.HA_SHEET.clearCache) window.HA_SHEET.clearCache();
+        location.reload();
+      });
+    });
   }
 
   function renderFooter() {
@@ -526,6 +565,6 @@
     config: CFG, url: url, resolve: resolve, esc: esc, rich: rich, $: $, $all: $all, param: param, store: store,
     icons: I, loadJSON: loadJSON, getCourses: getCourses, findCourse: findCourse, courseCard: courseCard, showLoading: showLoading, showError: showError, done: done,
     toast: toast, modal: modal, closeModal: closeModal, videoHTML: videoHTML, bindVideos: bindVideos,
-    youtubeId: youtubeId, openPDF: openPDF, openImage: openImage, isDrive: isDrive, reveal: reveal, music: Music
+    youtubeId: youtubeId, openPDF: openPDF, openImage: openImage, isDrive: isDrive, reveal: reveal, music: Music, prog: Prog
   };
 })();

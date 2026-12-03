@@ -36,6 +36,14 @@ function doGet(e) {
     switch (p.op) {
       case 'content': return json_(contentFor_(who));
       case 'games': return json_(gamesFor_(who));
+      case 'check': return json_(checkAnswer_(who, p.q, p.a, p.run, p.u));
+      // Bảng xếp hạng game (xem phần "BẢNG XẾP HẠNG" cuối file)
+      case 'lbstart': return json_(lbStart_(who, p));
+      case 'lbq': return json_(lbQ_(who, p.run, p.q));
+      case 'lbsave': return json_(lbSave_(p.run));
+      case 'lb': return json_(lbTop_(p.bo, p.mode, false));
+      case 'lbfull': teacherOnly_(who); return json_(lbTop_(p.bo, p.mode, true));
+      case 'lbreset': teacherOnly_(who); return json_(lbReset_(p.bo));
       case 'file': return json_(fileFor_(who, p.id));
       case 'unlock': return json_(unlock_(p.pin, p.dev, p.mssv, p.ten));
       case 'manual': teacherOnly_(who); return json_(manual_(p.pin, p.mssv, p.ten));
@@ -232,6 +240,16 @@ function attendSheet_() {
   }
   return sh;
 }
+/* Bài đã dạy = bài đã có ít nhất 1 lượt điểm danh (cho dấu "Đã dạy" trên máy giảng viên) */
+function taught_() {
+  return cached_('taught', function () {
+    var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(ATTEND_TAB), seen = {};
+    if (sh && sh.getLastRow() > 1) sh.getRange(2, 2, sh.getLastRow() - 1, 2).getValues().forEach(function (r) {
+      var k = String(r[0]).toLowerCase() + '/' + String(r[1]).toLowerCase(); if (r[0] && r[1]) seen[k] = 1;
+    });
+    return Object.keys(seen);
+  });
+}
 /* Danh sách điểm danh của một buổi (theo PIN) hoặc mọi buổi của một bài (cho Góc giảng viên) */
 function attendance_(pin, lesson) {
   var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(ATTEND_TAB);
@@ -305,7 +323,11 @@ function can_(who, f, key) { key = String(key || '').toLowerCase(); return !key 
 function rowLesson_(f, r) {
   if (r.so_bai && f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()]) return f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()];
   var id = fileId_(r.link || r.link_de || '');
-  return id ? f.fileLesson[id] || '' : '';
+  if (id && f.fileLesson[id]) return f.fileLesson[id];
+  // tài liệu không ghi so_bai nhưng ghi chú "dùng trong Bài 4" → coi như thuộc Bài 4 (khóa theo bài đó)
+  var m = /b[àa]i\s*(\d+)/i.exec(String(r.ghi_chu || ''));
+  if (m && f.byNo[mon_(r.ma_mon) + '#' + m[1]]) return f.byNo[mon_(r.ma_mon) + '#' + m[1]];
+  return '';
 }
 
 // Bài tập/thi mở khi: giảng viên xem; hoặc cột mo_cho_sv của dòng = "Có";
@@ -355,15 +377,76 @@ function contentFor_(who) {
     return s;
   });
   var out = { tabs: { MON_HOC: t.MON_HOC, BAI_HOC: bai, TAI_LIEU: t.TAI_LIEU.filter(keep), BAI_TAP: bt, THONG_BAO: notices_(t.THONG_BAO) }, teacher: who.teacher };
-  if (who.teacher) { out.openAll = Object.keys(f.openAll); out.pins = activePins_(); }
+  if (who.teacher) { out.openAll = Object.keys(f.openAll); out.pins = activePins_(); out.taught = taught_(); }
   return out;
 }
 
-function gamesFor_(who) {
+function gameRows_(who) {
   var f = full_();
   var rows = cached_('games', function () { return readTab_(SpreadsheetApp.openById(GAMES_SHEET_ID), 'TRO_CHOI'); });
   // Trò chơi gắn với một bài (cột so_bai) chỉ hiện khi bài đó mở. Không ghi so_bai = trò chơi chung.
-  return { rows: rows.filter(function (r) { return !r.so_bai || can_(who, f, f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()] || ''); }) };
+  return rows.filter(function (r) { return !r.so_bai || can_(who, f, f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()] || ''); });
+}
+
+// Sinh viên KHÔNG nhận đáp án đúng và giải thích: mỗi câu có mã qid, chọn xong máy hỏi lại cổng (op=check).
+// Giảng viên (đã nhập mã) vẫn nhận đủ để chiếu lớp không phải chờ.
+function gamesFor_(who) {
+  var rows = gameRows_(who);
+  if (who.teacher) return { rows: rows };
+  var out = [];
+  rows.forEach(function (r) {
+    var k = answerKey_(r);
+    if (!k) return; // câu thiếu đáp án: bỏ qua như trước
+    var o = {};
+    Object.keys(r).forEach(function (h) { if (h !== 'dap_an_dung' && h !== 'giai_thich') o[h] = r[h]; });
+    o.qid = k.qid; o.kieu = k.tf ? 'tf' : 'mcq';
+    out.push(o);
+  });
+  return { rows: out, check: true };
+}
+
+function checkAnswer_(who, qid, a, sid, u) {
+  qid = String(qid || '');
+  var rows = gameRows_(who);
+  for (var i = 0; i < rows.length; i++) {
+    var k = answerKey_(rows[i]);
+    if (k && k.qid === qid) {
+      var res = { ok: true, correct: k.correct, right: Number(a) === k.correct, explain: String(rows[i].giai_thich || '').trim() };
+      if (sid) lbScore_(sid, qid, res.right, rows[i], u, res);
+      return res;
+    }
+  }
+  return { error: 'Không tìm thấy câu hỏi (bộ câu hỏi vừa được sửa?). Tải lại trang.' };
+}
+
+/* Đáp án đúng của một dòng TRO_CHOI (giống cách web đọc: A–D, 1–4, Đúng/Sai hoặc ghi nguyên văn) */
+function plain_(s) {
+  s = String(s || '').toLowerCase();
+  var map = { a: 'àáạảãâầấậẩẫăằắặẳẵ', e: 'èéẹẻẽêềếệểễ', i: 'ìíịỉĩ', o: 'òóọỏõôồốộổỗơờớợởỡ', u: 'ùúụủũưừứựửữ', y: 'ỳýỵỷỹ', d: 'đ' };
+  Object.keys(map).forEach(function (k) { s = s.replace(new RegExp('[' + map[k] + ']', 'g'), k); });
+  return s.replace(/[^a-z0-9]/g, '');
+}
+function answerKey_(r) {
+  var q = String(r.cau_hoi || '').trim(), set = String(r.ten_bo || '').trim();
+  if (!q || !set) return null;
+  var ans = String(r.dap_an_dung || '').trim(), n = plain_(ans), correct = -1;
+  var opts = [r.dap_an_a, r.dap_an_b, r.dap_an_c, r.dap_an_d].map(function (x) { return String(x || '').trim(); });
+  var filled = opts.filter(String).length, loai = plain_(r.loai);
+  var tfv = /^(dung|d|true|t|yes|co|1)$/.test(n) ? 0 : /^(sai|s|false|f|no|khong|0|2)$/.test(n) ? 1 : -1;
+  var tf = (/dungsai|truefalse|ds|tf/.test(loai) && !/4/.test(loai)) || (filled === 0 && tfv >= 0);
+  if (tf) { correct = tfv; }
+  else {
+    while (opts.length && !opts[opts.length - 1]) opts.pop();
+    if (opts.length < 2 || opts.some(function (o) { return !o; })) return null;
+    var m;
+    if ((m = /^[A-Da-d]\b/.exec(ans))) correct = 'abcd'.indexOf(m[0].toLowerCase());
+    else if ((m = /^([1-4])\b/.exec(ans))) correct = Number(m[1]) - 1;
+    if (correct < 0 || correct >= opts.length) correct = opts.map(plain_).indexOf(n);
+  }
+  if (correct < 0) return null;
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, set + '|' + q, Utilities.Charset.UTF_8);
+  var qid = Utilities.base64EncodeWebSafe(d).replace(/=+$/, '').slice(0, 14);
+  return { qid: qid, tf: tf, correct: correct };
 }
 
 /* PDF: chỉ gửi khi file thuộc bài người xem được mở (hoặc tài liệu chung) */
@@ -631,7 +714,7 @@ function submit_(b) {
   try {
     var sh = submitSheet_();
     lan = subRows_(g.task, sh).filter(function (s) { return s.mssv === g.mssv; }).length + 1;
-    var o = { thoi_gian: now, ma_nop: maNop, ma_bt: g.task, ma_mon: g.r.ma_mon || '', tieu_de: "'" + cleanName_(g.r.tieu_de || ''),
+    var o = { thoi_gian: now, ma_nop: maNop, ma_bt: g.task, ma_mon: g.r.ma_mon || '', tieu_de: "'" + String(g.r.tieu_de || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 200),
       mssv: "'" + g.mssv, ho_ten: "'" + g.ten, lop: g.lop, thanh_vien: mem.length ? "'" + mem.join('; ') : '',
       so_file: ids.length, ten_file: names.length ? "'" + names.join(' | ').replace(/^[=+@-]/, '') : '',
       link_thu_muc: folder.getUrl(), link_ngoai: link ? "'" + link : '', tre_han: g.late ? 'Muộn ' + g.late + ' phút' : 'Đúng hạn',
@@ -729,6 +812,9 @@ function grade_(id, diem, nx) {
     if (isNaN(val) || val < 0 || val > 100) throw new Error('Điểm phải là số (ví dụ 8.5)');
   }
   nx = cleanName_(String(nx || '').slice(0, 500)).slice(0, 500);
+  var oldD = f.row.diem === '' || f.row.diem == null ? '' : String(f.row.diem), oldN = f.row.nhan_xet || '';
+  if (oldD === String(val) && oldN === nx) return { ok: true, diem: oldD, nx: nx };
+  audit_('Chấm điểm', f.row, oldD, String(val), oldN, nx);
   f.sh.getRange(f.row._row, f.head.indexOf('diem') + 1).setValue(val);
   f.sh.getRange(f.row._row, f.head.indexOf('nhan_xet') + 1).setValue(nx ? "'" + nx : '');
   return { ok: true, diem: val === '' ? '' : String(val), nx: nx };
@@ -740,10 +826,22 @@ function delSub_(id) {
     if (!fid) return;
     try { var file = DriveApp.getFileById(fid), ps = file.getParents(); if (ps.hasNext()) folder = ps.next(); file.setTrashed(true); } catch (x) {}
   });
+  audit_('Xóa bài nộp', f.row, f.row.diem === '' || f.row.diem == null ? '' : String(f.row.diem), '', f.row.nhan_xet || '', '');
   f.sh.deleteRow(f.row._row);
   // thư mục của sinh viên không còn file nào thì bỏ luôn
   try { if (folder && !folder.getFiles().hasNext() && !folder.getFolders().hasNext()) folder.setTrashed(true); } catch (x) {}
   return { ok: true };
+}
+/* Nhật ký mọi lần chấm/sửa/xóa điểm (tab LICH_SU_DIEM): chỉ thêm dòng, không sửa dòng cũ */
+function audit_(viec, row, d0, d1, n0, n1) {
+  var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName('LICH_SU_DIEM');
+  if (!sh) {
+    sh = ss.insertSheet('LICH_SU_DIEM');
+    sh.appendRow(['thoi_gian', 'viec', 'ma_nop', 'ma_bt', 'mssv', 'ho_ten', 'diem_cu', 'diem_moi', 'nhan_xet_cu', 'nhan_xet_moi']);
+    sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm:ss');
+  }
+  sh.appendRow([new Date(), viec, row.ma_nop, row.ma_bt, "'" + row.mssv, "'" + row.ho_ten, d0, d1, n0 ? "'" + n0 : '', n1 ? "'" + n1 : '']);
 }
 function published_() {
   var raw = PropertiesService.getScriptProperties().getProperty('XPUB');
@@ -772,6 +870,148 @@ function lookup_(mssv, code, dev) {
   })[0];
   if (!hit) return { ok: false, error: 'Không thấy bài nộp với MSSV và mã biên nhận này' };
   var shown = !!pub[cleanTask_(hit.ma_bt)];
-  return { ok: true, tieu_de: hit.tieu_de, t: hit.t, late: hit.tre_han, files: hit.ten_file ? hit.ten_file.split(' | ').length : 0,
+  var task = taskById_(hit.ma_bt);
+  return { ok: true, tieu_de: task && task.tieu_de || hit.tieu_de, t: hit.t, late: hit.tre_han, files: hit.ten_file ? hit.ten_file.split(' | ').length : 0,
     published: shown, diem: shown && hit.diem !== '' ? String(hit.diem) : '', nx: shown ? hit.nhan_xet : '' };
+}
+
+
+/* ================= BẢNG XẾP HẠNG GAME =================
+ * Sinh viên nhập tên (MSSV nếu có) trước khi chơi → lbstart cấp mã lượt chơi (sid).
+ * Mỗi câu trả lời đi qua op=check kèm sid: MÁY CHỦ tự cộng điểm (không tin điểm máy gửi lên),
+ * mỗi câu chỉ tính 1 lần. Xong lượt → lbsave ghi 1 dòng vào tab BANG_XEP_HANG (Sheet trò chơi).
+ * Giảng viên bấm "Làm mới bảng" = bảng chỉ tính các lượt chơi SAU thời điểm đó (không xóa dòng nào).
+ */
+// Lưu ý: KHÔNG đặt tên tham số "sid" trong URL (Google chặn, trả lỗi 400) → dùng "run".
+var LB_TAB = 'BANG_XEP_HANG';
+function lbClean_(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80); }
+function lbStart_(who, p) {
+  var bo = lbClean_(p.bo), ten = cleanName_(p.ten), mssv = cleanId_(p.mssv);
+  var mode = p.mode === 'timed' ? 'timed' : 'practice';
+  if (!bo) return { ok: false, error: 'Thiếu bộ câu hỏi' };
+  if (ten.length < 2) return { ok: false, error: 'Nhập tên để lên bảng xếp hạng' };
+  if (mssv.length < 5) return { ok: false, error: 'Nhập MSSV (ít nhất 5 ký tự) để lên bảng xếp hạng' };
+  // có danh sách lớp: lấy họ tên chuẩn theo MSSV (không mạo tên người khác được)
+  var roster = roster_();
+  if (roster.count) {
+    if (!roster.byId[mssv]) return { ok: false, error: 'MSSV ' + mssv + ' không có trong danh sách lớp' };
+    ten = roster.byId[mssv].ten || ten;
+  }
+  var dev = String(p.dev || '').replace(/[^\w-]/g, '').slice(0, 40);
+  // chống spam: mỗi máy tối đa 30 lượt chơi / 10 phút
+  var c = CacheService.getScriptCache(), k = 'lbn:' + (dev || 'x') + ':' + Math.floor(Date.now() / 600000), n = Number(c.get(k) || 0);
+  if (n >= 30) return { ok: false, error: 'Chơi quá nhiều lượt, chờ vài phút' };
+  c.put(k, String(n + 1), 700);
+  var sid = Utilities.getUuid().replace(/-/g, '');
+  var st = { bo: bo, title: cleanName_(p.title).slice(0, 60), ten: ten, mssv: mssv, mode: mode, dev: dev.slice(0, 8), t0: Date.now(), last: Date.now(), done: {}, qs: {}, sec: [], order: [], score: 0, right: 0, streak: 0, saved: false };
+  c.put('lb:' + sid, JSON.stringify(st), 7200);
+  return { ok: true, sid: sid, ten: ten };
+}
+/* Slug tên bộ, giống slugify() ở web (games-data.js) */
+function lbSlug_(s) {
+  s = String(s || '').toLowerCase();
+  var map = { a: 'àáạảãâầấậẩẫăằắặẳẵ', e: 'èéẹẻẽêềếệểễ', i: 'ìíịỉĩ', o: 'òóọỏõôồốộổỗơờớợởỡ', u: 'ùúụủũưừứựửữ', y: 'ỳýỵỷỹ', d: 'đ' };
+  Object.keys(map).forEach(function (k) { s = s.replace(new RegExp('[' + map[k] + ']', 'g'), k); });
+  return s.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'bo';
+}
+function lbState_(sid) {
+  sid = String(sid || '').replace(/[^a-f0-9]/g, '').slice(0, 40);
+  var raw = sid && CacheService.getScriptCache().get('lb:' + sid);
+  return raw ? { sid: sid, st: JSON.parse(raw) } : null;
+}
+function lbPut_(x) { CacheService.getScriptCache().put('lb:' + x.sid, JSON.stringify(x.st), 7200); }
+/* Câu hỏi vừa hiện trên máy sinh viên: máy chủ ghi giờ (mỗi câu chỉ 1 lần, không ghi đè).
+   Thời gian trả lời = giờ máy chủ nhận đáp án − giờ này → không sửa được bằng DevTools. */
+function lbQ_(who, sid, qid) {
+  var x = lbState_(sid); qid = String(qid || '');
+  if (!x || x.st.saved) return { ok: false };
+  var st = x.st;
+  if (st.qs[qid] || st.done[qid] != null) return { ok: true };
+  var rows = gameRows_(who), inSet = false;
+  for (var i = 0; i < rows.length && !inSet; i++) {
+    var k = answerKey_(rows[i]);
+    if (k && k.qid === qid && lbSlug_(rows[i].ten_bo) === st.bo) inSet = true;
+  }
+  if (!inSet) return { ok: false, error: 'Câu không thuộc bộ này' };
+  if (Object.keys(st.qs).length >= 200) return { ok: false };
+  st.qs[qid] = Date.now(); lbPut_(x);
+  return { ok: true };
+}
+var LB_GRACE_MS = 1000; // bù thời gian mạng của lần gửi đáp án
+function lbScore_(sid, qid, right, row, u, res) {
+  var x = lbState_(sid);
+  if (!x) return;
+  var st = x.st;
+  if (st.saved || st.done[qid] != null) { res.score = st.score; return; }
+  if (lbSlug_(row.ten_bo) !== st.bo) { res.score = st.score; res.gain = 0; return; } // câu của bộ khác: không cộng
+  var now = Date.now();
+  var limit = parseInt(row.giay, 10); limit = (limit >= 5 && limit <= 240 ? limit : 20) * 1000;
+  // Giờ do MÁY CHỦ đo: từ lúc câu hiện (lbq) đến lúc nhận đáp án. Không có giờ hiện câu = tính như hết giờ.
+  var used = st.qs[qid] ? Math.max(now - st.qs[qid] - LB_GRACE_MS, Math.max(Number(u) || 0, 0)) : limit;
+  var gain = 0;
+  if (right && used <= limit + 1500) {
+    st.right++; st.streak++;
+    gain = st.mode === 'timed' ? Math.round(500 + 500 * Math.max(0, 1 - used / limit)) + (st.streak >= 3 ? 100 : 0) : 100;
+  } else st.streak = 0;
+  st.score += gain; st.done[qid] = right ? 1 : 0; st.order.push(right ? 'Đ' : 'S');
+  st.sec = st.sec || []; st.sec.push(Math.min(999, Math.round(used / 1000))); st.last = now;
+  lbPut_(x);
+  res.gain = gain; res.score = st.score;
+}
+function lbSheet_() {
+  var ss = SpreadsheetApp.openById(GAMES_SHEET_ID), sh = ss.getSheetByName(LB_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(LB_TAB);
+    sh.appendRow(['thoi_gian', 'ma_bo', 'ten_bo', 'che_do', 'mssv', 'ho_ten', 'diem', 'so_cau_dung', 'so_cau', 'thoi_gian_choi_giay', 'tung_cau', 'may']);
+    sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm:ss');
+    sh.getRange('E:E').setNumberFormat('@');
+  }
+  return sh;
+}
+function lbSave_(sid) {
+  sid = String(sid || '').replace(/[^a-f0-9]/g, '').slice(0, 40);
+  var c = CacheService.getScriptCache(), raw = c.get('lb:' + sid);
+  if (!raw) return { ok: false, error: 'Lượt chơi đã hết hạn' };
+  var st = JSON.parse(raw);
+  if (!st.saved) {
+    if (!st.order.length) return { ok: false, error: 'Chưa trả lời câu nào' };
+    st.saved = true; c.put('lb:' + sid, JSON.stringify(st), 7200);
+    var safe = function (x) { x = String(x || ''); return /^[=+\-@]/.test(x) ? "'" + x : x; };
+    lbSheet_().appendRow([new Date(), st.bo, safe(st.title), st.mode === 'timed' ? 'Thử thách' : 'Luyện tập', st.mssv, safe(st.ten), st.score, st.right, st.order.length,
+      Math.round((Date.now() - st.t0) / 1000), st.order.map(function (x, i) { return (i + 1) + x + (st.sec && st.sec[i] != null ? '(' + st.sec[i] + 's)' : ''); }).join(' '), st.dev]);
+    c.remove('lbtop:' + st.bo + ':' + st.mode);
+  }
+  return { ok: true, score: st.score, right: st.right, total: st.order.length };
+}
+function lbResets_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('LB_RESET') || '{}'); } catch (e) { return {}; } }
+function lbReset_(bo) {
+  bo = lbClean_(bo); if (!bo) return { ok: false, error: 'Thiếu bộ câu hỏi' };
+  var r = lbResets_(); r[bo] = Date.now();
+  PropertiesService.getScriptProperties().setProperty('LB_RESET', JSON.stringify(r));
+  var c = CacheService.getScriptCache(); c.remove('lbtop:' + bo + ':timed'); c.remove('lbtop:' + bo + ':practice');
+  return { ok: true, since: r[bo] };
+}
+// full=false: top 10, mỗi người lấy lượt điểm cao nhất (chỉ tên + điểm). full=true (giảng viên): mọi lượt chơi, đủ cột.
+function lbTop_(bo, mode, full) {
+  bo = lbClean_(bo); mode = mode === 'practice' ? 'practice' : 'timed';
+  var c = CacheService.getScriptCache(), ck = 'lbtop:' + bo + ':' + mode;
+  if (!full) { var hit = c.get(ck); if (hit) return JSON.parse(hit); }
+  var since = lbResets_()[bo] || 0, sh = SpreadsheetApp.openById(GAMES_SHEET_ID).getSheetByName(LB_TAB), rows = [];
+  if (sh && sh.getLastRow() > 1) {
+    var v = sh.getRange(2, 1, sh.getLastRow() - 1, 12).getValues(), want = mode === 'timed' ? 'Thử thách' : 'Luyện tập';
+    v.forEach(function (r) {
+      var t = r[0] instanceof Date ? r[0].getTime() : 0;
+      if (String(r[1]) !== bo || String(r[3]) !== want || t < since) return;
+      rows.push({ t: t, mssv: String(r[4]), ten: String(r[5]).replace(/^'/, ''), diem: Number(r[6]) || 0, dung: Number(r[7]) || 0, tong: Number(r[8]) || 0, giay: Number(r[9]) || 0, tung: String(r[10]) });
+    });
+  }
+  var sortFn = function (a, b) { return b.diem - a.diem || a.giay - b.giay || a.t - b.t; };
+  if (full) { rows.sort(sortFn); return { ok: true, since: since, rows: rows }; }
+  var best = {};
+  rows.forEach(function (r) { var key = r.mssv || r.ten.toLowerCase(); if (!best[key] || sortFn(r, best[key]) < 0) best[key] = r; });
+  var top = Object.keys(best).map(function (k) { return best[k]; }).sort(sortFn);
+  var out = { ok: true, since: since, players: top.length, top: top.slice(0, 10).map(function (r) { return { ten: r.ten, diem: r.diem, dung: r.dung, tong: r.tong }; }) };
+  try { c.put(ck, JSON.stringify(out), 10); } catch (e) {}
+  return out;
 }

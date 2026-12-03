@@ -32,9 +32,14 @@ Nếu web không đọc được Sheet (mất mạng, file bị đổi quyền),
 
 Kỹ thuật: mã Sheet nằm ở `assets/js/config.js` (`contentSheetId`), bộ đọc ở `assets/js/sheet.js` (đọc tab qua `docs.google.com/.../gviz/tq?tqx=out:csv`). Để trống `contentSheetId` thì web quay về đọc `content/*.json` như trước.
 
+## Thu bài và chấm điểm (tab BAI_TAP, NOP_BAI)
+- Mỗi bài tập/bài thi là 1 dòng ở tab `BAI_TAP`; cột `ma_bt` do hệ thống tự điền, không cần sửa.
+- Thu bài: Góc giảng viên → NỘP BÀI & CHẤM ĐIỂM → MỞ NỘP BÀI → chiếu mã. Chấm: bấm BÀI NỘP, gõ điểm và nhận xét. Muốn sinh viên xem điểm: CÔNG BỐ ĐIỂM.
+- Tab `NOP_BAI` là sổ nộp bài (tự tạo). Có thể sửa điểm/nhận xét ngay trong Sheet; không xóa cột `ma_nop`, `ma_bien_nhan`.
+
 ## Trò chơi: Google Sheet "HUONG ACADEMY – Trò chơi"
 - Nằm trong thư mục Drive HUONG ACADEMY. Tab **TRO_CHOI**: mỗi dòng là một câu hỏi. Các dòng cùng `ten_bo` = cùng một trò chơi.
-- `loai`: *4 đáp án* hoặc *Đúng/Sai*. `dap_an_dung`: A, B, C, D (hoặc Đúng / Sai). `giay`: số giây ở chế độ bấm giờ. `hien`: ghi *Không* để ẩn câu.
+- `loai`: *4 đáp án* hoặc *Đúng/Sai*. `dap_an_dung`: A, B, C, D (hoặc Đúng / Sai). `giay`: số giây đếm ngược của câu đó (5–240, để trống = 20 giây), dùng cho cả Luyện tập và Thử thách. Trên máy giảng viên (đã nhập mã), màn chọn chế độ có thêm ô **Giây mỗi câu** (10–90 giây) để đổi nhanh cho cả lượt chơi. `hien`: ghi *Không* để ẩn câu.
 - Sửa chữ, thêm dòng, xóa dòng → khoảng 1 phút sau tải lại trang Games là thấy.
 - Có sẵn câu hỏi ở Kahoot, Blooket, Word: vào web → Games → **Thêm bộ câu hỏi**, dán vào, bấm Sao chép rồi dán vào dòng trống đầu tiên của tab TRO_CHOI.
 
@@ -72,7 +77,7 @@ Bạn dạy bao nhiêu môn cũng được. Ba môn đang có (Kỹ thuật in, 
 ## Đổi ảnh lớn ở Trang chủ
 Tải ảnh của bạn (ảnh ngang, rộng khoảng 1600px, dưới 400 KB) vào `assets/img/`, rồi sửa `"image": "assets/img/ten-anh.jpg"` trong `content/home.json`. Trên máy tính ảnh hiển thị dạng màn ảnh rộng (khoảng 2,35:1), trên điện thoại cắt hai bên thành 16:9, nên đặt nội dung chính ở giữa ảnh. Nếu ảnh bị lỗi, trang tự dùng lại hình vẽ sẵn `assets/img/hero.svg`.
 
-Ảnh hiện tại (`hero-huong-v3.webp`, kèm bản `.jpg` dự phòng; thay từ 03/12/2026) là ảnh thương hiệu HUONG ACADEMY của giảng viên, đã cắt bỏ dòng chữ phía trên vì trang đã có sẵn tiêu đề.
+Ảnh hiện tại (`hero-huong-v4.webp`, kèm bản `.jpg` dự phòng; thay từ 03/12/2026) là ảnh thương hiệu HUONG ACADEMY của giảng viên, đã cắt bỏ dòng chữ phía trên vì trang đã có sẵn tiêu đề.
 
 ## Ví dụ: sửa một bài học
 Mở `content/printing/p1-01.json`:
