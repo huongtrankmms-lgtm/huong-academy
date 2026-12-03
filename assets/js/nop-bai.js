@@ -152,27 +152,15 @@
         r.readAsDataURL(file);
       });
     }
-    // gửi 1 file bằng XHR để có % đã gửi; mạng chập chờn thì thử lại 2 lần
+    // gửi 1 file (fetch thường, không gắn theo dõi % tải lên vì sẽ làm trình duyệt hỏi trước – Google không trả lời);
+    // mạng chập chờn thì thử lại 2 lần
     function sendOne(f, onPct, attempt) {
       attempt = attempt || 0;
+      var fake = 5, t = setInterval(function () { fake = Math.min(95, fake + Math.max(1, (95 - fake) / 12)); onPct(Math.round(fake)); }, Math.min(1500, Math.max(300, f.file.size / 20000)));
       return readB64(f.file).then(function (b64) {
-        return new Promise(function (res, rej) {
-          var body = base(); body.op = "upload"; body.dev = S.device(); body.name = f.file.name; body.mime = f.file.type || ""; body.b64 = b64;
-          var xhr = new XMLHttpRequest();
-          xhr.open("POST", S.gate);
-          xhr.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
-          xhr.timeout = 300000;
-          xhr.upload.onprogress = function (e) { if (e.lengthComputable) onPct(Math.min(99, Math.round(e.loaded * 100 / e.total))); };
-          xhr.onload = function () {
-            var d = null; try { d = JSON.parse(xhr.responseText); } catch (e) {}
-            if (!d) return rej(new Error("net"));
-            if (d.error) return rej(Object.assign(new Error(d.error), { gate: true }));
-            res(d);
-          };
-          xhr.onerror = xhr.ontimeout = function () { rej(new Error("net")); };
-          xhr.send(JSON.stringify(body));
-        });
-      }).catch(function (e) {
+        var body = base(); body.op = "upload"; body.name = f.file.name; body.mime = f.file.type || ""; body.b64 = b64;
+        return S.postGate(body, { timeout: 300000 });
+      }).then(function (d) { clearInterval(t); return d; }, function (e) { clearInterval(t); throw e; }).catch(function (e) {
         if (e.gate || attempt >= 2) throw e;
         return new Promise(function (r) { setTimeout(r, 1500 * (attempt + 1)); }).then(function () { return sendOne(f, onPct, attempt + 1); });
       });
