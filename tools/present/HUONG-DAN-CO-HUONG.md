@@ -24,11 +24,9 @@ Tên file phải có chữ **"Bài" + số bài**, ví dụ: `Bài 4 CÁC PHƯƠ
 Thêm bài mới (vd "Bài 8") cũng tự có bản trình chiếu.
 Chỉ nhận file **.pptx** (không nhận .pdf, .key, Google Slides).
 
-## 5 bài chưa có trong thư mục
-Các file này lớn hơn 10 MB nên chưa chép lên được. Web vẫn dùng bản trình chiếu hiện tại của các bài này.
-Khi nào cô sửa bài nào trong số này thì kéo file vào thư mục như trên là xong:
-- Kỹ thuật in: Bài 1, Bài 5
-- Bao bì: Bài 1, Bài 2, Bài 5
+## Về 5 bài nặng
+Kỹ thuật in Bài 1, 5 và Bao bì Bài 1, 2, 5 trong thư mục Drive là bản **đã nén ảnh** (nhẹ hơn ~10 lần, trình chiếu trên web nhìn y hệt).
+File gốc đầy đủ vẫn nằm trên máy Mac của cô. Khi sửa, cô cứ kéo file gốc (nặng cũng được) vào thư mục.
 
 ## Đừng xóa
 - Dự án Apps Script **"HUONG ACADEMY - Tu cap nhat trinh chieu"** (script.google.com). Đây là "người gác cổng": chỉ cho máy GitHub của web cô lấy file PPT.
