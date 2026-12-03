@@ -1,5 +1,8 @@
 # Nhật ký thay đổi
 
+## Ảnh lớn Trang chủ mới – 03/12/2026
+- Thay ảnh chính bằng ảnh Gemini mới của giảng viên (quả cầu HUONG ACADEMY + kệ POSM): `hero-huong-v2.webp` (+ `.jpg` dự phòng), đã cắt dải chữ PERSONAL LMS phía trên vì trang đã có sẵn.
+
 ## Sửa 27 mục theo Hội đồng đánh giá – 03/12/2026
 - **An toàn khóa bài:** chỉ chữ `Có` ở `mo_cho_sv` mới mở bài; ô trống hoặc gõ sai = khóa. Mã bài không phân biệt hoa/thường.
 - **40 bạn quét QR cùng lúc:** bỏ hàng đợi khóa của máy chủ, máy sinh viên chờ tới 45 giây và tự thử lại, nút báo "Đang xếp hàng… đừng tắt máy".

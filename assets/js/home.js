@@ -11,7 +11,7 @@
         (h.badge ? '<span class="pill-lms">' + esc(h.badge) + "</span>" : "") + "</div>" +
       (h.subtitle ? '<p class="lms-sub">' + esc(h.subtitle) + "</p>" : "") +
       '<div class="stage-wrap"><div class="lms-stage tilt tilt-soft">' +
-        '<img src="' + esc(H.resolve(h.image || "assets/img/hero.svg")) + '" alt="' + esc(h.image_alt || "") + '" width="1600" height="680" fetchpriority="high">' +
+        '<img src="' + esc(H.resolve(h.image || "assets/img/hero.svg")) + '" alt="' + esc(h.image_alt || "") + '" width="1376" height="618" fetchpriority="high">' +
       "</div></div>" +
       '<div class="lms-bottom"><div>' +
         '<p class="lms-tagline">' + esc(h.tagline_1 || "") + ' <span class="hl">' + esc(h.tagline_2 || "") + "</span></p>" +
@@ -31,7 +31,11 @@
     }
     H.$(".scroll-down", heroEl).addEventListener("click", function () { H.$("#courses").scrollIntoView({ behavior: "smooth" }); });
     var img = H.$(".lms-stage img", heroEl);
-    img.addEventListener("error", function () { if (!/hero\.svg$/.test(img.src)) img.src = H.resolve("assets/img/hero.svg"); });
+    img.addEventListener("error", function () {
+      // ảnh .webp lỗi (máy rất cũ) → thử bản .jpg cùng tên, rồi mới về hình vẽ sẵn
+      if (/\.webp$/.test(img.src)) img.src = img.src.replace(/\.webp$/, ".jpg");
+      else if (!/hero\.svg$/.test(img.src)) img.src = H.resolve("assets/img/hero.svg");
+    });
   }
 
   // Thông báo từ tab THONG_BAO của Sheet (cô tự ghi, không cần sửa code)
