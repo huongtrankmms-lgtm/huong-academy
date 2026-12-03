@@ -24,9 +24,9 @@
       "</div>";
     H.done(heroEl);
     // Kiểu Kahoot: sinh viên gõ mã PIN giảng viên đưa trên lớp là vào thẳng bài đó
-    if (window.HA_SHEET && window.HA_SHEET.gate) {
+    if (window.HA_SHEET && window.HA_SHEET.gate && window.HA_PIN) {
       var row = H.$(".btn-row", heroEl), pb = document.createElement("button");
-      pb.type = "button"; pb.className = "btn btn-blue"; pb.textContent = "NHẬP MÃ PIN";
+      pb.type = "button"; pb.className = "btn btn-blue"; pb.textContent = "ĐIỂM DANH / NHẬP MÃ";
       row.appendChild(pb);
       pb.addEventListener("click", pinModal);
     }
@@ -36,26 +36,8 @@
   }
 
   function pinModal() {
-    var m = H.modal("Vào bài bằng mã PIN",
-      '<p class="muted" style="margin:0">Gõ 6 số giảng viên đưa trên lớp.</p><input class="pin-input" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" aria-label="Mã PIN"><p class="gv-err" role="alert" hidden></p>',
-      '<button class="btn btn-lime btn-sm" type="button" data-go>VÀO BÀI</button>');
-    var input = H.$(".pin-input", m), err = H.$(".gv-err", m), btn = H.$("[data-go]", m);
-    try { input.focus(); } catch (e) {}
-    function go() {
-      if (input.value.replace(/\D/g, "").length !== 6 || btn.disabled) return;
-      btn.disabled = true; btn.textContent = "ĐANG KIỂM TRA…"; err.hidden = true;
-      window.HA_SHEET.unlock(input.value).then(function (lesson) {
-        var p = lesson.split("/");
-        location.href = H.url("courses/lesson.html?course=" + encodeURIComponent(p[0]) + "&id=" + encodeURIComponent(p[1]));
-      }).catch(function (e) {
-        btn.disabled = false; btn.textContent = "VÀO BÀI";
-        err.textContent = /không đúng|đã đóng|quá nhiều/i.test(e.message) ? e.message : "Không kiểm tra được mã. Kiểm tra mạng rồi thử lại.";
-        err.hidden = false;
-      });
-    }
-    btn.addEventListener("click", go);
-    input.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
-    input.addEventListener("input", function () { if (input.value.replace(/\D/g, "").length === 6) go(); });
+    var m = H.modal("Điểm danh & vào bài", '<p class="muted" style="margin:0 0 6px">Gõ mã PIN 6 số giảng viên chiếu cuối buổi.</p><div class="pin-box"></div>', "");
+    window.HA_PIN.render(H.$(".pin-box", m), {});
   }
 
   function render(home, courses) {

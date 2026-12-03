@@ -98,43 +98,24 @@
     if (st && /^[a-z0-9-]+$/.test(course) && /^[\w-]+$/.test(id)) addPresentButton(st);
   }
 
-  /* Bài chưa mở: ô nhập mã PIN (giảng viên đưa trên lớp, giống Kahoot) */
-  function pinScreen(msg) {
-    var canPin = window.HA_SHEET && window.HA_SHEET.gate;
+  /* Bài chưa mở: điểm danh bằng mã PIN/QR cuối buổi để mở bài */
+  function pinScreen(msg, pin) {
+    var canPin = window.HA_SHEET && window.HA_SHEET.gate && window.HA_PIN;
     if (!canPin) { fail("Bài này chưa mở", "Bài học sẽ mở trên lớp. Hẹn gặp bạn ở lớp nhé!"); return; }
     main.innerHTML = '<div class="container section"><div class="card pin-card">' +
-      '<span class="eyebrow">Bài chưa mở</span><h2>NHẬP MÃ PIN</h2>' +
-      '<p class="muted">Giảng viên đưa mã trên lớp. Quét mã QR trên màn hình hoặc gõ 6 số vào đây.</p>' +
-      '<input class="pin-input" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" aria-label="Mã PIN">' +
-      (msg ? '<p class="gv-err" role="alert">' + esc(msg) + "</p>" : "") +
-      '<div class="btn-row" style="justify-content:center"><button class="btn btn-lime" type="button">VÀO BÀI</button><a class="btn btn-ghost" href="' + H.url("courses/course.html?id=" + encodeURIComponent(course)) + '">Về trang môn học</a></div>' +
+      '<span class="eyebrow">Bài chưa mở</span><h2>ĐIỂM DANH ĐỂ MỞ BÀI</h2>' +
+      '<p class="muted">Cuối buổi giảng viên chiếu mã QR. Quét mã hoặc gõ 6 số, kèm MSSV và họ tên.</p>' +
+      '<div class="pin-box"></div>' +
+      '<div class="btn-row" style="justify-content:center;margin-top:12px"><a class="btn btn-ghost btn-sm" href="' + H.url("courses/course.html?id=" + encodeURIComponent(course)) + '">Về trang môn học</a></div>' +
       "</div></div>";
-    var input = H.$(".pin-input", main), btn = H.$(".pin-card .btn-lime", main);
+    window.HA_PIN.render(H.$(".pin-box", main), { pin: pin || "", msg: msg || "" });
     addPresentButton(H.$(".pin-card .btn-row", main));
-    try { input.focus(); } catch (e) {}
-    function go() { if (input.value.replace(/\D/g, "").length === 6 && !btn.disabled) tryPin(input.value, btn); }
-    btn.addEventListener("click", go);
-    input.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
-    input.addEventListener("input", function () { if (input.value.replace(/\D/g, "").length === 6) go(); });
-  }
-  function tryPin(pin, btn) {
-    if (btn) { btn.disabled = true; btn.textContent = "ĐANG KIỂM TRA…"; }
-    window.HA_SHEET.unlock(pin).then(function (lesson) {
-      var p = lesson.split("/");
-      location.replace(H.url("courses/lesson.html?course=" + encodeURIComponent(p[0]) + "&id=" + encodeURIComponent(p[1])));
-    }).catch(function (e) {
-      pinScreen(/không đúng|đã đóng|quá nhiều/i.test(e.message) ? e.message : "Không kiểm tra được mã. Kiểm tra mạng rồi thử lại.");
-    });
   }
 
   function load() {
-    // quét QR: link có sẵn ?pin=xxxxxx
+    // quét QR: link có sẵn ?pin=xxxxxx → điền sẵn mã, sinh viên chỉ cần bấm điểm danh
     var qpin = (H.param("pin") || "").replace(/\D/g, "");
-    if (qpin.length === 6 && window.HA_SHEET && window.HA_SHEET.gate) {
-      main.innerHTML = '<div class="container section"><div class="state" role="status">Đang mở bài…</div></div>';
-      tryPin(qpin);
-      return;
-    }
+    if (qpin.length === 6 && window.HA_SHEET && window.HA_SHEET.gate) { pinScreen("", qpin); return; }
     if (!/^[a-z0-9-]+$/.test(course) || !/^[\w-]+$/.test(id)) { fail("Không tìm thấy bài học", "Đường link bài học không đúng."); return; }
     var wrap = document.createElement("div"); wrap.className = "container section";
     main.innerHTML = ""; main.appendChild(wrap);

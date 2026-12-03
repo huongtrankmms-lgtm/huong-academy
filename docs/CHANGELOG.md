@@ -3,7 +3,7 @@
 ## Link sinh viên và Góc giáo viên, khóa bài bằng mã PIN – 03/12/2026
 - **Link sinh viên** (trang chủ) chỉ còn: Môn học, Bài tập & Thi, Media, Games (trắc nghiệm). **Góc giáo viên** `giao-vien/` (nhập mã giảng viên, cùng mã Trình chiếu): mở bài bằng PIN, trình chiếu, vòng quay, đua vịt, Timer, thêm bộ câu hỏi, link Sheet/Drive/Bản đồ tài liệu. Các trang công cụ tự chuyển về Góc giáo viên nếu máy chưa nhập mã.
 - **Cổng nội dung** (`tools/cong-noi-dung/Code.gs`, Apps Script chạy trong Google của giảng viên): Sheet nội dung, Sheet trò chơi và thư mục PDF để riêng tư; web chỉ nhận bài đã mở. Bài mở khi: cột `mo_cho_sv` = Có (cả lớp), hoặc máy đó đã nhập mã PIN của bài. Bài chưa mở: chỉ có tên bài, không nội dung, không PDF, không bài tập, không trò chơi.
-- Giảng viên bấm **MỞ BÀI** → mã PIN 6 số + QR (mỗi lần mở là mã mới, dùng 2 tiếng hoặc tới khi bấm ĐÓNG MÃ). Sinh viên quét QR, gõ PIN ở trang bài hoặc nút "Nhập mã PIN" ở Trang chủ. Nhập sai quá nhiều trong 1 phút thì tạm khóa.
+- **QR cuối buổi = điểm danh + mở bài:** giảng viên bấm **QR CUỐI BUỔI** → mã QR + PIN 6 số sống **5 phút** (mỗi lần bấm là mã mới). Sinh viên quét QR hoặc bấm "Điểm danh / Nhập mã" ở Trang chủ, nhập MSSV + họ tên (máy nhớ cho lần sau) → được ghi vào tab **DIEM_DANH** của Sheet nội dung và mở bài, tải tài liệu. Mỗi buổi: 1 máy chỉ điểm danh 1 MSSV, 1 MSSV chỉ 1 máy. Màn hình QR đếm ngược và hiện số bạn đã điểm danh; nút ĐIỂM DANH ở Góc giáo viên xem danh sách từng buổi.
 - Trò chơi gắn với bài: thêm cột `so_bai` vào tab TRO_CHOI (trống = trò chơi chung, luôn hiện).
 - Đã xóa khỏi web các bản nội dung bài học cũ (`content/printing/*`, `content/packaging/*`, PDF trong `assets/docs/`); bản dự phòng chỉ còn tên bài (đều "Chưa mở").
 

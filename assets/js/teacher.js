@@ -82,8 +82,8 @@
         '<div><span class="eyebrow">Gửi cho sinh viên</span><p class="gv-url">' + esc(STUDENT_URL) + '</p><p class="muted" style="margin:0">Sinh viên chỉ thấy bài cô đã mở. Link trang này (' + esc(TEACHER_URL) + ") đừng gửi cho sinh viên.</p></div>" +
         '<div class="btn-row"><button class="btn btn-lime btn-sm" type="button" data-copy="' + esc(STUDENT_URL) + '">SAO CHÉP LINK SINH VIÊN</button><button class="btn btn-ghost btn-sm" type="button" id="gv-out">THOÁT TRÊN MÁY NÀY</button></div>' +
       "</div>" +
-      head("Mở bài theo buổi học", 'MỞ BÀI CHO <span class="hl">SINH VIÊN</span>') +
-      '<p class="callout"><b>Trên lớp:</b> bấm <b>MỞ BÀI</b> → màn hình hiện mã PIN + QR, sinh viên quét hoặc gõ mã là vào bài. Mỗi lần mở là một mã mới. Bấm <b>ĐÓNG</b> khi xong (bạn đã vào vẫn giữ bài). <b>Mở cho cả lớp</b> (kể cả bạn vắng): ghi <b>Có</b> ở cột mo_cho_sv trong Sheet.</p>' +
+      head("Cuối buổi học", 'ĐIỂM DANH <span class="hl">&amp; MỞ BÀI</span>') +
+      '<p class="callout"><b>Cuối buổi:</b> bấm <b>QR CUỐI BUỔI</b> ở bài vừa dạy → chiếu mã QR + PIN trong <b>5 phút</b>. Sinh viên quét hoặc gõ mã, nhập MSSV và họ tên: được điểm danh và mở bài, tải tài liệu. Mỗi lần bấm là mã mới. Danh sách nằm ở nút <b>ĐIỂM DANH</b> và tab DIEM_DANH trong Sheet. <b>Mở cho cả lớp</b> (kể cả bạn vắng): ghi <b>Có</b> ở cột mo_cho_sv.</p>' +
       '<div class="btn-row" style="margin-bottom:20px"><a class="btn btn-ghost" target="_blank" rel="noopener" href="' + esc(LINKS[0].href) + '">MỞ SHEET</a><button class="btn btn-ghost" type="button" id="gv-reload">TẢI LẠI TRẠNG THÁI</button></div>' +
       '<div id="gv-lessons"></div>' +
       head("Trên lớp", 'CÔNG CỤ <span class="hl">LỚP HỌC</span>') +
@@ -135,11 +135,12 @@
       return '<div class="course-block"><h2>' + esc(g.c.title) + ' <span class="tag">' + n + "/" + g.all.length + " bài mở cả lớp</span></h2><ul class=\"gv-lessons\">" +
         g.all.map(function (l) {
           var st = statusOf(g.c.id, l), key = g.c.id + "/" + l.id, act;
-          if (st.all) act = '<span class="tag tag-lime">Mở cả lớp (Sheet)</span>';
-          else if (!GATE) act = '<span class="lock-tag">Chưa mở</span>';
-          else if (st.pin) act = '<span class="gv-pin">PIN ' + esc(st.pin.pin) + '</span><span class="tag">tới ' + new Date(st.pin.exp).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + "</span>" +
-            '<button class="btn btn-lime btn-sm" data-show="' + esc(key) + '">CHIẾU MÃ</button><button class="btn btn-ghost btn-sm" data-close="' + esc(key) + '">ĐÓNG</button>';
-          else act = '<span class="lock-tag">Chưa mở</span><button class="btn btn-blue btn-sm" data-open="' + esc(key) + '">MỞ BÀI</button>';
+          act = st.all ? '<span class="tag tag-lime">Mở cả lớp (Sheet)</span>' : '<span class="lock-tag">Chỉ bạn đã điểm danh</span>';
+          if (GATE) {
+            if (st.pin && st.pin.exp > Date.now()) act += '<span class="gv-pin">PIN ' + esc(st.pin.pin) + '</span><button class="btn btn-lime btn-sm" data-show="' + esc(key) + '">CHIẾU LẠI MÃ</button>';
+            else act += '<button class="btn btn-blue btn-sm" data-open="' + esc(key) + '">QR CUỐI BUỔI</button>';
+            act += '<button class="btn btn-ghost btn-sm" data-list="' + esc(key) + '">ĐIỂM DANH</button>';
+          }
           return '<li><span class="gv-no">' + esc(l.number || "") + '</span><span class="gv-t">' + esc(l.title) + '</span><span class="gv-act">' + act + "</span></li>";
         }).join("") + "</ul></div>";
     }).join("") || '<div class="state"><h3>Chưa có bài học</h3></div>';
@@ -157,22 +158,62 @@
     var q = window.qrcode(0, "M"); q.addData(text); q.make();
     return q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
   }
+  function hm(t) { return new Date(t).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }); }
   function showPin(key) {
     var pin = pins[key]; if (!pin) return;
-    var el = document.createElement("div");
-    el.className = "pin-show"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Mã PIN mở bài");
+    var el = document.createElement("div"), timer = null, poll = null;
+    el.className = "pin-show"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Mã QR điểm danh cuối buổi");
     el.innerHTML = '<div class="ps-title">' + esc(titleOf(key)) + '</div>' +
       '<div class="ps-row"><div class="ps-qr">' + qrSVG(lessonLink(key, pin.pin)) + '</div>' +
-      '<div><div class="ps-help">Quét QR bằng camera điện thoại<br>hoặc vào bài trên web, gõ mã PIN</div><div class="ps-pin">' + esc(pin.pin.slice(0, 3) + " " + pin.pin.slice(3)) + "</div>" +
-      '<div class="ps-help">Mã dùng tới <b>' + new Date(pin.exp).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + "</b></div></div></div>" +
-      '<div class="btn-row"><button class="btn btn-ghost" data-x>THU NHỎ</button><button class="btn btn-ghost" data-fs>TOÀN MÀN HÌNH</button><button class="btn btn-ghost" data-closepin>ĐÓNG MÃ</button></div>';
+      '<div><div class="ps-help">Quét QR bằng camera điện thoại<br>hoặc vào web, bấm <b>Điểm danh / Nhập mã</b></div><div class="ps-pin">' + esc(pin.pin.slice(0, 3) + " " + pin.pin.slice(3)) + "</div>" +
+      '<div class="ps-help">Còn <b class="ps-left">5:00</b> · Đã điểm danh: <b class="ps-count">0</b></div></div></div>' +
+      '<div class="ps-names"></div>' +
+      '<div class="btn-row"><button class="btn btn-ghost" data-x>THU NHỎ</button><button class="btn btn-ghost" data-fs>TOÀN MÀN HÌNH</button><button class="btn btn-ghost" data-closepin>KẾT THÚC SỚM</button></div>';
     document.body.appendChild(el);
-    function bye() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} el.remove(); document.removeEventListener("keydown", esc1); }
+    var left = el.querySelector(".ps-left"), count = el.querySelector(".ps-count"), names = el.querySelector(".ps-names");
+    function tick() {
+      var ms = pin.exp - Date.now();
+      if (ms <= 0) {
+        clearInterval(timer);
+        el.querySelector(".ps-row").innerHTML = '<div><div class="ps-pin">HẾT GIỜ</div><div class="ps-help">Đã điểm danh: <b>' + esc(count.textContent) + '</b> bạn</div>' +
+          '<div class="btn-row" style="justify-content:center;margin-top:16px"><button class="btn btn-lime" data-again>MỞ THÊM 5 PHÚT (MÃ MỚI)</button></div></div>';
+        el.querySelector("[data-again]").addEventListener("click", function (e) { bye(); openPin(key, e.target); });
+        setTimeout(refresh, 1500);
+        return;
+      }
+      var sec = Math.ceil(ms / 1000);
+      left.textContent = Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2);
+    }
+    function refresh() {
+      gate("attendance", "&pin=" + encodeURIComponent(pin.pin)).then(function (d) {
+        var rows = d.rows || [];
+        el.querySelectorAll(".ps-count").forEach(function (c) { c.textContent = rows.length; });
+        names.innerHTML = rows.slice(-12).reverse().map(function (r) { return "<span>" + esc(r.ten) + "</span>"; }).join("");
+      }).catch(function () {});
+    }
+    timer = setInterval(tick, 1000); tick();
+    poll = setInterval(function () { if (pin.exp > Date.now() - 2000) refresh(); }, 5000); refresh();
+    function bye() { clearInterval(timer); clearInterval(poll); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} el.remove(); document.removeEventListener("keydown", esc1); drawLessons(); }
     function esc1(e) { if (e.key === "Escape") bye(); }
     document.addEventListener("keydown", esc1);
     el.querySelector("[data-x]").addEventListener("click", bye);
     el.querySelector("[data-fs]").addEventListener("click", function () { try { el.requestFullscreen(); } catch (e) {} });
     el.querySelector("[data-closepin]").addEventListener("click", function () { bye(); closePin(key); });
+  }
+  /* Danh sách điểm danh của một bài, chia theo buổi (mỗi lần mở QR là một buổi) */
+  function showList(key) {
+    var m = H.modal("Điểm danh · " + titleOf(key), '<div class="state" role="status">Đang tải…</div>',
+      '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(LINKS[0].href) + '">MỞ SHEET (tab DIEM_DANH)</a>');
+    var body = m.querySelector(".modal-body") || m;
+    gate("attendance", "&lesson=" + encodeURIComponent(key)).then(function (d) {
+      var rows = d.rows || [], groups = {}, order = [];
+      rows.forEach(function (r) { if (!groups[r.pin]) { groups[r.pin] = []; order.push(r.pin); } groups[r.pin].push(r); });
+      body.innerHTML = order.length ? order.reverse().map(function (pinNo) {
+        var g = groups[pinNo], d0 = new Date(g[0].t);
+        return '<h3 style="margin-top:18px">Buổi ' + d0.toLocaleDateString("vi-VN") + " · " + hm(g[0].t) + " · " + g.length + ' bạn</h3><table class="gv-table"><thead><tr><th>#</th><th>MSSV</th><th>Họ và tên</th><th>Giờ</th></tr></thead><tbody>' +
+          g.map(function (r, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc(r.mssv) + "</td><td>" + esc(r.ten) + "</td><td>" + hm(r.t) + "</td></tr>"; }).join("") + "</tbody></table>";
+      }).join("") : '<div class="state"><h3>Chưa có buổi điểm danh nào</h3><p>Bấm "QR cuối buổi" để bắt đầu.</p></div>';
+    }).catch(function (e) { body.innerHTML = '<div class="state error"><h3>Không tải được</h3><p>' + esc(e.message) + "</p></div>"; });
   }
   function openPin(key, btn) {
     btn.disabled = true; btn.textContent = "ĐANG MỞ…";
@@ -182,7 +223,7 @@
   }
   function closePin(key) {
     gate("close", "&lesson=" + encodeURIComponent(key)).then(function () {
-      delete pins[key]; drawLessons(); H.toast("Đã đóng mã. Bạn nào đã vào thì vẫn giữ bài.");
+      delete pins[key]; drawLessons(); H.toast("Đã kết thúc. Bạn nào đã điểm danh vẫn giữ bài.");
     }).catch(function (e) { H.toast("Không đóng được: " + e.message, "err"); });
   }
 
@@ -220,11 +261,12 @@
     });
   }
   document.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-open],[data-close],[data-show]");
+    var b = e.target.closest("[data-open],[data-close],[data-show],[data-list]");
     if (!b || !root.contains(b)) return;
     if (b.dataset.open) openPin(b.dataset.open, b);
     else if (b.dataset.close) closePin(b.dataset.close);
     else if (b.dataset.show) showPin(b.dataset.show);
+    else if (b.dataset.list) showList(b.dataset.list);
   });
 
   if (H.store.get("gv")) render(); else lockScreen("");

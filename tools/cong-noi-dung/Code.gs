@@ -4,9 +4,10 @@
  *
  * - Sheet nội dung, Sheet trò chơi, thư mục PDF: RIÊNG TƯ. Website chỉ lấy được qua cổng này.
  * - Bài mở cho cả lớp: cột mo_cho_sv = Có (như trước).
- * - Bài còn lại: giảng viên bấm "Mở bài" ở Góc giáo viên → mã PIN 6 số + QR (giống Kahoot).
- *   Sinh viên nhập PIN/quét QR → máy đó nhận "vé" của bài (chữ ký HMAC, chỉ cổng tạo được).
- *   PIN giữ tới khi bấm "Đóng" hoặc hết giờ. Ai đã có vé thì vẫn vào được bài đó.
+ * - Cuối buổi giảng viên bấm "Mở bài" ở Góc giáo viên → mã PIN 6 số + QR, sống 5 phút.
+ *   Sinh viên quét QR/gõ PIN + MSSV + họ tên → được ĐIỂM DANH (tab DIEM_DANH) và máy đó nhận
+ *   "vé" của bài (chữ ký HMAC, chỉ cổng tạo được) để xem và tải tài liệu. Mỗi máy chỉ điểm danh
+ *   1 MSSV mỗi buổi, mỗi MSSV chỉ 1 máy. Ai đã có vé thì vẫn vào được bài đó về sau.
  * - Bài chưa có vé: cổng chỉ trả tên bài. Không trả nội dung, PDF, bài tập, câu hỏi trò chơi.
  *
  * Cài đặt một lần: dán file này vào dự án Apps Script mới, sửa dòng TEACHER_CODE,
@@ -17,7 +18,8 @@ var TEACHER_CODE = '__TEACHER_CODE__';                                  // mã g
 var CONTENT_SHEET_ID = '1eR433X4ddvZlGn4_L5z0P9754qtMr7fsQScr7eoRIhc';  // HUONG ACADEMY – Nội dung website
 var GAMES_SHEET_ID = '1hDoGQecR1fkBwJt00_slGkMpX96vib41BL0ytUKF9ho';    // HUONG ACADEMY – Trò chơi
 var DOC_FOLDER_ID = '15bHJfw5ommfW73v8FWR0Pj_KRkI8Zy3W';                // thư mục Drive HUONG ACADEMY (PDF)
-var PIN_HOURS = 2;
+var PIN_MINUTES = 5;      // mã QR/PIN cuối buổi sống 5 phút
+var ATTEND_TAB = 'DIEM_DANH'; // tab điểm danh trong Sheet nội dung (riêng tư)
 
 var LOCK_RE = /^(không|khong|no|0|đóng|dong|chưa|chua)$/i;
 var HIDE_RE = /^(không|khong|ẩn|an|no|0|false)$/i;
@@ -32,8 +34,9 @@ function doGet(e) {
       case 'content': return json_(contentFor_(who));
       case 'games': return json_(gamesFor_(who));
       case 'file': return json_(fileFor_(who, p.id));
-      case 'unlock': return json_(unlock_(p.pin, p.dev));
-      case 'open': teacherOnly_(who); return json_(openPin_(p.lesson, Number(p.hours) || PIN_HOURS));
+      case 'unlock': return json_(unlock_(p.pin, p.dev, p.mssv, p.ten));
+      case 'open': teacherOnly_(who); return json_(openPin_(p.lesson, Number(p.minutes) || PIN_MINUTES));
+      case 'attendance': teacherOnly_(who); return json_(attendance_(p.pin, p.lesson));
       case 'close': teacherOnly_(who); return json_(closePin_(p.lesson));
       case 'pins': teacherOnly_(who); return json_({ pins: activePins_() });
       case 'ping': return json_({ ok: true, teacher: who.teacher });
@@ -78,7 +81,7 @@ function activePins_() {
   var pins = pins_();
   return Object.keys(pins).map(function (pin) { return { pin: pin, lesson: pins[pin].lesson, exp: pins[pin].exp }; });
 }
-function openPin_(lesson, hours) {
+function openPin_(lesson, minutes) {
   lesson = String(lesson || '').toLowerCase();
   if (!/^[a-z0-9-]+\/[\w-]+$/.test(lesson)) throw new Error('Mã bài không đúng');
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -87,8 +90,8 @@ function openPin_(lesson, hours) {
     Object.keys(pins).forEach(function (k) { if (pins[k].lesson === lesson) delete pins[k]; });
     var pin;
     do { pin = String(Math.floor(100000 + Math.random() * 900000)); } while (pins[pin]);
-    var exp = Date.now() + Math.min(Math.max(hours, 0.25), 12) * 3600 * 1000;
-    pins[pin] = { lesson: lesson, exp: exp };
+    var exp = Date.now() + Math.min(Math.max(minutes, 1), 180) * 60 * 1000;
+    pins[pin] = { lesson: lesson, exp: exp, at: Date.now() };
     savePins_(pins);
     return { pin: pin, lesson: lesson, exp: exp };
   } finally { lock.releaseLock(); }
@@ -102,16 +105,63 @@ function closePin_(lesson) {
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
-function unlock_(pin, dev) {
+function cleanId_(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15); }
+function cleanName_(s) { return String(s || '').replace(/[\u0000-\u001f<>=+@]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60); }
+
+/* Quét QR / gõ PIN cuối buổi: điểm danh + nhận vé của bài */
+function unlock_(pin, dev, mssv, ten) {
   dev = String(dev || '').replace(/[^\w-]/g, '').slice(0, 40);
   if (dev.length < 16) throw new Error('Thiết bị không hợp lệ');
+  mssv = cleanId_(mssv); ten = cleanName_(ten);
+  if (mssv.length < 5) return { ok: false, error: 'Nhập MSSV (ít nhất 5 ký tự)' };
+  if (ten.length < 4) return { ok: false, error: 'Nhập họ và tên' };
   // chống đoán mò: quá nhiều lần sai trong 1 phút thì tạm khóa
   var c = CacheService.getScriptCache(), slot = 'fail:' + Math.floor(Date.now() / 60000);
   var fails = Number(c.get(slot) || 0);
   if (fails > 120) throw new Error('Nhập sai quá nhiều, thử lại sau 1 phút');
-  var hit = pins_()[String(pin || '').replace(/\D/g, '')];
-  if (!hit) { c.put(slot, String(fails + 1), 120); return { ok: false, error: 'Mã PIN không đúng hoặc đã đóng' }; }
-  return { ok: true, lesson: hit.lesson, pass: hit.lesson + '.' + sign_(hit.lesson, dev) };
+  pin = String(pin || '').replace(/\D/g, '');
+  var hit = pins_()[pin];
+  if (!hit) { c.put(slot, String(fails + 1), 120); return { ok: false, error: 'Mã PIN không đúng hoặc đã hết 5 phút' }; }
+  var pass = hit.lesson + '.' + sign_(hit.lesson, dev);
+
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    // mỗi buổi (mỗi PIN): 1 máy = 1 MSSV, 1 MSSV = 1 máy
+    var byDev = 'd:' + pin + ':' + dev, byId = 'm:' + pin + ':' + mssv;
+    var devHas = c.get(byDev), idHas = c.get(byId);
+    if (devHas && devHas !== mssv) return { ok: false, error: 'Máy này đã điểm danh cho MSSV ' + devHas + ' trong buổi này' };
+    if (idHas && idHas !== dev) return { ok: false, error: 'MSSV ' + mssv + ' đã điểm danh trên một máy khác' };
+    if (!devHas) {
+      var sh = attendSheet_(), row = [new Date(), hit.lesson.split('/')[0], hit.lesson.split('/')[1], mssv, ten, pin, dev.slice(0, 8)];
+      sh.appendRow(row.map(function (v, i) { return (i === 3 || i === 4) ? "'" + v : v; }));
+      c.put(byDev, mssv, 21600); c.put(byId, dev, 21600);
+    }
+  } finally { lock.releaseLock(); }
+  return { ok: true, lesson: hit.lesson, pass: pass, mssv: mssv };
+}
+function attendSheet_() {
+  var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName(ATTEND_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(ATTEND_TAB);
+    sh.appendRow(['thoi_gian', 'ma_mon', 'ma_bai', 'mssv', 'ho_ten', 'ma_pin', 'may']);
+    sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm:ss');
+    sh.getRange('D:D').setNumberFormat('@');
+  }
+  return sh;
+}
+/* Danh sách điểm danh của một buổi (theo PIN) hoặc mọi buổi của một bài (cho Góc giáo viên) */
+function attendance_(pin, lesson) {
+  var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(ATTEND_TAB);
+  if (!sh || sh.getLastRow() < 2) return { rows: [] };
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues(), out = [];
+  pin = String(pin || ''); lesson = String(lesson || '').toLowerCase();
+  v.forEach(function (r) {
+    var key = String(r[1]).toLowerCase() + '/' + String(r[2]);
+    if ((pin && String(r[5]) === pin) || (!pin && lesson && key === lesson))
+      out.push({ t: r[0] instanceof Date ? r[0].getTime() : String(r[0]), mssv: String(r[3]).replace(/^'/, ''), ten: String(r[4]).replace(/^'/, ''), pin: String(r[5]) });
+  });
+  return { rows: out };
 }
 
 /* ================= Đọc Sheet ================= */

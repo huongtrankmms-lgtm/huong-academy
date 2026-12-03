@@ -95,8 +95,9 @@
   function cacheId() { return GATE ? GATE + "|" + Object.keys(passes()).sort().join(",") + "|" + (ls("ha.gv") ? "gv" : "") : SHEET_ID; }
   function clearCache() { try { sessionStorage.removeItem(CACHE_KEY); sessionStorage.removeItem(CACHE_KEY + ".fail"); sessionStorage.removeItem("ha.gamesCache"); } catch (e) {} dataPromise = null; }
   // Nhập mã PIN giảng viên đưa trên lớp → nhận vé của bài đó
-  function unlock(pin) {
-    return fetchGate("unlock", "&pin=" + encodeURIComponent(String(pin || "").replace(/\D/g, ""))).then(function (d) {
+  function unlock(pin, mssv, ten) {
+    return fetchGate("unlock", "&pin=" + encodeURIComponent(String(pin || "").replace(/\D/g, "")) +
+      "&mssv=" + encodeURIComponent(mssv || "") + "&ten=" + encodeURIComponent(ten || "")).then(function (d) {
       if (!d.ok) throw new Error(d.error || "Mã PIN không đúng");
       var p = passes(); p[d.lesson] = d.pass; ls("ha.passes", JSON.stringify(p));
       clearCache();

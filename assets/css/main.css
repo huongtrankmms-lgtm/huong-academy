@@ -637,3 +637,10 @@ kbd { font-family: var(--font-body); font-size: 0.78rem; border: 1px solid var(-
 .pin-show .ps-pin { font: 800 clamp(3rem, 12vw, 9rem)/1 var(--font-body); letter-spacing: 0.08em; color: var(--lime); font-variant-numeric: tabular-nums; }
 .pin-show .ps-help { color: var(--text-2); font-size: clamp(0.95rem, 2vw, 1.3rem); }
 .pin-show .ps-help b { color: #fff; }
+.pin-fields { text-align: left; }
+.pin-fields .pin-input { margin: 0; max-width: none; }
+.pin-show .ps-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 1100px; min-height: 32px; }
+.pin-show .ps-names span { padding: 4px 12px; border-radius: 999px; background: rgba(212,255,36,0.12); color: var(--lime); font-weight: 600; font-size: 0.95rem; }
+.gv-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.gv-table th, .gv-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.gv-table th { color: var(--muted); font-weight: 600; }
