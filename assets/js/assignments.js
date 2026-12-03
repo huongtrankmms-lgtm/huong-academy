@@ -88,6 +88,25 @@
     };
   }
 
+  // Sinh viên: trang gọn. Chỉ bài đang mở + bài em đã nộp (biên nhận lưu trên máy này). Bài chưa mở không hiện.
+  function receipts() { try { return JSON.parse(localStorage.getItem("ha.receipts") || "[]") || []; } catch (e) { return []; } }
+  function student() {
+    var f = fCourse && fCourse.closest(".filters"); if (f) f.style.display = "none";
+    jump.innerHTML = ""; jump.style.display = "none";
+    var lead = H.$(".page-hero .lead"); if (lead) lead.textContent = "Nộp bài bằng mã PIN giảng viên đưa trên lớp.";
+    var open = items.filter(function (it) { return !it.locked; });
+    var mine = receipts();
+    var html = "";
+    if (open.length) html += '<section class="bt-group"><h2>Bài đang mở</h2><div class="bt-list">' + open.map(card).join("") + "</div></section>";
+    if (mine.length) html += '<section class="bt-group"><h2>Bài em đã nộp</h2><div class="bt-list">' + mine.map(function (r) {
+      var at = r.at ? new Date(r.at) : null;
+      return '<article class="task bt-card bt-mine"><h3>' + esc(r.title || "Bài nộp") + "</h3>" +
+        '<p class="bt-lock-line">Mã biên nhận <b class="bt-code">' + esc(r.code || "") + "</b>" +
+        (at && !isNaN(at) ? ' · <span class="muted">' + esc(at.toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" })) + "</span>" : "") + "</p></article>";
+    }).join("") + "</div></section>";
+    root.innerHTML = html || '<div class="state"><h3>Chưa có bài nào đang mở</h3><p style="margin:0">Khi giảng viên mở bài trên lớp, em bấm Nộp bài và nhập mã PIN.</p></div>';
+  }
+
   function load() {
     H.showLoading(root, "Đang tải bài tập…");
     Promise.all([H.getCourses(), H.loadJSON("content/assignments.json")]).then(function (r) {
@@ -96,6 +115,8 @@
       courses = r[0].filter(function (c) { return have[c.id]; });
       r[0].forEach(function (c) { names[c.id] = c.title; });
       items = (r[1].items || []).filter(function (it) { return names[it.course]; });
+      var TI = window.HA_SHEET && window.HA_SHEET.teacherInfo && window.HA_SHEET.teacherInfo();
+      if (!TI) { student(); return; }
       chips();
       if (!items.length) { root.innerHTML = '<div class="state"><h3>Chưa có bài tập</h3><p style="margin:0">Giảng viên sẽ đưa bài tập và lịch thi lên khi đến lịch.</p></div>'; jump.innerHTML = ""; return; }
       draw();
