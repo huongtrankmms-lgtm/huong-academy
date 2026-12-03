@@ -16,7 +16,7 @@ window.HA_CONFIG = {
   // Đợt 2: Project URL + publishable (anon) key của Supabase
   // Link /exec của "Cổng nội dung" (Apps Script của giảng viên, tools/cong-noi-dung/Code.gs).
   // Có link này: web đọc nội dung qua cổng, bài chưa mở bị khóa thật trên máy chủ Google.
-  contentGateUrl: "",
+  contentGateUrl: "https://script.google.com/macros/s/AKfycbyPR78dviklD-wTK6kHz23t3O_NugAUde4-O3s007ngULSLQMeWK37rHQe6XxA0RIzzxA/exec",
   supabaseUrl: "",
   supabasePublishableKey: "",
   // Thư viện supabase-js: phiên bản cố định + mã kiểm tra SRI (chỉ nạp khi Đợt 2 bật).
