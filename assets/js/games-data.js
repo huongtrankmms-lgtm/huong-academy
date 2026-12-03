@@ -300,7 +300,7 @@
     start: function (set, mode, ten, mssv) { return window.HA_SHEET.fetchGate("lbstart", q_({ bo: set.id, title: set.title, mode: mode, ten: ten, mssv: mssv }), 1, { timeout: 15000 }); },
     // câu vừa hiện: máy chủ ghi giờ để tự đo thời gian trả lời (chống sửa giờ trên máy)
     q: function (sid, qid) { return window.HA_SHEET.fetchGate("lbq", q_({ run: sid, q: qid }), 2, { timeout: 15000 }); },
-    save: function (sid) { return window.HA_SHEET.fetchGate("lbsave", q_({ run: sid }), 2, { timeout: 20000 }); },
+    save: function (sid) { return window.HA_SHEET.fetchGate("lbsave", q_({ run: sid }), 1, { timeout: 40000 }); },
     top: function (bo, mode) { return window.HA_SHEET.fetchGate("lb", q_({ bo: bo, mode: mode, t: Date.now() }), 1, { timeout: 20000 }); },
     full: function (bo, mode) { return window.HA_SHEET.fetchGate("lbfull", q_({ bo: bo, mode: mode, t: Date.now() }), 1, { timeout: 30000 }); },
     reset: function (bo) { return window.HA_SHEET.fetchGate("lbreset", q_({ bo: bo, t: Date.now() }), 0, { timeout: 20000 }); }

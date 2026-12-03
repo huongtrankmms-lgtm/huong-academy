@@ -170,14 +170,25 @@ function unlock_(pin, dev, mssv, ten) {
   if (devHas && devHas !== mssv) return { ok: false, error: 'Máy này đã điểm danh cho MSSV ' + devHas + ' trong buổi này' };
   if (idHas && idHas !== dev) return { ok: false, error: 'MSSV ' + mssv + ' đã điểm danh trên một máy khác' };
   if (!devHas) {
+    writeAttend_(hit.lesson, mssv, ten, pin, dev.slice(0, 8), lop); // ghi xong mới đánh dấu (lỗi thì bấm lại vẫn ghi được)
     c.put(byDev, mssv, 21600); c.put(byId, dev, 21600);
-    writeAttend_(hit.lesson, mssv, ten, pin, dev.slice(0, 8), lop);
   }
   return { ok: true, lesson: hit.lesson, pass: pass, mssv: mssv, ten: ten };
 }
+/* Ghi thêm 1 dòng an toàn khi cả lớp gửi cùng lúc.
+   Thử 40 máy (03/12): appendRow chạy song song làm MẤT dòng (40 bạn điểm danh "thành công" nhưng chỉ còn 6 dòng).
+   Nên mọi lần ghi dòng mới đều xếp hàng qua 1 khóa ngắn (chỉ bước ghi, không đọc gì trong khóa). */
+function appendSafe_(sh, row) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) throw new Error('Đang có quá nhiều người gửi cùng lúc, máy sẽ tự thử lại');
+  try {
+    sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+}
 function writeAttend_(lesson, mssv, ten, pin, may, lop) {
   var row = [new Date(), lesson.split('/')[0], lesson.split('/')[1], "'" + mssv, "'" + ten, pin, may, lop || ''];
-  attendSheet_().appendRow(row);
+  appendSafe_(attendSheet_(), row);
 }
 /* Giảng viên điểm danh tay cho bạn không có điện thoại (trong buổi đang mở hoặc buổi đã qua) */
 function manual_(pin, mssv, ten) {
@@ -709,8 +720,7 @@ function submit_(b) {
     mem.push(id + (roster.count && roster.byId[id] ? ' ' + roster.byId[id].ten : ''));
   });
   var code = receipt_(), maNop = Utilities.getUuid().replace(/-/g, '').slice(0, 12), now = new Date();
-  // Không khóa toàn máy chủ: appendRow tự an toàn khi nhiều người ghi cùng lúc.
-  // (Thử 40 máy nộp cùng lúc: bản cũ giữ khóa khi đọc cả tab → 14/40 bị "chờ khóa quá lâu".)
+  // Đọc ngoài khóa, chỉ bước ghi dòng mới xếp hàng (bản cũ giữ khóa cả lúc đọc → 40 máy: 14 bạn lỗi "chờ khóa quá lâu").
   var sh = submitSheet_(), head = subHead_(sh);
   var lan = subRows_(g.task, sh).filter(function (s) { return s.mssv === g.mssv; }).length + 1;
   var o = { thoi_gian: now, ma_nop: maNop, ma_bt: g.task, ma_mon: g.r.ma_mon || '', tieu_de: "'" + String(g.r.tieu_de || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 200),
@@ -718,7 +728,7 @@ function submit_(b) {
     so_file: ids.length, ten_file: names.length ? "'" + names.join(' | ').replace(/^[=+@-]/, '') : '',
     link_thu_muc: folder.getUrl(), link_ngoai: link ? "'" + link : '', tre_han: g.late ? 'Muộn ' + g.late + ' phút' : 'Đúng hạn',
     lan_nop: lan, diem: '', nhan_xet: '', ma_bien_nhan: code, may: g.dev.slice(0, 8), id_file: ids.join(',') };
-  sh.appendRow(head.map(function (h) { return o.hasOwnProperty(h) ? o[h] : ''; }));
+  appendSafe_(sh, head.map(function (h) { return o.hasOwnProperty(h) ? o[h] : ''; }));
   return { ok: true, code: code, at: now.getTime(), late: g.late, lan: lan, files: names, link: link, members: mem, tieu_de: g.r.tieu_de || '' };
 }
 function receipt_() {
@@ -838,7 +848,7 @@ function audit_(viec, row, d0, d1, n0, n1) {
     sh.setFrozenRows(1);
     sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm:ss');
   }
-  sh.appendRow([new Date(), viec, row.ma_nop, row.ma_bt, "'" + row.mssv, "'" + row.ho_ten, d0, d1, n0 ? "'" + n0 : '', n1 ? "'" + n1 : '']);
+  appendSafe_(sh, [new Date(), viec, row.ma_nop, row.ma_bt, "'" + row.mssv, "'" + row.ho_ten, d0, d1, n0 ? "'" + n0 : '', n1 ? "'" + n1 : '']);
 }
 function published_() {
   var raw = PropertiesService.getScriptProperties().getProperty('XPUB');
@@ -973,10 +983,10 @@ function lbSave_(sid) {
   var st = JSON.parse(raw);
   if (!st.saved) {
     if (!st.order.length) return { ok: false, error: 'Chưa trả lời câu nào' };
-    st.saved = true; c.put('lb:' + sid, JSON.stringify(st), 7200);
     var safe = function (x) { x = String(x || ''); return /^[=+\-@]/.test(x) ? "'" + x : x; };
-    lbSheet_().appendRow([new Date(), st.bo, safe(st.title), st.mode === 'timed' ? 'Thử thách' : 'Luyện tập', st.mssv, safe(st.ten), st.score, st.right, st.order.length,
+    appendSafe_(lbSheet_(), [new Date(), st.bo, safe(st.title), st.mode === 'timed' ? 'Thử thách' : 'Luyện tập', st.mssv, safe(st.ten), st.score, st.right, st.order.length,
       Math.round((Date.now() - st.t0) / 1000), st.order.map(function (x, i) { return (i + 1) + x + (st.sec && st.sec[i] != null ? '(' + st.sec[i] + 's)' : ''); }).join(' '), st.dev]);
+    st.saved = true; c.put('lb:' + sid, JSON.stringify(st), 7200); // ghi xong mới đánh dấu đã lưu
     c.remove('lbtop:' + st.bo + ':' + st.mode);
   }
   return { ok: true, score: st.score, right: st.right, total: st.order.length };
