@@ -21,7 +21,7 @@ function ktAppend_(ss, tab, obj) {
   sh.appendRow(head.map(function (h) { return obj.hasOwnProperty(h) ? obj[h] : ''; }));
 }
 function ktClear_() {
-  clearCache_('full'); clearCache_('games'); clearCache_('roster'); clearCache_('taught');
+  clearCache_('full'); clearCache_('games'); clearCache_('roster');
 }
 function ktSetup() {
   var pr = PropertiesService.getScriptProperties();
@@ -57,7 +57,8 @@ function ktRun() {
     ok('PIN sai bị từ chối', !unlock_('000000', B, 'TEST0002', 'TEST SV 2').ok);
     var m = manual_(P.pin, 'TEST0002', 'TEST SV 2'); ok('GV điểm danh tay', m.ok);
     ok('Danh sách buổi có 2 bạn', attendance_(P.pin, '').rows.length === 2);
-    clearCache_('taught'); ok('Bài TEST hiện "Đã dạy"', taught_().indexOf(L) >= 0);
+    setStatus_(L, 'done'); ok('GV bấm HOÀN TẤT → SV thấy Hoàn tất', find(gv).trang_thai === 'Hoàn tất');
+    setStatus_(L, ''); ok('GV bấm CHƯA HỌC → xóa trạng thái', !find(gv).trang_thai);
     closePin_(L); ok('Đóng PIN → không điểm danh được nữa', !unlock_(P.pin, B, 'TEST0004', 'TEST SV 4').ok);
     var X = examOpen_(KT_LESSON, 5), D = 'devXXXXXXXXXXXXXXXXXX';
     var ec = examCheck_(X.pin, D, 'TEST0001', 'TEST SV 1'); ok('Mở nộp bài, SV vào đề', ec.ok, ec.error);

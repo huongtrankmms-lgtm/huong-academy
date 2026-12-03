@@ -232,13 +232,15 @@
       // Cột mo_cho_sv: chỉ "Có" mới mở cho cả lớp. Để trống, "Không" hay gõ khác = khóa (sinh viên chỉ thấy tên bài).
       var locked = !/^(có|co|yes|mở|mo|x)$/i.test(String(r.mo_cho_sv || "").trim());
       byNo[cid + "#" + String(r.so_bai || "").trim()] = { id: lid, locked: locked };
+      // trạng thái do giảng viên tự bấm (cột trang_thai): Hoàn tất / Đang học / (trống = chưa học)
+      var tt = String(r.trang_thai || "").toLowerCase(), status = /ho[aà]n|xong|done/.test(tt) ? "done" : /đang|dang|doing/.test(tt) ? "doing" : "";
       if (locked) {
-        ch.lessons.push({ id: lid, title: r.ten_bai || lid, summary: "", duration: "", number: r.so_bai || "", locked: true });
+        ch.lessons.push({ id: lid, title: r.ten_bai || lid, summary: "", duration: "", number: r.so_bai || "", locked: true, status: status });
         lessons[cid + "/" + lid] = { id: lid, course: cid, title: r.ten_bai || lid, number: r.so_bai || "", locked: true };
         if (r.link_slide) lockedUrls[String(r.link_slide).trim()] = 1;
         return;
       }
-      ch.lessons.push({ id: lid, title: r.ten_bai || lid, summary: r.tom_tat || "", duration: r.thoi_luong || "", number: r.so_bai || "" });
+      ch.lessons.push({ id: lid, title: r.ten_bai || lid, summary: r.tom_tat || "", duration: r.thoi_luong || "", number: r.so_bai || "", status: status });
       var L = {
         id: lid, course: cid, title: r.ten_bai || lid, number: r.so_bai || "", duration: r.thoi_luong || "",
         intro: r.gioi_thieu || "", objectives: lines(r.muc_tieu), sections: sections(r.noi_dung),
@@ -314,7 +316,7 @@
     var idAtStart = cacheId();
     var getTabs = GATE ? fetchGate("content").then(function (d) {
       var t = d.tabs || {};
-      if (d.teacher) { teacherInfo = { openAll: d.openAll || [], taught: d.taught || [], pins: d.pins || [] }; }
+      if (d.teacher) { teacherInfo = { openAll: d.openAll || [], pins: d.pins || [] }; }
       return { MON_HOC: t.MON_HOC || [], BAI_HOC: t.BAI_HOC || [], TAI_LIEU: t.TAI_LIEU || [], BAI_TAP: t.BAI_TAP || [], THONG_BAO: t.THONG_BAO || [] };
     }) : Promise.all(TABS.map(fetchTab).concat([fetchTab("BAI_TAP").catch(function () { return []; })])).then(function (res) {
       var tabs = {}; TABS.forEach(function (n, i) { tabs[n] = res[i]; });

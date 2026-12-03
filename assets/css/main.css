@@ -367,10 +367,9 @@ a.course-card:hover .cover img { transform: scale(1.05); }
 .lesson-link .lock-tag { flex: none; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.18)); color: var(--text-2); }
 .lesson-link .l-body { flex: 1; min-width: 0; }
 /* tiến độ bài học */
-.lesson-link .prog-tag { flex: none; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+.lesson-link .prog-tag { flex: none; font-family: var(--font-head); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
 .prog-tag.done { background: rgba(95, 224, 166, 0.14); color: var(--ok); border: 1px solid rgba(95, 224, 166, 0.4); }
 .prog-tag.doing { background: var(--lime-soft); color: var(--lime); border: 1px solid rgba(212, 255, 36, 0.35); }
-.prog-tag.taught { background: var(--blue-soft); color: #9fc0ff; border: 1px solid rgba(58, 123, 255, 0.45); }
 .prog-tag.todo { color: var(--faint); border: 1px dashed var(--line-strong); }
 .course-prog { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
 .course-prog .cp-text { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 0.95rem; }
@@ -378,6 +377,17 @@ a.course-card:hover .cover img { transform: scale(1.05); }
 .prog-tag .half, .course-prog .half { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 5px; vertical-align: -0.08em; border-radius: 50%; border: 1.5px solid var(--lime); background: linear-gradient(90deg, var(--lime) 50%, transparent 50%); }
 .course-prog .cp-bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
 .course-prog .cp-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--blue-2), var(--lime)); transition: width .6s ease; }
+/* máy giảng viên: công tắc trạng thái từng bài (cùng kiểu SINH VIÊN | GIẢNG VIÊN) */
+.lesson-list li.has-st { display: flex; align-items: center; gap: 8px; }
+.lesson-list li.has-st .lesson-link { flex: 1; min-width: 0; }
+.st-switch { display: inline-flex; flex: none; border: 1px solid rgba(255,255,255,0.22); border-radius: 999px; padding: 3px; background: rgba(255,255,255,0.04); }
+.st-switch button { border: 0; background: transparent; color: rgba(255,255,255,0.7); font: 700 0.66rem/1 var(--font-head), system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; padding: 8px 10px; border-radius: 999px; cursor: pointer; min-height: 32px; white-space: nowrap; }
+.st-switch button:hover { color: #fff; }
+.st-switch button[data-st="done"][aria-pressed="true"] { background: var(--ok); color: #03140c; }
+.st-switch button[data-st="doing"][aria-pressed="true"] { background: var(--lime); color: #030407; }
+.st-switch button[data-st=""][aria-pressed="true"] { background: rgba(255,255,255,0.16); color: #fff; }
+.st-switch.busy { opacity: .6; pointer-events: none; }
+@media (max-width: 720px) { .lesson-list li.has-st { flex-wrap: wrap; gap: 2px 8px; } .lesson-list li.has-st .st-switch { margin: 0 0 10px 62px; } }
 @media (max-width: 480px) { .lesson-link .prog-tag { font-size: 0.66rem; padding: 3px 7px; } }
 .lesson-link .l-body b { display: block; font-weight: 600; font-size: 0.97rem; }
 .lesson-link .l-body small { color: var(--faint); font-size: 0.82rem; }

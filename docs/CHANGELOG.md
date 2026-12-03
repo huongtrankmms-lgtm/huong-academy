@@ -132,4 +132,5 @@ Theo TDD v3, mục 9.1, 9.2, 9.3, 9.5 và 10.1.
 ## 03/12 chiều (tiếp): chống gian lận game + tiến độ bài học
 - Game có bảng xếp hạng: máy chủ tự đo thời gian trả lời (ghi giờ lúc câu hiện, op `lbq`), không tin số giây máy gửi lên. Bỏ bước ghi giờ = chỉ được điểm tối thiểu. Câu của bộ khác không được cộng. Mỗi câu chấm 1 lần.
 - Bảng xếp hạng bắt buộc MSSV; có DANH_SACH thì tên lấy theo danh sách lớp, MSSV lạ bị chặn. Cột tung_cau ghi số giây từng câu, VD `1Đ(4s) 2S(12s)`.
-- Trang môn: dấu ✅ Đã học (đã điểm danh hoặc mở hết tài liệu của bài), Đang học (đã vào bài, chưa xong), 🔒 Chưa mở + thanh "Đã học x/y bài". Máy giảng viên: "✓ Đã dạy" (bài mở cho cả lớp hoặc đã có điểm danh) / "Chưa dạy".
+- Trang môn: trạng thái bài do GIẢNG VIÊN TỰ BẤM trên máy giảng viên (HOÀN TẤT | ĐANG HỌC | CHƯA HỌC, lưu cột `trang_thai` của BAI_HOC, op `setstatus`); sinh viên chỉ xem nhãn + thanh "Hoàn tất x/y bài". Bài khóa vẫn 🔒 Chưa mở.
+- Thử 40 máy cùng lúc trên dữ liệu TEST: appendRow song song làm MẤT dòng (40 điểm danh chỉ còn 6 dòng; nộp bài mất 24/40; bảng xếp hạng mất 29/40). Sửa: mọi lần ghi dòng mới xếp hàng qua khóa ngắn `appendSafe_`. Thử lại 120 lượt cùng lúc: lưu đủ 100%. Dữ liệu TEST đã xóa, Sheet giống hệt trước kiểm thử (so mã băm từng tab).

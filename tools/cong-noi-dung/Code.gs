@@ -48,6 +48,7 @@ function doGet(e) {
       case 'unlock': return json_(unlock_(p.pin, p.dev, p.mssv, p.ten));
       case 'manual': teacherOnly_(who); return json_(manual_(p.pin, p.mssv, p.ten));
       case 'setopen': teacherOnly_(who); return json_(setOpen_(p.lesson, p.value));
+      case 'setstatus': teacherOnly_(who); return json_(setStatus_(p.lesson, p.value));
       case 'open': teacherOnly_(who); return json_(openPin_(p.lesson, Number(p.minutes) || PIN_MINUTES));
       case 'attendance': teacherOnly_(who); return json_(attendance_(p.pin, p.lesson));
       case 'close': teacherOnly_(who); return json_(closePin_(p.lesson));
@@ -235,6 +236,24 @@ function setOpen_(lesson, value) {
   }
   throw new Error('Không thấy bài ' + lesson + ' trong Sheet');
 }
+/* Giảng viên tự bấm trạng thái bài: HOÀN TẤT | ĐANG HỌC | CHƯA HỌC → cột trang_thai của BAI_HOC (sinh viên chỉ xem) */
+function setStatus_(lesson, value) {
+  lesson = String(lesson || '').toLowerCase();
+  var label = value === 'done' ? 'Hoàn tất' : value === 'doing' ? 'Đang học' : '';
+  var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName('BAI_HOC');
+  var v = sh.getDataRange().getDisplayValues(), head = v[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  var cm = head.indexOf('ma_mon'), cb = head.indexOf('ma_bai'), ct = head.indexOf('trang_thai');
+  if (cm < 0 || cb < 0) throw new Error('Sheet BAI_HOC thiếu cột ma_mon/ma_bai');
+  for (var r = 1; r < v.length; r++) {
+    if (mon_(v[r][cm]) + '/' + String(v[r][cb]).trim().toLowerCase() === lesson) {
+      if (ct < 0) { ct = head.length; sh.getRange(1, ct + 1).setValue('trang_thai'); }
+      sh.getRange(r + 1, ct + 1).setValue(label);
+      clearCache_('full');
+      return { ok: true, status: value === 'done' || value === 'doing' ? value : '' };
+    }
+  }
+  throw new Error('Không thấy bài ' + lesson + ' trong Sheet');
+}
 function clearCache_(key) {
   var c = CacheService.getScriptCache(), keys = [key + ':n'];
   for (var i = 0; i < 20; i++) keys.push(key + ':' + i);
@@ -250,16 +269,6 @@ function attendSheet_() {
     sh.getRange('D:D').setNumberFormat('@');
   }
   return sh;
-}
-/* Bài đã dạy = bài đã có ít nhất 1 lượt điểm danh (cho dấu "Đã dạy" trên máy giảng viên) */
-function taught_() {
-  return cached_('taught', function () {
-    var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(ATTEND_TAB), seen = {};
-    if (sh && sh.getLastRow() > 1) sh.getRange(2, 2, sh.getLastRow() - 1, 2).getValues().forEach(function (r) {
-      var k = String(r[0]).toLowerCase() + '/' + String(r[1]).toLowerCase(); if (r[0] && r[1]) seen[k] = 1;
-    });
-    return Object.keys(seen);
-  });
 }
 /* Danh sách điểm danh của một buổi (theo PIN) hoặc mọi buổi của một bài (cho Góc giảng viên) */
 function attendance_(pin, lesson) {
@@ -388,7 +397,7 @@ function contentFor_(who) {
     return s;
   });
   var out = { tabs: { MON_HOC: t.MON_HOC, BAI_HOC: bai, TAI_LIEU: t.TAI_LIEU.filter(keep), BAI_TAP: bt, THONG_BAO: notices_(t.THONG_BAO) }, teacher: who.teacher };
-  if (who.teacher) { out.openAll = Object.keys(f.openAll); out.pins = activePins_(); out.taught = taught_(); }
+  if (who.teacher) { out.openAll = Object.keys(f.openAll); out.pins = activePins_(); }
   return out;
 }
 

@@ -73,13 +73,6 @@
     addPresentButton(H.$(".page-hero .btn-row", main));
     H.$all("[data-pdf]", main).forEach(function (b) { b.addEventListener("click", function () { H.openPDF({ url: b.dataset.pdf, title: b.dataset.title }); }); });
     H.$all("[data-img]", main).forEach(function (b) { b.addEventListener("click", function () { H.openImage(b.dataset.img, b.dataset.title); }); });
-    // tiến độ: mở hết video + slide + tài liệu của bài = Đã học
-    var pkey = c.id + "/" + id, items = H.$all(".lesson-body [data-pdf], .lesson-body a.resource, .lesson-body .video-facade", main);
-    H.prog.visit(pkey, items.length);
-    items.forEach(function (el) {
-      var mk = function () { H.prog.seen(pkey, el.getAttribute("data-pdf") || el.getAttribute("href") || (el.closest(".video") || el).getAttribute("data-yt") || "video"); };
-      el.addEventListener("click", mk);
-    });
     window.scrollTo(0, 0);
   }
 

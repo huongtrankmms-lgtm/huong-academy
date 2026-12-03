@@ -33,23 +33,6 @@
     set: function (k, v) { try { sessionStorage.setItem("ha." + k, v); } catch (e) {} }
   };
 
-  /* ---------- tiến độ học (lưu trên máy này) ----------
-     ha.prog = { "môn/bài": { v: lần mở cuối, n: số tài liệu của bài, s: { tài liệu đã mở: 1 } } }
-     ✅ Đã học = đã điểm danh bài đó (có vé mở bài) hoặc đã mở hết tài liệu; ◐ Đang học = đã vào bài nhưng chưa xong. */
-  var Prog = {
-    all: function () { try { return JSON.parse(localStorage.getItem("ha.prog") || "{}") || {}; } catch (e) { return {}; } },
-    save: function (o) { try { localStorage.setItem("ha.prog", JSON.stringify(o)); } catch (e) {} },
-    visit: function (key, n) { key = String(key).toLowerCase(); var o = Prog.all(), x = o[key] || { s: {} }; x.v = Date.now(); x.n = n; o[key] = x; Prog.save(o); },
-    seen: function (key, item) { key = String(key).toLowerCase(); var o = Prog.all(), x = o[key] || { s: {}, v: Date.now(), n: 1 }; x.s = x.s || {}; x.s[String(item).slice(0, 200)] = 1; o[key] = x; Prog.save(o); },
-    state: function (key) {
-      key = String(key).toLowerCase();
-      var passes = {}; try { passes = JSON.parse(localStorage.getItem("ha.passes") || "{}") || {}; } catch (e) {}
-      if (passes[key]) return "done";
-      var x = Prog.all()[key]; if (!x) return "";
-      var seen = Object.keys(x.s || {}).length;
-      return seen >= (x.n || 0) && (x.n || 0) > 0 ? "done" : "doing";
-    }
-  };
   function isExternal(u) { return /^https?:\/\//i.test(u || ""); }
   function resolve(u) { return isExternal(u) ? u : url(u); }
 
@@ -565,6 +548,6 @@
     config: CFG, url: url, resolve: resolve, esc: esc, rich: rich, $: $, $all: $all, param: param, store: store,
     icons: I, loadJSON: loadJSON, getCourses: getCourses, findCourse: findCourse, courseCard: courseCard, showLoading: showLoading, showError: showError, done: done,
     toast: toast, modal: modal, closeModal: closeModal, videoHTML: videoHTML, bindVideos: bindVideos,
-    youtubeId: youtubeId, openPDF: openPDF, openImage: openImage, isDrive: isDrive, reveal: reveal, music: Music, prog: Prog
+    youtubeId: youtubeId, openPDF: openPDF, openImage: openImage, isDrive: isDrive, reveal: reveal, music: Music
   };
 })();

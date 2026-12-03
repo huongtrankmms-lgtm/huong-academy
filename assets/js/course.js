@@ -38,19 +38,22 @@
       add("muc-tieu", "Mục tiêu môn học", '<ul class="objectives">' + c.objectives.map(function (o) { return "<li>" + H.rich(o) + "</li>"; }).join("") + "</ul>");
 
     var lessonNo = 0;
-    // Tiến độ: máy giảng viên thấy "Đã dạy" (bài đã mở cho lớp / đã có điểm danh); sinh viên thấy ✅ Đã học / ◐ Đang học
+    // Trạng thái bài do giảng viên tự bấm (HOÀN TẤT | ĐANG HỌC | CHƯA HỌC), lưu ở cột trang_thai; sinh viên chỉ xem
     var TI = window.HA_SHEET && window.HA_SHEET.teacherInfo && window.HA_SHEET.teacherInfo();
-    var taught = {}; if (TI) (TI.openAll || []).concat(TI.taught || []).forEach(function (k) { taught[String(k).toLowerCase()] = 1; });
-    var cnt = { total: 0, done: 0, doing: 0, taught: 0 };
+    var cnt = { total: 0, done: 0, doing: 0 };
+    var ST = [["done", "Hoàn tất"], ["doing", "Đang học"], ["", "Chưa học"]];
+    function stSwitch(l) {
+      return '<div class="st-switch" role="group" aria-label="Trạng thái bài ' + esc(l.title) + '" data-lesson="' + esc(c.id + "/" + l.id) + '">' + ST.map(function (x) {
+        return '<button type="button" data-st="' + x[0] + '" aria-pressed="' + ((l.status || "") === x[0]) + '">' + x[1] + "</button>";
+      }).join("") + "</div>";
+    }
     function mark(l) {
-      var key = c.id + "/" + l.id;
       cnt.total++;
-      if (TI) { if (taught[key.toLowerCase()]) { cnt.taught++; return '<span class="prog-tag taught">✓ Đã dạy</span>'; } return '<span class="prog-tag todo">Chưa dạy</span>'; }
-      if (l.locked) return "";
-      var st = H.prog.state(key);
-      if (st === "done") { cnt.done++; return '<span class="prog-tag done" title="Đã điểm danh hoặc đã xem hết tài liệu">✅ Đã học</span>'; }
-      if (st === "doing") { cnt.doing++; return '<span class="prog-tag doing" title="Đã vào bài, chưa xem hết tài liệu"><i class="half" aria-hidden="true"></i>Đang học</span>'; }
-      return "";
+      if (l.status === "done") cnt.done++; else if (l.status === "doing") cnt.doing++;
+      if (TI || l.locked) return "";
+      if (l.status === "done") return '<span class="prog-tag done">✓ Hoàn tất</span>';
+      if (l.status === "doing") return '<span class="prog-tag doing"><i class="half" aria-hidden="true"></i>Đang học</span>';
+      return '<span class="prog-tag todo">Chưa học</span>';
     }
     if (!(c.chapters || []).some(function (ch) { return ch.lessons && ch.lessons.length; }))
       add("chuong-bai", "Chương và bài học", '<div class="state soon"><h3>Bài giảng đang được cập nhật</h3><p style="margin:0">Giảng viên sẽ sớm đưa bài giảng của môn này lên.</p></div>');
@@ -65,9 +68,9 @@
           if (l.locked) return '<li><div class="lesson-link locked" aria-disabled="true">' +
             '<span class="l-no">' + esc(no.length < 2 ? "0" + no : no) + "</span>" +
             '<span class="l-body"><b>' + esc(l.title) + '</b><small>Giảng viên sẽ mở bài trên lớp</small></span><span class="lock-tag">🔒 Chưa mở</span></div></li>';
-          return '<li><a class="lesson-link" href="' + H.url("courses/lesson.html?course=" + c.id + "&id=" + encodeURIComponent(l.id)) + '">' +
+          return '<li' + (TI ? ' class="has-st"' : "") + '><a class="lesson-link" href="' + H.url("courses/lesson.html?course=" + c.id + "&id=" + encodeURIComponent(l.id)) + '">' +
             '<span class="l-no">' + esc(no.length < 2 ? "0" + no : no) + "</span>" +
-            '<span class="l-body"><b>' + esc(l.title) + "</b><small>" + esc(l.summary || "") + (l.duration ? " · " + esc(l.duration) : "") + "</small></span>" + pm + I.arrow + "</a></li>";
+            '<span class="l-body"><b>' + esc(l.title) + "</b><small>" + esc(l.summary || "") + (l.duration ? " · " + esc(l.duration) : "") + "</small></span>" + pm + I.arrow + "</a>" + (TI ? stSwitch(l) : "") + "</li>";
         }).join("") + "</ul></details>";
     }).join(""));
 
@@ -118,10 +121,10 @@
     sections.forEach(function (sec) { if (sec.key === "chuong-bai") sec.html = sec.html.replace("<!--PROG-->", progBar()); });
     function progBar() {
       if (!cnt.total) return "";
-      var k = TI ? cnt.taught : cnt.done, pct = Math.round(k / cnt.total * 100);
-      var label = TI ? "Đã dạy <b>" + k + "/" + cnt.total + "</b> bài" : "Đã học <b>" + k + "/" + cnt.total + "</b> bài" + (cnt.doing ? " · đang học " + cnt.doing : "");
-      return '<div class="course-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + cnt.total + '" aria-valuenow="' + k + '"><div class="cp-text"><span>' + label + '</span>' +
-        (TI ? "" : '<small>✅ = đã điểm danh hoặc xem hết tài liệu · <i class="half" aria-hidden="true"></i>Đang học = đã vào bài, chưa xong</small>') + '</div><div class="cp-bar"><i style="width:' + pct + '%"></i></div></div>';
+      var pct = Math.round(cnt.done / cnt.total * 100);
+      return '<div class="course-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + cnt.total + '" aria-valuenow="' + cnt.done + '"><div class="cp-text"><span>Hoàn tất <b>' + cnt.done + "/" + cnt.total + "</b> bài" +
+        (cnt.doing ? " · đang học " + cnt.doing : "") + "</span>" + (TI ? "<small>Cô bấm HOÀN TẤT / ĐANG HỌC / CHƯA HỌC ở từng bài, sinh viên thấy ngay</small>" : "") +
+        '</div><div class="cp-bar"><i style="width:' + pct + '%"></i></div></div>';
     }
     var toc = sections.map(function (s) { return '<a href="#' + s.key + '">' + esc(s.title) + "</a>"; }).join("");
     var chips = sections.map(function (s) { return '<a class="chip" href="#' + s.key + '">' + esc(s.title) + "</a>"; }).join("");
@@ -148,6 +151,7 @@
     H.reveal(main);
     H.$all("[data-pdf]", main).forEach(function (b) { b.addEventListener("click", function () { H.openPDF({ url: b.dataset.pdf, title: b.dataset.title }); }); });
     H.$all("[data-img]", main).forEach(function (b) { b.addEventListener("click", function () { H.openImage(b.dataset.img, b.dataset.title); }); });
+    H.$all(".st-switch button", main).forEach(function (b) { b.addEventListener("click", function () { setStatus(b); }); });
     // đánh dấu mục đang xem trong mục lục
     var links = H.$all(".toc a", main);
     if ("IntersectionObserver" in window && links.length) {
@@ -158,6 +162,21 @@
       }, { rootMargin: "-30% 0px -60% 0px" });
       H.$all(".block", main).forEach(function (b) { obs.observe(b); });
     }
+  }
+
+  // Máy giảng viên: bấm trạng thái → ghi vào Sheet (cột trang_thai) qua cổng
+  function setStatus(btn) {
+    var box = btn.parentNode, prev = box.querySelector('[aria-pressed="true"]'), val = btn.getAttribute("data-st");
+    if (prev === btn || box.classList.contains("busy")) return;
+    box.classList.add("busy");
+    H.$all("button", box).forEach(function (x) { x.setAttribute("aria-pressed", String(x === btn)); });
+    window.HA_SHEET.fetchGate("setstatus", "&lesson=" + encodeURIComponent(box.getAttribute("data-lesson")) + "&value=" + encodeURIComponent(val), 0, { timeout: 30000 })
+      .then(function () { window.HA_SHEET.clearCache(); H.toast("Đã lưu: " + btn.textContent); })
+      .catch(function (e) {
+        H.$all("button", box).forEach(function (x) { x.setAttribute("aria-pressed", String(x === prev)); });
+        H.toast("Chưa lưu được trạng thái: " + (e && e.message || "mạng chậm") + ". Thử lại.", "err");
+      })
+      .then(function () { box.classList.remove("busy"); });
   }
 
   function load() {
