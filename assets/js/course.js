@@ -50,7 +50,8 @@
     function mark(l) {
       cnt.total++;
       if (l.status === "done") cnt.done++; else if (l.status === "doing") cnt.doing++;
-      if (TI || l.locked) return "";
+      if (l.status === "doing" && !cnt.cur) cnt.cur = l; // bài lớp đang học (để sinh viên biết lớp học tới đâu)
+      if (TI) return "";
       if (l.status === "done") return '<span class="prog-tag done">✓ Hoàn tất</span>';
       if (l.status === "doing") return '<span class="prog-tag doing"><i class="half" aria-hidden="true"></i>Đang học</span>';
       return '<span class="prog-tag todo">Chưa học</span>';
@@ -58,17 +59,21 @@
     if (!(c.chapters || []).some(function (ch) { return ch.lessons && ch.lessons.length; }))
       add("chuong-bai", "Chương và bài học", '<div class="state soon"><h3>Bài giảng đang được cập nhật</h3><p style="margin:0">Giảng viên sẽ sớm đưa bài giảng của môn này lên.</p></div>');
     else add("chuong-bai", "Chương và bài học", "<!--PROG-->" + (c.chapters || []).map(function (ch, ci) {
-      return '<details class="chapter"' + (ci === 0 ? " open" : "") + "><summary>" +
+      // mở sẵn chương có bài lớp đang học (không có thì chương 1)
+      var hasDoing = function (x) { return (x.lessons || []).some(function (l) { return l.status === "doing"; }); };
+      var openIt = (c.chapters || []).some(hasDoing) ? hasDoing(ch) : ci === 0;
+      return '<details class="chapter"' + (openIt ? " open" : "") + "><summary>" +
         '<span class="ch-no">CH. ' + (ci + 1) + "</span><h3>" + esc(ch.title) + ' <small class="ch-count">· ' + (ch.lessons || []).length + " bài</small></h3>" + I.chev + "</summary>" +
         '<ul class="lesson-list">' + (ch.lessons || []).map(function (l) {
           lessonNo++;
           var no = l.number ? String(l.number) : (lessonNo < 10 ? "0" : "") + lessonNo;
           // bài khóa: không bấm được (không dẫn tới màn nhập mã)
           var pm = mark(l);
-          if (l.locked) return '<li><div class="lesson-link locked" aria-disabled="true">' +
+          var cls = l.status === "doing" ? " is-doing" : "";
+          if (l.locked) return '<li class="' + cls.trim() + '"><div class="lesson-link locked" aria-disabled="true">' +
             '<span class="l-no">' + esc(no.length < 2 ? "0" + no : no) + "</span>" +
-            '<span class="l-body"><b>' + esc(l.title) + '</b><small>Giảng viên sẽ mở bài trên lớp</small></span><span class="lock-tag">🔒 Chưa mở</span></div></li>';
-          return '<li' + (TI ? ' class="has-st"' : "") + '><a class="lesson-link" href="' + H.url("courses/lesson.html?course=" + c.id + "&id=" + encodeURIComponent(l.id)) + '">' +
+            '<span class="l-body"><b>' + esc(l.title) + '</b><small>' + (l.status && pm ? "🔒 Chưa mở" : "Giảng viên sẽ mở bài trên lớp") + "</small></span>" + (l.status && pm ? pm : '<span class="lock-tag">🔒 Chưa mở</span>') + "</div></li>";
+          return '<li class="' + ((TI ? "has-st" : "") + cls).trim() + '"><a class="lesson-link" href="' + H.url("courses/lesson.html?course=" + c.id + "&id=" + encodeURIComponent(l.id)) + '">' +
             '<span class="l-no">' + esc(no.length < 2 ? "0" + no : no) + "</span>" +
             '<span class="l-body"><b>' + esc(l.title) + "</b><small>" + esc(l.summary || "") + (l.duration ? " · " + esc(l.duration) : "") + "</small></span>" + pm + I.arrow + "</a>" + (TI ? stSwitch(l) : "") + "</li>";
         }).join("") + "</ul></details>";
@@ -120,10 +125,11 @@
 
     sections.forEach(function (sec) { if (sec.key === "chuong-bai") sec.html = sec.html.replace("<!--PROG-->", progBar()); });
     function progBar() {
-      if (!TI || !cnt.total) return "";
+      if (!cnt.total || (!TI && !cnt.done && !cnt.doing)) return "";
       var pct = Math.round(cnt.done / cnt.total * 100);
-      return '<div class="course-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + cnt.total + '" aria-valuenow="' + cnt.done + '"><div class="cp-text"><span>Hoàn tất <b>' + cnt.done + "/" + cnt.total + "</b> bài" +
-        (cnt.doing ? " · đang học " + cnt.doing : "") + "</span>" + (TI ? "<small>Cô bấm HOÀN TẤT / ĐANG HỌC / CHƯA HỌC ở từng bài, sinh viên thấy nhãn ngay</small>" : "") +
+      var cur = cnt.cur ? '<span class="cp-cur"><i class="half" aria-hidden="true"></i>Lớp đang học: <b>' + esc(cnt.cur.title) + "</b></span>" : "";
+      return '<div class="course-prog">' + cur + '<div class="cp-text"><span>Hoàn tất <b>' + cnt.done + "/" + cnt.total + "</b> bài" +
+        (TI && cnt.doing ? " · đang học " + cnt.doing : "") + "</span>" + (TI ? "<small>Cô bấm HOÀN TẤT / ĐANG HỌC / CHƯA HỌC ở từng bài, sinh viên thấy nhãn ngay</small>" : "") +
         '</div><div class="cp-bar"><i style="width:' + pct + '%"></i></div></div>';
     }
     var toc = sections.map(function (s) { return '<a href="#' + s.key + '">' + esc(s.title) + "</a>"; }).join("");
