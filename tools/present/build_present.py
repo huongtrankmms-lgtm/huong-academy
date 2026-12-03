@@ -52,9 +52,94 @@ def click_groups(xml):
     return [g for g in groups if g]
 
 
+# Slide không có hiệu ứng: tự tạo bước hiện dần (khi chạy với AUTO_STEPS=1 hoặc tham số thứ 4 = auto).
+# File PPT của giảng viên không bị sửa; slide nào cô đã tự đặt hiệu ứng thì dùng hiệu ứng của cô.
+AUTO = os.environ.get('AUTO_STEPS') == '1' or (len(sys.argv) > 4 and sys.argv[4] == 'auto')
+_sz = re.search(r'<p:sldSz[^>]*cx="(\d+)"[^>]*cy="(\d+)"', pres)
+SW, SH = (int(_sz.group(1)), int(_sz.group(2))) if _sz else (12192000, 6858000)
+SKIP_TXT = re.compile(r'@Trần Thị Thanh Hương|^\s*Nguồn\s*:', re.I)
+
+
+def auto_steps(xml, max_steps=8):
+    root = ET.fromstring(xml)
+    tree = root.find('.//p:cSld/p:spTree', NS)
+    if tree is None:
+        return []
+    items = []
+    for el in list(tree):
+        tag = el.tag.split('}')[1]
+        if tag not in ('sp', 'pic', 'grpSp', 'graphicFrame', 'cxnSp'):
+            continue
+        nv = el.find('.//p:cNvPr', NS)
+        if nv is None:
+            continue
+        ph = el.find('.//p:nvPr/p:ph', NS)
+        if ph is not None and ph.get('type') in ('title', 'ctrTitle', 'sldNum', 'ftr', 'dt'):
+            continue
+        xf = None
+        for path in ('p:spPr/a:xfrm', 'p:grpSpPr/a:xfrm', 'p:xfrm'):
+            xf = el.find(path, NS)
+            if xf is not None:
+                break
+        off = xf.find('a:off', NS) if xf is not None else None
+        ext = xf.find('a:ext', NS) if xf is not None else None
+        if off is None or ext is None:
+            continue
+        x, y, w, h = int(off.get('x')), int(off.get('y')), int(ext.get('cx')), int(ext.get('cy'))
+        txt = ''.join(t.text or '' for t in el.iter('{%s}t' % NS['a']))
+        if SKIP_TXT.search(txt):
+            continue
+        if w * h > 0.45 * SW * SH:          # nền, ảnh phủ cả slide
+            continue
+        if y + h < 0.24 * SH:                # vùng tiêu đề phía trên
+            continue
+        items.append([x, y, x + w, y + h, nv.get('id')])
+    if len(items) < 2:
+        return []
+    # gom các hình chồng lên nhau (thẻ = khung + chữ) thành một khối
+    tol = 0.002 * SW
+    units = []
+    for it in items:
+        def ov(a, b):  # phần chồng lấn so với hình nhỏ hơn
+            iw = min(a[2], b[2]) - max(a[0], b[0]); ih = min(a[3], b[3]) - max(a[1], b[1])
+            if iw <= 0 or ih <= 0:
+                return 0
+            sm = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])) or 1
+            return iw * ih / sm
+        hit = [u for u in units if ov(it, u) > 0.3]
+        nu = [it[0], it[1], it[2], it[3], {it[4]}]
+        for u in hit:
+            nu = [min(nu[0], u[0]), min(nu[1], u[1]), max(nu[2], u[2]), max(nu[3], u[3]), nu[4] | u[4]]
+            units.remove(u)
+        units.append(nu)
+    if len(units) < 2:
+        return []
+    # thứ tự: theo hàng (đỉnh gần nhau trong 8% chiều cao), trong hàng từ trái sang phải
+    units.sort(key=lambda u: u[1])
+    rowed, cur = [], []
+    for u in units:
+        if cur and u[1] - cur[0][1] > 0.08 * SH:
+            rowed += sorted(cur, key=lambda v: v[0]); cur = []
+        cur.append(u)
+    units = rowed + sorted(cur, key=lambda v: v[0])
+    if len(units) > max_steps:              # nhiều quá thì hiện theo từng hàng
+        rows = []
+        for u in units:
+            if rows and abs(u[1] - rows[-1][0]) < 0.06 * SH:
+                rows[-1][1] |= u[4]
+            else:
+                rows.append([u[1], set(u[4])])
+        if len(rows) < 2 or len(rows) > max_steps:
+            return []
+        return [r[1] for r in rows]
+    return [u[4] for u in units]
+
+
 steps = {}
 for s in order:
     steps[s] = click_groups(z.read(s))
+    if AUTO and not steps[s]:
+        steps[s] = auto_steps(z.read(s))
 maxk = max([len(g) for g in steps.values()] + [0])
 
 

@@ -65,36 +65,6 @@
   "md5": "435e384abcfb4bbe3c692427e3a7a776",
   "modified": "2026-12-03T01:21:23.522Z"
  },
- "posm/pm-02": {
-  "id": "1bbZMUakBmDE1saD4nUERBJlMaq5eG9ce",
-  "name": "Bài 2 - Hành trình trải nghiệm POSM.pptx",
-  "md5": "5cb84a327b949ca72b546fd74dc840f5",
-  "modified": "2026-12-03T02:43:49.244Z"
- },
- "posm/pm-03": {
-  "id": "1y73bol8O6aav7h34VCJJCYHE4PC96LNg",
-  "name": "Bài 3 - Hiệu ứng ánh sáng trong trưng bày POSM.pptx",
-  "md5": "e24fdbab5972436465f98145e39af77f",
-  "modified": "2026-12-03T02:43:52.555Z"
- },
- "posm/pm-04": {
-  "id": "1UKZBc1OZDTALWdNZIxQFtvBv3WwM34R9",
-  "name": "Bài 4 - Quy trình thiết kế.pptx",
-  "md5": "9c80d8c290849aac967068e56b709fc6",
-  "modified": "2026-12-03T02:43:54.212Z"
- },
- "posm/pm-05": {
-  "id": "1Y2CvjVLRO-4PTQjMl4PkpSK2WpBFk9sB",
-  "name": "Bài 5 - Từ KV đến POSM.pptx",
-  "md5": "ba7a13e9e4abf2370209176e21f2f882",
-  "modified": "2026-12-03T02:43:57.085Z"
- },
- "posm/pm-06": {
-  "id": "1_5BddSg4RTQYoePzJ2RayTwX3WnR6CYH",
-  "name": "Bài 6 - Brand, Agency, Production, Market.pptx",
-  "md5": "da18a828c8d977496f15aa3bdf70db7f",
-  "modified": "2026-12-03T02:43:59.132Z"
- },
  "printing/in-01": {
   "id": "11CwN38hBJCIom5ydvkBFKBTcFyH2AGKc",
   "name": "BÀI 1 TỔNG QUAN MÔN KỸ THUẬT IN.pptx",
@@ -106,11 +76,5 @@
   "name": "BÀI 5 CÔNG NGHỆ IN VÀ ỨNG DỤNG HIỆN ĐẠI.pptx",
   "md5": "f5539f144683bee5d0b2fceb79d9ed79",
   "modified": "2026-12-03T01:21:16.325Z"
- },
- "posm/pm-01": {
-  "id": "14edDlrJvgx9mdagBzi4L1MG4l5vULaJt",
-  "name": "Bài 1 - Nhập môn nghệ thuật sắp đặt và trưng bày sản phẩm POSM.pptx",
-  "md5": "4f8e2aad00119cbcc7cccda0c2cc64f7",
-  "modified": "2026-12-03T02:43:46.681Z"
  }
 }
