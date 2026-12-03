@@ -892,3 +892,6 @@ div.lesson-link.locked { cursor: default; opacity: .75; }
 #gv-qr-box, #gv-lessons, #gv-tasks, #gv-games-box { scroll-margin-top: calc(var(--header-h) + 16px); }
 #gv-games .game-switch button[data-on="1"][aria-pressed="true"] { background: var(--ok); color: #03140c; }
 #gv-games .game-switch button[data-on="0"][aria-pressed="true"] { background: rgba(255,255,255,0.16); color: #fff; }
+
+/* ===== Bảng điều khiển: nhãn dưới con số to + đậm + sáng hơn (Giảng viên yêu cầu 03/12) ===== */
+.gv-dash .gv-dt span { font-size: 1.25rem; font-weight: 700; color: #fff; line-height: 1.3; }
