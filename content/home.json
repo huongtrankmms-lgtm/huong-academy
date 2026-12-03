@@ -8,13 +8,37 @@
     "image_alt": "Kệ trưng bày ấn phẩm, bao bì và POSM mang thương hiệu HUONG ACADEMY",
     "tagline_1": "One platform.",
     "tagline_2": "All your classrooms.",
-    "pillars": ["Learn", "Explore", "Play", "Create", "Submit", "Achieve"],
-    "primary": { "label": "Vào lớp học", "href": "courses/index.html" },
-    "secondary": { "label": "Bài tập & Thi", "href": "bai-tap/index.html" }
+    "pillars": [
+      "Learn",
+      "Explore",
+      "Play",
+      "Create",
+      "Submit",
+      "Achieve"
+    ],
+    "primary": {
+      "label": "Vào lớp học",
+      "href": "courses/index.html"
+    },
+    "secondary": {
+      "label": "Bài tập & Thi",
+      "href": "bai-tap/index.html"
+    }
   },
   "modules": [
-    { "id": "media", "title": "Media", "text": "Video, hình ảnh, tài liệu.", "href": "media/index.html", "icon": "film" },
-    { "id": "games", "title": "Games", "text": "Trắc nghiệm, Đúng/Sai, tính giờ.", "href": "games/index.html", "icon": "game", "soon": true },
-    { "id": "timer", "title": "Timer", "text": "Đếm giờ cho lớp học.", "href": "timer/index.html", "icon": "clock" }
+    {
+      "id": "media",
+      "title": "Media",
+      "text": "Video, hình ảnh, tài liệu.",
+      "href": "media/index.html",
+      "icon": "film"
+    },
+    {
+      "id": "games",
+      "title": "Games",
+      "text": "Trắc nghiệm, Đúng/Sai, tính giờ.",
+      "href": "games/index.html",
+      "icon": "game"
+    }
   ]
 }

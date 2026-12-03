@@ -8,7 +8,7 @@
     Promise.all([G.load(), H.getCourses().catch(function () { return []; })]).then(function (res) {
       H.done(box);
       var sets = res[0].sets || [], courses = res[1];
-      if (!sets.length) { box.innerHTML = '<div class="state soon"><h3>Chưa có bộ trò chơi nào</h3><p style="margin:0">Giảng viên thêm câu hỏi vào Google Sheet "HUONG ACADEMY – Trò chơi" là bộ mới hiện ở đây.</p></div>'; return; }
+      if (!sets.length) { box.innerHTML = '<div class="state soon"><h3>Chưa có trò chơi nào đang mở</h3><p style="margin:0">Trò chơi của mỗi bài sẽ hiện khi bài đó được mở trên lớp.</p></div>'; return; }
       var order = courses.map(function (c) { return c.id; });
       var groups = {};
       sets.forEach(function (s) { (groups[s.course] = groups[s.course] || []).push(s); });

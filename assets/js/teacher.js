@@ -1,0 +1,231 @@
+/* =========================================================
+   HUONG ACADEMY – Góc giáo viên (giao-vien/index.html)
+   - Vào bằng MÃ GIẢNG VIÊN (cùng mã với Trình chiếu). Mã được kiểm tra
+     bằng cách thử giải mã một bản trình chiếu, nên mã không nằm trong web.
+   - Lưu ý: cửa này chỉ để gom công cụ cho gọn. Việc KHÓA BÀI thật
+     do "Cổng nội dung" (Apps Script trên Google) làm, không phải trang này.
+   ========================================================= */
+(function () {
+  "use strict";
+  var H = window.HA, CFG = window.HA_CONFIG || {}, esc = H.esc;
+  var root = document.getElementById("gv-root");
+  var STUDENT_URL = "https://huongtrankmms-lgtm.github.io/huong-academy/";
+  var TEACHER_URL = STUDENT_URL + "giao-vien/";
+  var LINKS = [
+    { icon: "📗", title: "Sheet nội dung website", text: "Mở/khóa bài (cột mo_cho_sv), sửa bài học, tài liệu, bài tập.", href: "https://docs.google.com/spreadsheets/d/" + (CFG.contentSheetId || "") + "/edit" },
+    { icon: "🎮", title: "Sheet trò chơi", text: "Thêm, sửa câu hỏi trắc nghiệm (tab TRO_CHOI).", href: "https://docs.google.com/spreadsheets/d/" + (CFG.gamesSheetId || "") + "/edit" },
+    { icon: "📂", title: "Thư mục PDF bài giảng", text: "Slide PDF cho sinh viên tải (Drive HUONG ACADEMY).", href: "https://drive.google.com/drive/folders/15bHJfw5ommfW73v8FWR0Pj_KRkI8Zy3W" },
+    { icon: "🎞️", title: "Thư mục PPT trình chiếu", text: "Thả PPT mới vào đây, bản trình chiếu tự cập nhật.", href: "https://drive.google.com/drive/folders/1zFz3RGxG3pZdMMGBsktB7Z6RkUBtdm07" },
+    { icon: "🗺️", title: "Bản đồ tài liệu", text: "Mọi thứ của HUONG ACADEMY nằm ở đâu.", href: "https://docs.google.com/document/d/1GiYE8-aH0Lw9r8RIWTnRI0ian10t6WC9z3uQ804KAvM/edit" }
+  ];
+  var TOOLS = [
+    { icon: "🎡", title: "Vòng quay gọi tên", text: "Dán danh sách lớp, quay ra một bạn.", href: "games/vong-quay.html" },
+    { icon: "🦆", title: "Đua vịt", text: "Mỗi bạn một chú vịt, vịt về nhất được gọi.", href: "games/dua-vit.html" },
+    { icon: "⏰", title: "Timer lớp học", text: "Đếm ngược, đếm lên, chiếu lớp.", href: "timer/index.html" },
+    { icon: "🔁", title: "Thêm bộ câu hỏi", text: "Chuyển câu hỏi Kahoot, Blooket, Word sang trò chơi.", href: "games/chuyen-doi.html" }
+  ];
+
+  /* ---------- kiểm tra mã giảng viên ---------- */
+  function hex(h) { var a = new Uint8Array(h.length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; }
+  function checkCode(code) {
+    return fetch(H.url("assets/present/index.json"), { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (list) {
+      var first = Object.keys(list).filter(function (k) { return k.charAt(0) !== "_"; })[0];
+      return fetch(H.url("assets/present/" + first + "/meta.json"), { cache: "no-cache" }).then(function (r) { return r.json(); });
+    }).then(function (meta) {
+      var enc = new TextEncoder().encode(String(code).trim().toUpperCase());
+      return crypto.subtle.importKey("raw", enc, "PBKDF2", false, ["deriveKey"]).then(function (k) {
+        return crypto.subtle.deriveKey({ name: "PBKDF2", salt: hex(meta.salt), iterations: meta.iter, hash: "SHA-256" }, k, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      }).then(function (key) {
+        var b = hex(meta.check);
+        return crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, key, b.slice(12)).then(function () { return true; }, function () { return false; });
+      });
+    });
+  }
+
+  function lockScreen(msg) {
+    root.innerHTML =
+      '<div class="card gv-login">' +
+        "<h2>NHẬP MÃ GIẢNG VIÊN</h2>" +
+        '<p class="muted">Cùng mã cô dùng để mở Trình chiếu. Nhập một lần, máy này sẽ nhớ.</p>' +
+        '<label class="gv-field"><span>Mã giảng viên</span><input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></label>' +
+        (msg ? '<p class="gv-err" role="alert">' + esc(msg) + "</p>" : "") +
+        '<button class="btn btn-lime" type="button">VÀO GÓC GIÁO VIÊN</button>' +
+      "</div>";
+    var input = root.querySelector("input"), btn = root.querySelector("button");
+    try { input.focus(); } catch (e) {}
+    function submit() {
+      var code = input.value;
+      if (!code.trim() || btn.disabled) return;
+      btn.disabled = true; btn.textContent = "ĐANG KIỂM TRA…";
+      checkCode(code).then(function (ok) {
+        if (!ok) { lockScreen("Mã chưa đúng. Cô kiểm tra lại giúp em nhé."); return; }
+        H.store.set("gv", code.trim().toUpperCase());
+        if (window.HA_SHEET) window.HA_SHEET.clearCache();
+        var next = H.param("next");
+        if (next && /^[a-z0-9\-\/]+\.html(\?[\w=&%.-]*)?$/i.test(next)) { location.href = H.url(next); return; }
+        render();
+      }).catch(function () { lockScreen("Không kiểm tra được mã (mạng hoặc trình duyệt). Thử lại bằng Chrome hoặc Safari."); });
+    }
+    btn.addEventListener("click", submit);
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+  }
+
+  /* ---------- nội dung trang ---------- */
+  function tile(t, ext) {
+    return '<a class="card g-tool tilt" href="' + esc(ext ? t.href : H.url(t.href)) + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + '><div class="card-icon">' + t.icon + "</div><h3>" + esc(t.title) + "</h3><p>" + esc(t.text) + "</p></a>";
+  }
+  function head(eyebrow, title) { return '<div class="section-head" style="margin-top:56px"><span class="eyebrow">' + esc(eyebrow) + "</span><h2>" + title + "</h2></div>"; }
+
+  function render() {
+    root.innerHTML =
+      '<div class="gv-share card">' +
+        '<div><span class="eyebrow">Gửi cho sinh viên</span><p class="gv-url">' + esc(STUDENT_URL) + '</p><p class="muted" style="margin:0">Sinh viên chỉ thấy bài cô đã mở. Link trang này (' + esc(TEACHER_URL) + ") đừng gửi cho sinh viên.</p></div>" +
+        '<div class="btn-row"><button class="btn btn-lime btn-sm" type="button" data-copy="' + esc(STUDENT_URL) + '">SAO CHÉP LINK SINH VIÊN</button><button class="btn btn-ghost btn-sm" type="button" id="gv-out">THOÁT TRÊN MÁY NÀY</button></div>' +
+      "</div>" +
+      head("Mở bài theo buổi học", 'MỞ BÀI CHO <span class="hl">SINH VIÊN</span>') +
+      '<p class="callout"><b>Trên lớp:</b> bấm <b>MỞ BÀI</b> → màn hình hiện mã PIN + QR, sinh viên quét hoặc gõ mã là vào bài. Mỗi lần mở là một mã mới. Bấm <b>ĐÓNG</b> khi xong (bạn đã vào vẫn giữ bài). <b>Mở cho cả lớp</b> (kể cả bạn vắng): ghi <b>Có</b> ở cột mo_cho_sv trong Sheet.</p>' +
+      '<div class="btn-row" style="margin-bottom:20px"><a class="btn btn-ghost" target="_blank" rel="noopener" href="' + esc(LINKS[0].href) + '">MỞ SHEET</a><button class="btn btn-ghost" type="button" id="gv-reload">TẢI LẠI TRẠNG THÁI</button></div>' +
+      '<div id="gv-lessons"></div>' +
+      head("Trên lớp", 'CÔNG CỤ <span class="hl">LỚP HỌC</span>') +
+      '<div class="g-tools">' + TOOLS.map(function (t) { return tile(t, false); }).join("") + "</div>" +
+      head("Trình chiếu có hiệu ứng", 'TRÌNH <span class="hl">CHIẾU</span>') +
+      '<div id="gv-decks"></div>' +
+      head("Quản lý", 'TÀI LIỆU <span class="hl">CỦA CÔ</span>') +
+      '<div class="g-tools">' + LINKS.map(function (t) { return tile(t, true); }).join("") + "</div>";
+    H.$all("[data-copy]", root).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var t = b.getAttribute("data-copy");
+        (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { H.toast("Đã sao chép link sinh viên"); }, function () { window.prompt("Sao chép link này:", t); });
+      });
+    });
+    document.getElementById("gv-out").addEventListener("click", function () {
+      try { localStorage.removeItem("ha.gv"); } catch (e) {}
+      if (window.HA_SHEET) window.HA_SHEET.clearCache();
+      lockScreen("");
+    });
+    document.getElementById("gv-reload").addEventListener("click", function () {
+      loadState();
+    });
+    loadState();
+  }
+
+  var state = null, pins = {}, openAll = null;
+  var GATE = window.HA_SHEET && window.HA_SHEET.gate;
+  function gate(op, extra) { return window.HA_SHEET.fetchGate(op, extra); }
+
+  function lessonRows() {
+    var out = [];
+    state.courses.forEach(function (c) {
+      var all = [];
+      (state.detail[c.id].chapters || []).forEach(function (ch) { (ch.lessons || []).forEach(function (l) { all.push(l); }); });
+      out.push({ c: c, all: all });
+    });
+    return out;
+  }
+  function statusOf(cid, l) {
+    var key = cid + "/" + l.id;
+    if (openAll ? openAll.indexOf(key) >= 0 : !l.locked) return { all: true };
+    return { pin: pins[key] };
+  }
+  function drawLessons() {
+    var box = document.getElementById("gv-lessons");
+    box.innerHTML = lessonRows().map(function (g) {
+      if (!g.all.length) return "";
+      var n = g.all.filter(function (l) { return statusOf(g.c.id, l).all; }).length;
+      return '<div class="course-block"><h2>' + esc(g.c.title) + ' <span class="tag">' + n + "/" + g.all.length + " bài mở cả lớp</span></h2><ul class=\"gv-lessons\">" +
+        g.all.map(function (l) {
+          var st = statusOf(g.c.id, l), key = g.c.id + "/" + l.id, act;
+          if (st.all) act = '<span class="tag tag-lime">Mở cả lớp (Sheet)</span>';
+          else if (!GATE) act = '<span class="lock-tag">Chưa mở</span>';
+          else if (st.pin) act = '<span class="gv-pin">PIN ' + esc(st.pin.pin) + '</span><span class="tag">tới ' + new Date(st.pin.exp).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + "</span>" +
+            '<button class="btn btn-lime btn-sm" data-show="' + esc(key) + '">CHIẾU MÃ</button><button class="btn btn-ghost btn-sm" data-close="' + esc(key) + '">ĐÓNG</button>';
+          else act = '<span class="lock-tag">Chưa mở</span><button class="btn btn-blue btn-sm" data-open="' + esc(key) + '">MỞ BÀI</button>';
+          return '<li><span class="gv-no">' + esc(l.number || "") + '</span><span class="gv-t">' + esc(l.title) + '</span><span class="gv-act">' + act + "</span></li>";
+        }).join("") + "</ul></div>";
+    }).join("") || '<div class="state"><h3>Chưa có bài học</h3></div>';
+  }
+  function titleOf(key) {
+    var p = key.split("/"), L = state && state.lessons[key];
+    var c = state && state.courses.filter(function (x) { return x.id === p[0]; })[0];
+    return (L ? (L.number ? "Bài " + L.number + " – " : "") + L.title : p[1]) + (c ? " · " + c.title : "");
+  }
+  function lessonLink(key, pin) {
+    var p = key.split("/");
+    return STUDENT_URL + "courses/lesson.html?course=" + encodeURIComponent(p[0]) + "&id=" + encodeURIComponent(p[1]) + (pin ? "&pin=" + pin : "");
+  }
+  function qrSVG(text) {
+    var q = window.qrcode(0, "M"); q.addData(text); q.make();
+    return q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+  }
+  function showPin(key) {
+    var pin = pins[key]; if (!pin) return;
+    var el = document.createElement("div");
+    el.className = "pin-show"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Mã PIN mở bài");
+    el.innerHTML = '<div class="ps-title">' + esc(titleOf(key)) + '</div>' +
+      '<div class="ps-row"><div class="ps-qr">' + qrSVG(lessonLink(key, pin.pin)) + '</div>' +
+      '<div><div class="ps-help">Quét QR bằng camera điện thoại<br>hoặc vào bài trên web, gõ mã PIN</div><div class="ps-pin">' + esc(pin.pin.slice(0, 3) + " " + pin.pin.slice(3)) + "</div>" +
+      '<div class="ps-help">Mã dùng tới <b>' + new Date(pin.exp).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + "</b></div></div></div>" +
+      '<div class="btn-row"><button class="btn btn-ghost" data-x>THU NHỎ</button><button class="btn btn-ghost" data-fs>TOÀN MÀN HÌNH</button><button class="btn btn-ghost" data-closepin>ĐÓNG MÃ</button></div>';
+    document.body.appendChild(el);
+    function bye() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} el.remove(); document.removeEventListener("keydown", esc1); }
+    function esc1(e) { if (e.key === "Escape") bye(); }
+    document.addEventListener("keydown", esc1);
+    el.querySelector("[data-x]").addEventListener("click", bye);
+    el.querySelector("[data-fs]").addEventListener("click", function () { try { el.requestFullscreen(); } catch (e) {} });
+    el.querySelector("[data-closepin]").addEventListener("click", function () { bye(); closePin(key); });
+  }
+  function openPin(key, btn) {
+    btn.disabled = true; btn.textContent = "ĐANG MỞ…";
+    gate("open", "&lesson=" + encodeURIComponent(key)).then(function (d) {
+      pins[key] = d; drawLessons(); showPin(key);
+    }).catch(function (e) { H.toast("Không mở được: " + e.message, "err"); drawLessons(); });
+  }
+  function closePin(key) {
+    gate("close", "&lesson=" + encodeURIComponent(key)).then(function () {
+      delete pins[key]; drawLessons(); H.toast("Đã đóng mã. Bạn nào đã vào thì vẫn giữ bài.");
+    }).catch(function (e) { H.toast("Không đóng được: " + e.message, "err"); });
+  }
+
+  function loadState() {
+    var box = document.getElementById("gv-lessons"), dbox = document.getElementById("gv-decks");
+    H.showLoading(box, "Đang đọc trạng thái các bài…");
+    if (window.HA_SHEET) window.HA_SHEET.clearCache();
+    var dataP = window.HA_SHEET ? window.HA_SHEET.load() : Promise.resolve(null);
+    var decksP = fetch(H.url("assets/present/index.json"), { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+    Promise.all([dataP, decksP]).then(function (res) {
+      H.done(box);
+      state = res[0];
+      var decks = res[1], info = window.HA_SHEET && window.HA_SHEET.teacherInfo && window.HA_SHEET.teacherInfo();
+      if (info) { openAll = info.openAll; pins = {}; info.pins.forEach(function (p) { pins[p.lesson] = p; }); }
+      if (!state) {
+        box.innerHTML = '<div class="state error"><h3>Chưa đọc được trạng thái bài</h3><p>Kiểm tra mạng rồi bấm "Tải lại trạng thái".</p></div>';
+      } else {
+        if (GATE && !info) box.insertAdjacentHTML("beforebegin", '<p class="gv-err">Cổng nội dung chưa nhận mã giảng viên trên máy này. Bấm "Thoát trên máy này" rồi nhập lại mã.</p>');
+        drawLessons();
+      }
+      var keys = Object.keys(decks).filter(function (k) { return k.charAt(0) !== "_"; });
+      var groups = {};
+      keys.forEach(function (k) { var p = k.split("/"); (groups[p[0]] = groups[p[0]] || []).push(p[1]); });
+      dbox.innerHTML = Object.keys(groups).map(function (course) {
+        var c = state && state.courses.filter(function (x) { return x.id === course; })[0];
+        return '<div class="course-block"><h2>' + esc(c ? c.title : course) + '</h2><div class="set-list">' +
+          groups[course].map(function (id) {
+            var L = state && state.lessons[course + "/" + id];
+            var t = L ? (L.number ? "Bài " + L.number + " – " : "") + L.title : id;
+            return '<a class="card set-card tilt" href="' + esc(H.url("present/index.html?course=" + encodeURIComponent(course) + "&id=" + encodeURIComponent(id))) + '"><h3>' + esc(t) + '</h3><div class="meta"><span>' + (decks[course + "/" + id].slides || "") + ' slide</span></div><span class="go">▶ Trình chiếu</span></a>';
+          }).join("") + "</div></div>";
+      }).join("") || '<div class="state"><h3>Chưa có bản trình chiếu</h3></div>';
+    }).catch(function () {
+      H.showError(box, "Không tải được trạng thái các bài.", loadState);
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-open],[data-close],[data-show]");
+    if (!b || !root.contains(b)) return;
+    if (b.dataset.open) openPin(b.dataset.open, b);
+    else if (b.dataset.close) closePin(b.dataset.close);
+    else if (b.dataset.show) showPin(b.dataset.show);
+  });
+
+  if (H.store.get("gv")) render(); else lockScreen("");
+})();

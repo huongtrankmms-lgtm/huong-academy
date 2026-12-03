@@ -99,15 +99,19 @@
     var fallback = function () {
       return window.HA.loadJSON("content/games.json").then(function (d) { return { sets: d.sets || [], source: "file" }; });
     };
-    if (!SHEET_ID || !window.HA_SHEET) { promise = fallback(); return promise; }
+    var GATE = window.HA_SHEET && window.HA_SHEET.gate;
+    if ((!SHEET_ID && !GATE) || !window.HA_SHEET) { promise = fallback(); return promise; }
     try {
       var c = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-      if (c && c.id === SHEET_ID && Date.now() - c.at < CACHE_MS) { promise = Promise.resolve(fromRows(c.rows)); return promise; }
+      if (c && c.id === (GATE ? window.HA_SHEET.cacheId() : SHEET_ID) && Date.now() - c.at < CACHE_MS) { promise = Promise.resolve(fromRows(c.rows)); return promise; }
     } catch (e) {}
-    promise = fetchSheet().then(function (rows) {
+    // Có Cổng nội dung: chỉ nhận câu hỏi của bài đã mở (máy chủ lọc), Sheet trò chơi để riêng tư.
+    var idAtStart = GATE ? window.HA_SHEET.cacheId() : SHEET_ID;
+    var getRows = GATE ? window.HA_SHEET.fetchGate("games").then(function (d) { return d.rows || []; }) : fetchSheet();
+    promise = getRows.then(function (rows) {
       var d = fromRows(rows);
       if (!d.sets.length) throw new Error("no games");
-      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: SHEET_ID, at: Date.now(), rows: rows })); } catch (e) {}
+      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: idAtStart, at: Date.now(), rows: rows })); } catch (e) {}
       d.source = "sheet";
       return d;
     }).catch(function (e) {

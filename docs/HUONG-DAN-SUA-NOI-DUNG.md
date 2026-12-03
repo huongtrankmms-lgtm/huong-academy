@@ -18,9 +18,10 @@ Link: https://docs.google.com/spreadsheets/d/1eR433X4ddvZlGn4_L5z0P9754qtMr7fsQS
 2. Tab **MON_HOC**: mỗi dòng một môn. Tab **BAI_HOC**: mỗi dòng một bài (thứ tự dòng = thứ tự bài). Tab **TAI_LIEU**: slide, video, tài liệu của môn (hiện cả ở trang Media). Tab **BAI_TAP**: trang Bài tập & Thi.
 3. Chờ khoảng 1–5 phút rồi tải lại trang web là thấy thay đổi.
 4. Ẩn một môn/bài: ghi `Không` ở cột `hien`.
-5. **Mở bài theo buổi học:** cột `mo_cho_sv` ở tab BAI_HOC. `Không` = sinh viên chỉ thấy tên bài (nhãn "Chưa mở"); `Có` = xem được. Đầu năm học đặt tất cả thành `Không`, dạy xong bài nào đổi bài đó thành `Có`.
+5. **Mở bài bằng mã PIN (từ 03/12/2026):** vào Góc giáo viên (`/giao-vien/`), bấm **MỞ BÀI** ở bài vừa dạy → chiếu mã PIN + QR, sinh viên quét hoặc gõ mã là vào được bài và tải PDF. Mỗi lần mở là mã mới; bấm **ĐÓNG MÃ** khi xong. Muốn mở cho cả lớp (kể cả bạn vắng) thì dùng cột `mo_cho_sv` như dưới.
+5b. **Mở bài cho cả lớp:** cột `mo_cho_sv` ở tab BAI_HOC. `Không` = sinh viên chỉ thấy tên bài (nhãn "Chưa mở"); `Có` = xem được. Đầu năm học đặt tất cả thành `Không`, dạy xong bài nào đổi bài đó thành `Có`.
 6. **Bài tập & Thi:** tab **BAI_TAP**, mỗi dòng một bài tập. Cột `loai`: Nhóm / Cá nhân / Giữa kỳ / Cuối kỳ. `so_bai`: bài học liên quan (bài chưa mở thì bài tập cũng ẩn). `ty_le`: trọng số điểm, `han_nop`: hạn nộp. Dán link đề (PDF/Drive) vào `link_de`, link Google Form hoặc thư mục Drive nộp bài vào `link_nop` thì trang hiện nút "Xem đề", "Nộp bài".
-7. File Sheet phải chia sẻ **Bất kỳ ai có đường liên kết – Người xem**. Slide/tài liệu trên Drive muốn sinh viên mở được cũng phải chia sẻ như vậy.
+7. Khi đã cài Cổng nội dung: Sheet và thư mục PDF để **riêng tư** (cổng tự khóa mỗi giờ), web đọc qua cổng. Chưa cài cổng: Sheet phải chia sẻ **Bất kỳ ai có đường liên kết – Người xem**. Slide/tài liệu trên Drive muốn sinh viên mở được cũng phải chia sẻ như vậy.
 8. Slide PDF (Kỹ thuật in, Bao bì) nằm trong thư mục Drive "HUONG ACADEMY" (xem mục trên). Bản cũ trong `assets/docs/` của repo không còn được dùng.
 
 Nếu web không đọc được Sheet (mất mạng, file bị đổi quyền), web tự dùng bản dự phòng trong `content/*.json`. Bản dự phòng chỉ cập nhật khi tải phiên bản web mới lên GitHub.

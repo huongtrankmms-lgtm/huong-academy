@@ -14,6 +14,9 @@ window.HA_CONFIG = {
   // Mã Google Sheet "HUONG ACADEMY – Trò chơi" (tab TRO_CHOI, mỗi dòng một câu hỏi). Để trống "" = dùng content/games.json.
   gamesSheetId: "1hDoGQecR1fkBwJt00_slGkMpX96vib41BL0ytUKF9ho",
   // Đợt 2: Project URL + publishable (anon) key của Supabase
+  // Link /exec của "Cổng nội dung" (Apps Script của giảng viên, tools/cong-noi-dung/Code.gs).
+  // Có link này: web đọc nội dung qua cổng, bài chưa mở bị khóa thật trên máy chủ Google.
+  contentGateUrl: "",
   supabaseUrl: "",
   supabasePublishableKey: "",
   // Thư viện supabase-js: phiên bản cố định + mã kiểm tra SRI (chỉ nạp khi Đợt 2 bật).

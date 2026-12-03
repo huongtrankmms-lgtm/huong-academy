@@ -66,8 +66,10 @@
     { id: "courses", label: "Môn học", href: "courses/index.html", sub: "Tất cả lớp học của bạn" },
     { id: "bai-tap", label: "Bài tập & Thi", href: "bai-tap/index.html", sub: "Nhóm · cá nhân · giữa kỳ · cuối kỳ" },
     { id: "media", label: "Media", href: "media/index.html", sub: "Video, audio, hình, PDF" },
-    { id: "games", label: "Games", href: "games/index.html", sub: "Trắc nghiệm, vòng quay, đua vịt, Timer" }
+    { id: "games", label: "Games", href: "games/index.html", sub: "Trắc nghiệm, Đúng/Sai" }
   ];
+  // Máy của giảng viên (đã nhập mã giảng viên) thấy thêm mục "Giáo viên"
+  if (store.get("gv")) NAV.push({ id: "giao-vien", label: "Giáo viên", href: "giao-vien/index.html", sub: "Mở bài · trình chiếu · công cụ lớp học" });
 
   function renderHeader() {
     var host = document.getElementById("site-header");
@@ -127,8 +129,7 @@
           "<div><h4>Công cụ</h4>" +
             '<a href="' + url("bai-tap/index.html") + '">Bài tập & Thi</a>' +
             '<a href="' + url("media/index.html") + '">Thư viện Media</a>' +
-            '<a href="' + url("timer/index.html") + '">Timer lớp học</a>' +
-            '<a href="' + url("games/index.html") + '">Games (Đợt 2)</a>' +
+            '<a href="' + url("games/index.html") + '">Games</a>' +
           "</div>" +
         "</div>" +
         '<div class="copy"><span>© ' + new Date().getFullYear() + " HUONG ACADEMY</span><span>Phiên bản Đợt " + (CFG.wave || 1) + " · nội dung mẫu có thể thay thế</span></div>" +
@@ -385,6 +386,25 @@
   function openPDF(item) {
     var u = item.url || "";
     var title = item.title || "Tài liệu";
+    if (isDrive(u) && window.HA_SHEET && window.HA_SHEET.gate && !/presentation|document|spreadsheets/.test(u) && driveId(u)) {
+      // File PDF riêng tư: lấy qua Cổng nội dung (chỉ được khi bài đã mở với máy này)
+      toast("Đang tải tài liệu… (vài giây)");
+      window.HA_SHEET.fetchGate("file", "&id=" + encodeURIComponent(driveId(u))).then(function (d) {
+        var bin = atob(d.b64), arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        var blob = new Blob([arr], { type: d.mime || "application/pdf" }), href = URL.createObjectURL(blob);
+        var fname = d.name || (title + ".pdf");
+        var dl = '<a class="btn btn-lime btn-sm" href="' + href + '" download="' + esc(fname) + '">' + I.download + "Tải về</a>";
+        if (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 720) {
+          modal(title, '<p style="margin:0 0 6px">Tài liệu đã sẵn sàng. Bấm <b>Tải về</b> để lưu vào máy và mở bằng trình đọc PDF.</p>', dl);
+        } else {
+          modal(title, '<iframe class="pdf-frame" src="' + href + '" title="' + esc(title) + '"></iframe>', dl);
+        }
+      }).catch(function (e) {
+        toast(/chưa mở/i.test(e && e.message) ? "Bài này chưa mở. Nhập mã PIN giảng viên đưa trên lớp nhé." : "Không tải được tài liệu. Kiểm tra mạng rồi thử lại.", "err");
+      });
+      return;
+    }
     if (isDrive(u)) {
       var id = driveId(u);
       if (!id) { toast("Link Google Drive của “" + title + "” không đúng định dạng.", "err"); return; }

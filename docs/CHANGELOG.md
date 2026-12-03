@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## Link sinh viên và Góc giáo viên, khóa bài bằng mã PIN – 03/12/2026
+- **Link sinh viên** (trang chủ) chỉ còn: Môn học, Bài tập & Thi, Media, Games (trắc nghiệm). **Góc giáo viên** `giao-vien/` (nhập mã giảng viên, cùng mã Trình chiếu): mở bài bằng PIN, trình chiếu, vòng quay, đua vịt, Timer, thêm bộ câu hỏi, link Sheet/Drive/Bản đồ tài liệu. Các trang công cụ tự chuyển về Góc giáo viên nếu máy chưa nhập mã.
+- **Cổng nội dung** (`tools/cong-noi-dung/Code.gs`, Apps Script chạy trong Google của giảng viên): Sheet nội dung, Sheet trò chơi và thư mục PDF để riêng tư; web chỉ nhận bài đã mở. Bài mở khi: cột `mo_cho_sv` = Có (cả lớp), hoặc máy đó đã nhập mã PIN của bài. Bài chưa mở: chỉ có tên bài, không nội dung, không PDF, không bài tập, không trò chơi.
+- Giảng viên bấm **MỞ BÀI** → mã PIN 6 số + QR (mỗi lần mở là mã mới, dùng 2 tiếng hoặc tới khi bấm ĐÓNG MÃ). Sinh viên quét QR, gõ PIN ở trang bài hoặc nút "Nhập mã PIN" ở Trang chủ. Nhập sai quá nhiều trong 1 phút thì tạm khóa.
+- Trò chơi gắn với bài: thêm cột `so_bai` vào tab TRO_CHOI (trống = trò chơi chung, luôn hiện).
+- Đã xóa khỏi web các bản nội dung bài học cũ (`content/printing/*`, `content/packaging/*`, PDF trong `assets/docs/`); bản dự phòng chỉ còn tên bài (đều "Chưa mở").
+
 ## Games: trắc nghiệm, vòng quay, đua vịt – 03/12/2026
 - Trang Games mở thật (Đợt 2, phần không cần tài khoản). Trắc nghiệm 4 đáp án và Đúng/Sai, 2 chế độ: **Luyện tập** (có giải thích) và **Thử thách bấm giờ** (đúng và nhanh nhiều điểm, chuỗi 3 câu đúng +100). Âm thanh đúng/sai, nút toàn màn hình để chiếu lớp, chơi lại câu sai, kỷ lục lưu trên máy (`games/play.html?bo=…`, `assets/js/quiz.js`).
 - Câu hỏi nằm trong Google Sheet mới **"HUONG ACADEMY – Trò chơi"** (thư mục Drive HUONG ACADEMY, tab `TRO_CHOI`, mỗi dòng một câu; mã trong `config.js` → `gamesSheetId`). Dự phòng: `content/games.json`.

@@ -1,0 +1,233 @@
+/**
+ * HUONG ACADEMY – "Cổng nội dung": khóa bài học thật, chạy trên máy chủ Google của cô Hương.
+ * Web app: Execute as Me · Who has access: Anyone.
+ *
+ * - Sheet nội dung, Sheet trò chơi, thư mục PDF: RIÊNG TƯ. Website chỉ lấy được qua cổng này.
+ * - Bài mở cho cả lớp: cột mo_cho_sv = Có (như trước).
+ * - Bài còn lại: giảng viên bấm "Mở bài" ở Góc giáo viên → mã PIN 6 số + QR (giống Kahoot).
+ *   Sinh viên nhập PIN/quét QR → máy đó nhận "vé" của bài (chữ ký HMAC, chỉ cổng tạo được).
+ *   PIN giữ tới khi bấm "Đóng" hoặc hết giờ. Ai đã có vé thì vẫn vào được bài đó.
+ * - Bài chưa có vé: cổng chỉ trả tên bài. Không trả nội dung, PDF, bài tập, câu hỏi trò chơi.
+ *
+ * Cài đặt một lần: dán file này vào dự án Apps Script mới, sửa dòng TEACHER_CODE,
+ * chọn hàm setup → Run → cho phép quyền → Deploy → New deployment → Web app
+ * (Execute as: Me, Who has access: Anyone) → Deploy → gửi link /exec.
+ */
+var TEACHER_CODE = '__TEACHER_CODE__';                                  // mã giảng viên (giống mã Trình chiếu)
+var CONTENT_SHEET_ID = '1eR433X4ddvZlGn4_L5z0P9754qtMr7fsQScr7eoRIhc';  // HUONG ACADEMY – Nội dung website
+var GAMES_SHEET_ID = '1hDoGQecR1fkBwJt00_slGkMpX96vib41BL0ytUKF9ho';    // HUONG ACADEMY – Trò chơi
+var DOC_FOLDER_ID = '15bHJfw5ommfW73v8FWR0Pj_KRkI8Zy3W';                // thư mục Drive HUONG ACADEMY (PDF)
+var PIN_HOURS = 2;
+
+var LOCK_RE = /^(không|khong|no|0|đóng|dong|chưa|chua)$/i;
+var HIDE_RE = /^(không|khong|ẩn|an|no|0|false)$/i;
+var LOCKED_KEEP = ['ma_mon', 'chuong', 'so_bai', 'ma_bai', 'ten_bai', 'hien'];
+
+/* ================= Web app ================= */
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  try {
+    var who = viewer_(p);
+    switch (p.op) {
+      case 'content': return json_(contentFor_(who));
+      case 'games': return json_(gamesFor_(who));
+      case 'file': return json_(fileFor_(who, p.id));
+      case 'unlock': return json_(unlock_(p.pin, p.dev));
+      case 'open': teacherOnly_(who); return json_(openPin_(p.lesson, Number(p.hours) || PIN_HOURS));
+      case 'close': teacherOnly_(who); return json_(closePin_(p.lesson));
+      case 'pins': teacherOnly_(who); return json_({ pins: activePins_() });
+      case 'ping': return json_({ ok: true, teacher: who.teacher });
+    }
+    return json_({ error: 'op?' });
+  } catch (err) {
+    return json_({ error: String(err && err.message || err) });
+  }
+}
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* Ai đang xem: giảng viên (đúng mã) hoặc sinh viên với các vé hợp lệ */
+function viewer_(p) {
+  var teacher = !!(p.gv && TEACHER_CODE.length >= 6 && String(p.gv).trim().toUpperCase() === TEACHER_CODE.trim().toUpperCase());
+  var dev = String(p.dev || '').replace(/[^\w-]/g, '').slice(0, 40), passes = {};
+  if (dev.length >= 16) String(p.p || '').split(',').forEach(function (x) {
+    var i = x.lastIndexOf('.');
+    if (i > 0 && sign_(x.slice(0, i), dev) === x.slice(i + 1)) passes[x.slice(0, i)] = true;
+  });
+  return { teacher: teacher, passes: passes, dev: dev };
+}
+function teacherOnly_(who) { if (!who.teacher) throw new Error('Mã giảng viên chưa đúng'); }
+
+/* ================= Vé & mã PIN ================= */
+function secret_() {
+  var pr = PropertiesService.getScriptProperties(), s = pr.getProperty('SECRET');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); pr.setProperty('SECRET', s); }
+  return s;
+}
+function sign_(lesson, dev) {
+  var mac = Utilities.computeHmacSha256Signature('pass|' + lesson + '|' + dev, secret_());
+  return Utilities.base64EncodeWebSafe(mac).replace(/=+$/, '').slice(0, 22);
+}
+function pins_() {
+  var raw = PropertiesService.getScriptProperties().getProperty('PINS');
+  var all = raw ? JSON.parse(raw) : {}, now = Date.now(), out = {};
+  Object.keys(all).forEach(function (pin) { if (all[pin].exp > now) out[pin] = all[pin]; });
+  return out;
+}
+function savePins_(pins) { PropertiesService.getScriptProperties().setProperty('PINS', JSON.stringify(pins)); }
+function activePins_() {
+  var pins = pins_();
+  return Object.keys(pins).map(function (pin) { return { pin: pin, lesson: pins[pin].lesson, exp: pins[pin].exp }; });
+}
+function openPin_(lesson, hours) {
+  lesson = String(lesson || '').toLowerCase();
+  if (!/^[a-z0-9-]+\/[\w-]+$/.test(lesson)) throw new Error('Mã bài không đúng');
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var pins = pins_();
+    Object.keys(pins).forEach(function (k) { if (pins[k].lesson === lesson) delete pins[k]; });
+    var pin;
+    do { pin = String(Math.floor(100000 + Math.random() * 900000)); } while (pins[pin]);
+    var exp = Date.now() + Math.min(Math.max(hours, 0.25), 12) * 3600 * 1000;
+    pins[pin] = { lesson: lesson, exp: exp };
+    savePins_(pins);
+    return { pin: pin, lesson: lesson, exp: exp };
+  } finally { lock.releaseLock(); }
+}
+function closePin_(lesson) {
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var pins = pins_();
+    Object.keys(pins).forEach(function (k) { if (pins[k].lesson === lesson) delete pins[k]; });
+    savePins_(pins);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function unlock_(pin, dev) {
+  dev = String(dev || '').replace(/[^\w-]/g, '').slice(0, 40);
+  if (dev.length < 16) throw new Error('Thiết bị không hợp lệ');
+  // chống đoán mò: quá nhiều lần sai trong 1 phút thì tạm khóa
+  var c = CacheService.getScriptCache(), slot = 'fail:' + Math.floor(Date.now() / 60000);
+  var fails = Number(c.get(slot) || 0);
+  if (fails > 120) throw new Error('Nhập sai quá nhiều, thử lại sau 1 phút');
+  var hit = pins_()[String(pin || '').replace(/\D/g, '')];
+  if (!hit) { c.put(slot, String(fails + 1), 120); return { ok: false, error: 'Mã PIN không đúng hoặc đã đóng' }; }
+  return { ok: true, lesson: hit.lesson, pass: hit.lesson + '.' + sign_(hit.lesson, dev) };
+}
+
+/* ================= Đọc Sheet ================= */
+function readTab_(ss, name) {
+  var sh = ss.getSheetByName(name);
+  if (!sh) return [];
+  var v = sh.getDataRange().getDisplayValues();
+  if (v.length < 2) return [];
+  var head = v[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  var out = [];
+  for (var r = 1; r < v.length; r++) {
+    var o = {}, any = false;
+    for (var i = 0; i < head.length; i++) {
+      if (!head[i]) continue;
+      var val = String(v[r][i] == null ? '' : v[r][i]).trim();
+      o[head[i]] = val;
+      if (val) any = true;
+    }
+    if (any && !HIDE_RE.test(o.hien || '')) out.push(o);
+  }
+  return out;
+}
+function cached_(key, fn) {
+  var c = CacheService.getScriptCache(), n = c.get(key + ':n');
+  if (n) {
+    var keys = []; for (var i = 0; i < Number(n); i++) keys.push(key + ':' + i);
+    var got = c.getAll(keys), s = '';
+    for (var j = 0; j < keys.length; j++) { if (got[keys[j]] == null) { s = null; break; } s += got[keys[j]]; }
+    if (s) return JSON.parse(s);
+  }
+  var data = fn(), str = JSON.stringify(data), parts = {}, k = 0;
+  for (var off = 0; off < str.length; off += 90000) parts[key + ':' + (k++)] = str.substr(off, 90000);
+  parts[key + ':n'] = String(k);
+  try { c.putAll(parts, 60); } catch (x) {}
+  return data;
+}
+function mon_(s) { return String(s || '').trim().toLowerCase(); }
+function fileId_(url) { var m = /\/d\/([\w-]{20,})/.exec(url || '') || /[?&]id=([\w-]{20,})/.exec(url || ''); return m ? m[1] : ''; }
+function urls_(text) { return String(text || '').match(/https?:\/\/[^\s|]+/g) || []; }
+
+/* Toàn bộ Sheet + bảng tra: bài nào mở cho cả lớp, số bài → mã bài, file → bài */
+function full_() {
+  return cached_('full', function () {
+    var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID);
+    var t = { MON_HOC: readTab_(ss, 'MON_HOC'), BAI_HOC: readTab_(ss, 'BAI_HOC'), TAI_LIEU: readTab_(ss, 'TAI_LIEU'), BAI_TAP: readTab_(ss, 'BAI_TAP') };
+    var openAll = {}, byNo = {}, fileLesson = {};
+    t.BAI_HOC.forEach(function (r) {
+      var key = mon_(r.ma_mon) + '/' + String(r.ma_bai || '').trim();
+      if (!LOCK_RE.test(String(r.mo_cho_sv || '').trim())) openAll[key] = true;
+      byNo[mon_(r.ma_mon) + '#' + String(r.so_bai || '').trim()] = key;
+      [r.link_slide].concat(urls_(r.doc_them)).map(fileId_).filter(String).forEach(function (id) { fileLesson[id] = key; });
+    });
+    return { tabs: t, openAll: openAll, byNo: byNo, fileLesson: fileLesson };
+  });
+}
+function can_(who, f, key) { return !key || who.teacher || f.openAll[key] || who.passes[key]; }
+function rowLesson_(f, r) {
+  if (r.so_bai && f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()]) return f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()];
+  var id = fileId_(r.link || r.link_de || '');
+  return id ? f.fileLesson[id] || '' : '';
+}
+
+function contentFor_(who) {
+  var f = full_(), t = f.tabs;
+  var bai = t.BAI_HOC.map(function (r) {
+    var key = mon_(r.ma_mon) + '/' + String(r.ma_bai || '').trim();
+    if (can_(who, f, key)) { var o = JSON.parse(JSON.stringify(r)); o.mo_cho_sv = 'Có'; return o; }
+    var s = {}; LOCKED_KEEP.forEach(function (k) { s[k] = r[k] || ''; }); s.mo_cho_sv = 'Không';
+    return s; // bài chưa mở: chỉ còn tên bài
+  });
+  var keep = function (r) { return can_(who, f, rowLesson_(f, r)); };
+  var out = { tabs: { MON_HOC: t.MON_HOC, BAI_HOC: bai, TAI_LIEU: t.TAI_LIEU.filter(keep), BAI_TAP: t.BAI_TAP.filter(keep) }, teacher: who.teacher };
+  if (who.teacher) { out.openAll = Object.keys(f.openAll); out.pins = activePins_(); }
+  return out;
+}
+
+function gamesFor_(who) {
+  var f = full_();
+  var rows = cached_('games', function () { return readTab_(SpreadsheetApp.openById(GAMES_SHEET_ID), 'TRO_CHOI'); });
+  // Trò chơi gắn với một bài (cột so_bai) chỉ hiện khi bài đó mở. Không ghi so_bai = trò chơi chung.
+  return { rows: rows.filter(function (r) { return !r.so_bai || can_(who, f, f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()] || ''); }) };
+}
+
+/* PDF: chỉ gửi khi file thuộc bài người xem được mở (hoặc tài liệu chung) */
+function fileFor_(who, id) {
+  id = String(id || '');
+  var f = full_(), allowed = false;
+  if (f.fileLesson[id]) allowed = can_(who, f, f.fileLesson[id]);
+  else allowed = f.tabs.TAI_LIEU.some(function (r) { return fileId_(r.link) === id && can_(who, f, rowLesson_(f, r)); });
+  if (!allowed) return { error: 'Bài này chưa mở' };
+  var file = DriveApp.getFileById(id), blob = file.getBlob();
+  if (blob.getBytes().length > 30 * 1024 * 1024) return { error: 'File quá lớn' };
+  return { name: file.getName(), mime: blob.getContentType(), b64: Utilities.base64Encode(blob.getBytes()) };
+}
+
+/* ================= Khóa thư mục & Sheet (riêng tư) ================= */
+function lockDown() {
+  var priv = function (x) {
+    try { if (x.getSharingAccess() !== DriveApp.Access.PRIVATE) x.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); }
+    catch (err) { console.warn('Không đổi được quyền: ' + x.getName() + ' – ' + err); }
+  };
+  (function walk(folder) {
+    priv(folder);
+    var fs = folder.getFiles(); while (fs.hasNext()) priv(fs.next());
+    var ds = folder.getFolders(); while (ds.hasNext()) walk(ds.next());
+  })(DriveApp.getFolderById(DOC_FOLDER_ID));
+  [CONTENT_SHEET_ID, GAMES_SHEET_ID].forEach(function (id) { priv(DriveApp.getFileById(id)); });
+}
+
+/* ================= Chạy một lần ================= */
+function setup() {
+  if (TEACHER_CODE.indexOf('__') === 0) throw new Error('Chưa điền TEACHER_CODE ở dòng đầu file');
+  secret_();
+  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('lockDown').timeBased().everyHours(1).create();
+  lockDown();
+  var f = full_();
+  console.log('Xong. Bài học: ' + f.tabs.BAI_HOC.length + ' · mở cho cả lớp: ' + Object.keys(f.openAll).length);
+}

@@ -41,11 +41,12 @@
     var docs = (L.pdf || []).map(function (r) {
       return '<button class="resource" type="button" data-pdf="' + esc(r.url) + '" data-title="' + esc(r.title) + '"><span class="r-ico pdf">PDF</span><span class="r-body"><b>Slide đầy đủ (PDF)</b><small>' + esc(r.title || r.note || "Slide / tài liệu PDF") + '</small></span><span class="r-act">Xem</span></button>';
     }).concat((L.readings || []).map(function (r) {
+      if (H.isDrive(r.url)) return '<button class="resource" type="button" data-pdf="' + esc(r.url) + '" data-title="' + esc(r.title) + '"><span class="r-ico pdf">DOC</span><span class="r-body"><b>' + esc(r.title) + "</b><small>" + esc(r.note || "Tài liệu đọc thêm") + '</small></span><span class="r-act">Xem</span></button>';
       return '<a class="resource" href="' + esc(H.resolve(r.url)) + '" target="_blank" rel="noopener"><span class="r-ico link">LINK</span><span class="r-body"><b>' + esc(r.title) + "</b><small>" + esc(r.note || "Tài liệu đọc thêm") + '</small></span><span class="r-act">Mở ↗</span></a>';
     }));
     if (docs.length) body += '<h2>Slide và tài liệu đọc</h2><div class="resource-list">' + docs.join("") + "</div>";
 
-    body += '<h2>Quick check và game</h2><div class="state soon"><h3>Sắp có ở Đợt 2</h3><p style="margin:0">Câu hỏi nhanh và game của bài này (trắc nghiệm 4 lựa chọn, Đúng/Sai) sẽ được chấm tự động và cộng XP từ Đợt 2.</p></div>';
+    body += '<h2>Game ôn bài</h2><p>Trắc nghiệm 4 đáp án và Đúng/Sai của các bài đã mở nằm ở trang Games.</p><p><a class="btn btn-lime btn-sm" href="' + H.url("games/index.html") + '">' + I.game.replace("<svg", '<svg width="16" height="16"') + ' Chơi game ôn bài</a></p>';
 
     if (L.task) {
       body += '<h2>Nhiệm vụ</h2><div class="task"><span class="eyebrow">' + esc(L.task.type || "Nhiệm vụ cuối bài") + "</span><h3>" + esc(L.task.title) + "</h3>" +
@@ -97,7 +98,43 @@
     if (st && /^[a-z0-9-]+$/.test(course) && /^[\w-]+$/.test(id)) addPresentButton(st);
   }
 
+  /* Bài chưa mở: ô nhập mã PIN (giảng viên đưa trên lớp, giống Kahoot) */
+  function pinScreen(msg) {
+    var canPin = window.HA_SHEET && window.HA_SHEET.gate;
+    if (!canPin) { fail("Bài này chưa mở", "Bài học sẽ mở trên lớp. Hẹn gặp bạn ở lớp nhé!"); return; }
+    main.innerHTML = '<div class="container section"><div class="card pin-card">' +
+      '<span class="eyebrow">Bài chưa mở</span><h2>NHẬP MÃ PIN</h2>' +
+      '<p class="muted">Giảng viên đưa mã trên lớp. Quét mã QR trên màn hình hoặc gõ 6 số vào đây.</p>' +
+      '<input class="pin-input" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" aria-label="Mã PIN">' +
+      (msg ? '<p class="gv-err" role="alert">' + esc(msg) + "</p>" : "") +
+      '<div class="btn-row" style="justify-content:center"><button class="btn btn-lime" type="button">VÀO BÀI</button><a class="btn btn-ghost" href="' + H.url("courses/course.html?id=" + encodeURIComponent(course)) + '">Về trang môn học</a></div>' +
+      "</div></div>";
+    var input = H.$(".pin-input", main), btn = H.$(".pin-card .btn-lime", main);
+    addPresentButton(H.$(".pin-card .btn-row", main));
+    try { input.focus(); } catch (e) {}
+    function go() { if (input.value.replace(/\D/g, "").length === 6 && !btn.disabled) tryPin(input.value, btn); }
+    btn.addEventListener("click", go);
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+    input.addEventListener("input", function () { if (input.value.replace(/\D/g, "").length === 6) go(); });
+  }
+  function tryPin(pin, btn) {
+    if (btn) { btn.disabled = true; btn.textContent = "ĐANG KIỂM TRA…"; }
+    window.HA_SHEET.unlock(pin).then(function (lesson) {
+      var p = lesson.split("/");
+      location.replace(H.url("courses/lesson.html?course=" + encodeURIComponent(p[0]) + "&id=" + encodeURIComponent(p[1])));
+    }).catch(function (e) {
+      pinScreen(/không đúng|đã đóng|quá nhiều/i.test(e.message) ? e.message : "Không kiểm tra được mã. Kiểm tra mạng rồi thử lại.");
+    });
+  }
+
   function load() {
+    // quét QR: link có sẵn ?pin=xxxxxx
+    var qpin = (H.param("pin") || "").replace(/\D/g, "");
+    if (qpin.length === 6 && window.HA_SHEET && window.HA_SHEET.gate) {
+      main.innerHTML = '<div class="container section"><div class="state" role="status">Đang mở bài…</div></div>';
+      tryPin(qpin);
+      return;
+    }
     if (!/^[a-z0-9-]+$/.test(course) || !/^[\w-]+$/.test(id)) { fail("Không tìm thấy bài học", "Đường link bài học không đúng."); return; }
     var wrap = document.createElement("div"); wrap.className = "container section";
     main.innerHTML = ""; main.appendChild(wrap);
@@ -108,9 +145,9 @@
     }).then(function (c) {
       if (!c) return;
       if (!flatLessons(c).some(function (x) { return x.id === id; })) { fail("Không tìm thấy bài học", "Bài này không có trong danh sách của môn " + c.title + "."); return; }
-      if (isLocked(c)) { fail("Bài này chưa mở", "Bài học sẽ mở sau buổi học trên lớp. Hẹn gặp bạn ở lớp nhé!"); return; }
+      if (isLocked(c)) { pinScreen(""); return; }
       return H.loadJSON("content/" + course + "/" + id + ".json").then(function (L) {
-        if (!L || L.locked) { fail("Bài này chưa mở", "Bài học sẽ mở sau buổi học trên lớp. Hẹn gặp bạn ở lớp nhé!"); return; }
+        if (!L || L.locked) { pinScreen(""); return; }
         render(c, L);
       });
     }).catch(function (e) { H.showError(wrap, e.message, load); });

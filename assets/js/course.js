@@ -42,9 +42,9 @@
         '<ul class="lesson-list">' + (ch.lessons || []).map(function (l) {
           lessonNo++;
           var no = l.number ? String(l.number) : (lessonNo < 10 ? "0" : "") + lessonNo;
-          if (l.locked) return '<li><div class="lesson-link locked" aria-disabled="true">' +
+          if (l.locked) return '<li><a class="lesson-link locked" href="' + H.url("courses/lesson.html?course=" + c.id + "&id=" + encodeURIComponent(l.id)) + '">' +
             '<span class="l-no">' + esc(no.length < 2 ? "0" + no : no) + "</span>" +
-            '<span class="l-body"><b>' + esc(l.title) + '</b><small>Sẽ mở sau buổi học trên lớp</small></span><span class="lock-tag">Chưa mở</span></div></li>';
+            '<span class="l-body"><b>' + esc(l.title) + '</b><small>Có mã PIN trên lớp? Bấm để nhập</small></span><span class="lock-tag">Chưa mở</span></a></li>';
           return '<li><a class="lesson-link" href="' + H.url("courses/lesson.html?course=" + c.id + "&id=" + encodeURIComponent(l.id)) + '">' +
             '<span class="l-no">' + esc(no.length < 2 ? "0" + no : no) + "</span>" +
             '<span class="l-body"><b>' + esc(l.title) + "</b><small>" + esc(l.summary || "") + (l.duration ? " · " + esc(l.duration) : "") + "</small></span>" + I.arrow + "</a></li>";

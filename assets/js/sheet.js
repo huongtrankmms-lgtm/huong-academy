@@ -10,6 +10,10 @@
   "use strict";
   var CFG = window.HA_CONFIG || {};
   var SHEET_ID = (CFG.contentSheetId || "").trim();
+  // Cổng nội dung (Apps Script của giảng viên): khi có, web KHÔNG đọc Sheet trực tiếp nữa.
+  // Cổng chỉ trả bài đã mở (mo_cho_sv = Có); bài chưa mở chỉ còn tên bài. Sheet để riêng tư.
+  var GATE = (CFG.contentGateUrl || "").trim();
+  var teacherInfo = null; // chỉ có khi cổng xác nhận mã giảng viên
   var TABS = ["MON_HOC", "BAI_HOC", "TAI_LIEU"];
   var CACHE_KEY = "ha.sheetCache";
   var CACHE_MS = 60 * 1000; // trong 1 phút dùng lại bản đã tải để chuyển trang nhanh
@@ -65,6 +69,55 @@
         return toObjects(parseCSV(t));
       })
       .finally(function () { clearTimeout(timer); });
+  }
+
+  /* ---------- đọc từ Cổng nội dung (JSON) ---------- */
+  /* Mỗi máy có một mã thiết bị ngẫu nhiên; "vé" mở bài (do cổng ký) lưu trong máy này */
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+  function device() {
+    var d = ls("ha.dev");
+    if (!d || d.length < 16) {
+      var a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a);
+      d = Array.prototype.map.call(a, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+      ls("ha.dev", d);
+    }
+    return d;
+  }
+  function passes() { try { return JSON.parse(ls("ha.passes") || "{}") || {}; } catch (e) { return {}; } }
+  function who() {
+    var q = "&dev=" + encodeURIComponent(device());
+    var p = passes(), list = Object.keys(p).map(function (k) { return p[k]; });
+    if (list.length) q += "&p=" + encodeURIComponent(list.join(","));
+    var gv = ls("ha.gv"); if (gv) q += "&gv=" + encodeURIComponent(gv);
+    return q;
+  }
+  // bộ nhớ đệm gắn với vé + mã giảng viên: nhận vé mới là tải lại
+  function cacheId() { return GATE ? GATE + "|" + Object.keys(passes()).sort().join(",") + "|" + (ls("ha.gv") ? "gv" : "") : SHEET_ID; }
+  function clearCache() { try { sessionStorage.removeItem(CACHE_KEY); sessionStorage.removeItem(CACHE_KEY + ".fail"); sessionStorage.removeItem("ha.gamesCache"); } catch (e) {} dataPromise = null; }
+  // Nhập mã PIN giảng viên đưa trên lớp → nhận vé của bài đó
+  function unlock(pin) {
+    return fetchGate("unlock", "&pin=" + encodeURIComponent(String(pin || "").replace(/\D/g, ""))).then(function (d) {
+      if (!d.ok) throw new Error(d.error || "Mã PIN không đúng");
+      var p = passes(); p[d.lesson] = d.pass; ls("ha.passes", JSON.stringify(p));
+      clearCache();
+      return d.lesson; // "mã môn/mã bài"
+    });
+  }
+  function fetchGate(op, extra, attempt) {
+    var url = GATE + (GATE.indexOf("?") < 0 ? "?" : "&") + "op=" + op + (extra || "") + who() + "&_=" + Math.floor(Date.now() / CACHE_MS);
+    var ctrl = "AbortController" in window ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
+    return fetch(url, { signal: ctrl ? ctrl.signal : undefined, credentials: "omit" })
+      .then(function (r) { if (!r.ok) throw new Error("gate " + r.status); return r.json(); })
+      .then(function (d) { if (!d || d.error) { var e = new Error(d && d.error || "gate"); e.gate = true; throw e; } return d; })
+      .finally(function () { clearTimeout(timer); })
+      .catch(function (e) {
+        // cả lớp cùng bấm một lúc: Google có thể từ chối vài yêu cầu, thử lại sau chốc lát
+        attempt = attempt || 0;
+        if (e.gate && !/quá nhiều|too many|invoked/i.test(e.message)) throw e;
+        if (attempt >= 3) throw e;
+        return new Promise(function (res) { setTimeout(res, 600 + Math.random() * 1400 * (attempt + 1)); }).then(function () { return fetchGate(op, extra, attempt + 1); });
+      });
   }
 
   /* ---------- chuyển nội dung ô "noi_dung" thành các mục của bài ---------- */
@@ -192,20 +245,27 @@
 
   var dataPromise = null;
   function load() {
-    if (!SHEET_ID) return Promise.resolve(null);
+    if (!SHEET_ID && !GATE) return Promise.resolve(null);
     if (dataPromise) return dataPromise;
     try {
       var cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-      if (cached && cached.id === SHEET_ID && Date.now() - cached.at < CACHE_MS) { dataPromise = Promise.resolve(build(cached.tabs)); return dataPromise; }
+      if (cached && cached.id === cacheId() && Date.now() - cached.at < CACHE_MS) { dataPromise = Promise.resolve(build(cached.tabs)); return dataPromise; }
       var failAt = Number(sessionStorage.getItem(CACHE_KEY + ".fail") || 0);
       if (Date.now() - failAt < CACHE_MS) { dataPromise = Promise.resolve(null); return dataPromise; }
     } catch (e) {}
-    var optional = fetchTab("BAI_TAP").catch(function () { return []; });
-    dataPromise = Promise.all(TABS.map(fetchTab).concat([optional])).then(function (res) {
+    var idAtStart = cacheId();
+    var getTabs = GATE ? fetchGate("content").then(function (d) {
+      var t = d.tabs || {};
+      if (d.teacher) { teacherInfo = { openAll: d.openAll || [], pins: d.pins || [] }; }
+      return { MON_HOC: t.MON_HOC || [], BAI_HOC: t.BAI_HOC || [], TAI_LIEU: t.TAI_LIEU || [], BAI_TAP: t.BAI_TAP || [] };
+    }) : Promise.all(TABS.map(fetchTab).concat([fetchTab("BAI_TAP").catch(function () { return []; })])).then(function (res) {
       var tabs = {}; TABS.forEach(function (n, i) { tabs[n] = res[i]; });
       tabs.BAI_TAP = res[TABS.length] || [];
+      return tabs;
+    });
+    dataPromise = getTabs.then(function (tabs) {
       if (!tabs.MON_HOC.length) throw new Error("sheet empty");
-      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: SHEET_ID, at: Date.now(), tabs: tabs })); } catch (e) {}
+      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: idAtStart, at: Date.now(), tabs: tabs })); } catch (e) {}
       return build(tabs);
     }).catch(function (e) {
       try { sessionStorage.setItem(CACHE_KEY + ".fail", String(Date.now())); } catch (x) {}
@@ -229,8 +289,8 @@
     });
   }
   function handles(path) {
-    return !!SHEET_ID && /^content\/(courses|media|[a-z0-9-]+|[a-z0-9-]+\/[\w-]+)\.json$/.test(path) && path !== "content/home.json";
+    return !!(SHEET_ID || GATE) && /^content\/(courses|media|[a-z0-9-]+|[a-z0-9-]+\/[\w-]+)\.json$/.test(path) && path !== "content/home.json";
   }
 
-  window.HA_SHEET = { handles: handles, get: get, _parseCSV: parseCSV, _build: build };
+  window.HA_SHEET = { handles: handles, get: get, gate: GATE, fetchGate: fetchGate, load: load, unlock: unlock, clearCache: clearCache, teacherInfo: function () { return teacherInfo; }, cacheId: cacheId, _parseCSV: parseCSV, _build: build };
 })();

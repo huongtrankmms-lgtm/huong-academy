@@ -2,7 +2,7 @@
 <html lang="vi" data-root="../" data-page="games">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://i.ytimg.com https://*.googleusercontent.com https://drive.google.com; media-src 'self' blob:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://drive.google.com https://docs.google.com https://challenges.cloudflare.com; connect-src 'self' https://docs.google.com https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self' https://docs.google.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://i.ytimg.com https://*.googleusercontent.com https://drive.google.com; media-src 'self' blob:; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com https://drive.google.com https://docs.google.com https://challenges.cloudflare.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://docs.google.com https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self' https://docs.google.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#030407">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="../assets/css/main.css">
 <link rel="stylesheet" href="../assets/css/games.css">
 <title>Games · HUONG ACADEMY</title>
-<meta name="description" content="Trò chơi trắc nghiệm, vòng quay gọi tên, đua vịt và Timer cho lớp học.">
+<meta name="description" content="Trò chơi trắc nghiệm và Đúng/Sai để ôn bài.">
 </head>
 <body>
 <a class="skip-link" href="#main">Bỏ qua menu</a>
@@ -23,16 +23,10 @@
     <nav class="breadcrumb" aria-label="Đường dẫn"><a href="../index.html">Trang chủ</a><span aria-hidden="true">/</span><span>Games</span></nav>
     <span class="eyebrow">Game Zone</span>
     <h1>Games</h1>
-    <p class="lead">Chơi · Ôn bài · Gọi tên.</p>
+    <p class="lead">Chơi · Ôn bài · Ghi điểm.</p>
   </div></section>
   <section class="section" style="padding-top:36px"><div class="container">
-    <div class="g-tools">
-      <a class="card g-tool tilt reveal" href="vong-quay.html"><div class="card-icon">🎡</div><h3>Vòng quay gọi tên</h3><p>Dán danh sách lớp, quay ra một bạn bất kỳ.</p></a>
-      <a class="card g-tool tilt reveal" href="dua-vit.html"><div class="card-icon">🦆</div><h3>Đua vịt</h3><p>Mỗi bạn một chú vịt. Vịt về nhất được gọi.</p></a>
-      <a class="card g-tool tilt reveal" href="../timer/index.html"><div class="card-icon">⏰</div><h3>Timer lớp học</h3><p>Đếm ngược, đếm lên, chiếu lớp.</p></a>
-      <a class="card g-tool tilt reveal" href="chuyen-doi.html"><div class="card-icon">🔁</div><h3>Thêm bộ câu hỏi</h3><p>Cho giảng viên: chuyển câu hỏi Kahoot, Blooket, Word sang trò chơi.</p></a>
-    </div>
-    <div class="section-head" style="margin-top:56px"><span class="eyebrow">Trắc nghiệm</span><h2>Chọn bộ <span class="hl">câu hỏi</span></h2></div>
+    <div class="section-head"><span class="eyebrow">Trắc nghiệm</span><h2>Chọn bộ <span class="hl">câu hỏi</span></h2></div>
     <div id="sets"></div>
     <p class="callout" style="margin-top:32px"><b>Lưu ý:</b> điểm trong trò chơi để ôn bài cho vui, không phải điểm chính thức.</p>
   </div></section>
