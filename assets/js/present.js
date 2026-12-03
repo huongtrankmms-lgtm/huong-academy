@@ -136,7 +136,7 @@
   function isTeacher(code) {
     var C = window.HA_CONFIG || {}, G = (C.contentGateUrl || "").trim();
     if (!G) return Promise.resolve(false);
-    return fetch(G + (G.indexOf("?") < 0 ? "?" : "&") + "op=ping&gv=" + encodeURIComponent(String(code).trim()), { credentials: "omit" })
+    return fetch(G + (G.indexOf("?") < 0 ? "?" : "&") + "op=ping&gv=" + encodeURIComponent(String(code).trim()) + (window.HA_SHEET && window.HA_SHEET.device ? "&dev=" + encodeURIComponent(window.HA_SHEET.device()) : ""), { credentials: "omit" })
       .then(function (r) { return r.json(); }).then(function (d) { return !!(d && d.teacher); }).catch(function () { return false; });
   }
   function waitScreen() {

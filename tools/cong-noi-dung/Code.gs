@@ -80,17 +80,30 @@ function viewer_(p) {
   var teacher = false, gvLocked = false;
   if (p.gv) {
     // chống dò mã giảng viên: mỗi máy sai 10 lần / 15 phút, toàn hệ thống sai 300 lần / giờ thì tạm khóa
-    var c = CacheService.getScriptCache(), kDev = 'gvf:' + (dev || 'x'), kAll = 'gvf:all:' + Math.floor(Date.now() / 3600000);
-    var nDev = Number(c.get(kDev) || 0), nAll = Number(c.get(kAll) || 0);
-    if (nDev >= 10 || nAll >= 300) gvLocked = true;
-    else if (TEACHER_CODE.length >= 6 && String(p.gv).trim().toUpperCase() === TEACHER_CODE.trim().toUpperCase()) teacher = true;
-    else { c.put(kDev, String(nDev + 1), 900); c.put(kAll, String(nAll + 1), 3700); }
+    // (máy không gửi mã thiết bị chỉ bị tính vào giới hạn chung, để không ai khóa được máy giảng viên bằng cách gửi bừa)
+    var c = CacheService.getScriptCache(), kDev = dev.length >= 16 ? 'gvf:' + dev : '', kAll = 'gvf:all:' + Math.floor(Date.now() / 3600000);
+    var nDev = kDev ? Number(c.get(kDev) || 0) : 0, nAll = Number(c.get(kAll) || 0);
+    // Máy giảng viên đã đăng nhập đúng trước đó (GV_DEVS) không bị khóa chung khi có người dò mã từ máy khác.
+    var known = dev.length >= 16 && !!gvDevs_()[dev];
+    if (nDev >= 10 || (nAll >= 300 && !known)) gvLocked = true;
+    else if (TEACHER_CODE.length >= 6 && String(p.gv).trim().toUpperCase() === TEACHER_CODE.trim().toUpperCase()) { teacher = true; if (!known) gvDevAdd_(dev); }
+    else { if (kDev) c.put(kDev, String(nDev + 1), 900); c.put(kAll, String(nAll + 1), 3700); }
   }
   if (dev.length >= 16) String(p.p || '').split(',').forEach(function (x) {
     var i = x.lastIndexOf('.');
     if (i > 0 && sign_(x.slice(0, i), dev) === x.slice(i + 1)) passes[x.slice(0, i)] = true;
   });
   return { teacher: teacher, passes: passes, dev: dev, gvLocked: gvLocked };
+}
+function gvDevs_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('GV_DEVS') || '{}'); } catch (e) { return {}; } }
+function gvDevAdd_(dev) {
+  if (dev.length < 16) return;
+  var d = gvDevs_(), now = Date.now();
+  d[dev] = now;
+  // giữ tối đa 20 máy, bỏ máy không dùng quá 60 ngày
+  var keys = Object.keys(d).filter(function (k) { return now - d[k] < 60 * 864e5; }).sort(function (a, b) { return d[b] - d[a]; }).slice(0, 20), out = {};
+  keys.forEach(function (k) { out[k] = d[k]; });
+  try { PropertiesService.getScriptProperties().setProperty('GV_DEVS', JSON.stringify(out)); } catch (e) {}
 }
 function teacherOnly_(who) {
   if (who.gvLocked) throw new Error('Nhập sai mã quá nhiều lần, thử lại sau 15 phút');

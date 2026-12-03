@@ -42,7 +42,7 @@
   // Mã đúng khi Cổng nội dung (Apps Script) xác nhận, hoặc mở được bản trình chiếu. Không phân biệt hoa/thường.
   function checkCode(code) {
     var G = window.HA_SHEET && window.HA_SHEET.gate;
-    var viaGate = G ? fetch(G + (G.indexOf("?") < 0 ? "?" : "&") + "op=ping&gv=" + encodeURIComponent(String(code).trim()), { credentials: "omit" })
+    var viaGate = G ? fetch(G + (G.indexOf("?") < 0 ? "?" : "&") + "op=ping&gv=" + encodeURIComponent(String(code).trim()) + (window.HA_SHEET && window.HA_SHEET.device ? "&dev=" + encodeURIComponent(window.HA_SHEET.device()) : ""), { credentials: "omit" })
       .then(function (r) { return r.json(); }).then(function (d) { return d && d.locked ? "locked" : !!(d && d.teacher); }).catch(function () { return false; }) : Promise.resolve(false);
     return viaGate.then(function (ok) { return ok || checkDeck(code).catch(function () { return false; }); });
   }
