@@ -862,3 +862,7 @@ div.lesson-link.locked { cursor: default; opacity: .75; }
 .nb-pledge input { flex: none; width: 22px; height: 22px; margin-top: 2px; accent-color: #D4FF24; cursor: pointer; }
 .nb-clock.is-urgent { border-color: #ff6b6b; background: rgba(255,107,107,0.14); font-size: 1.1em; }
 .nb-clock.is-urgent b { color: #ffb0b0; }
+.gv-media { cursor: default; }
+.gv-media .gv-acts { display: flex; gap: 10px; padding: 0 18px 18px; margin-top: auto; }
+.gv-media .gv-acts .btn { flex: 1; justify-content: center; }
+.sh-link { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: .9rem; }

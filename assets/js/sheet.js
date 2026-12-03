@@ -267,7 +267,7 @@
         else if (kind === "image") { if (!lk) c.images.push({ src: url, caption: title }); }
         else c.readings.push({ title: title, url: url, note: note, locked: lk });
       }
-      media.push({ type: kind === "slide" || kind === "doc" ? "pdf" : kind, course: c ? cid : "chung", title: title, url: url, note: note, locked: lk });
+      media.push({ type: kind === "slide" || kind === "doc" ? "pdf" : kind, course: c ? cid : "chung", title: title, url: url, note: note, locked: lk, lesson: ref ? ref.id : "" });
     });
     // Tab BAI_TAP (không bắt buộc): bài tập nhóm, cá nhân, giữa kỳ, cuối kỳ
     (t.BAI_TAP || []).forEach(function (r) {

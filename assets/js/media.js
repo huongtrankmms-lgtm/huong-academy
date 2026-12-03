@@ -6,7 +6,7 @@
   var COURSES = { all: "Tất cả môn" }; // các môn được thêm từ content/courses.json
   var TYPES = { all: "Tất cả", video: "Video", audio: "Audio", image: "Hình ảnh", pdf: "PDF" };
   var TYPE_ICO = { video: I.film, audio: I.headphones, image: I.image, pdf: I.file };
-  var items = [];
+  var items = [], TI = null;
   var state = { course: H.param("course") || "all", type: H.param("type") || "all" };
   if (!TYPES[state.type]) state.type = "all";
 
@@ -48,6 +48,10 @@
       var i = items.indexOf(it);
       if (it.locked) return '<div class="card media-card is-locked" aria-disabled="true"><span class="thumb"><span class="ph" style="font-size:2rem">🔒</span><span class="type tag">Chưa mở</span></span>' +
         '<span class="body"><b>' + esc(it.title) + "</b><small>" + esc(COURSES[it.course] || it.course) + " · bài chưa mở</small></span></div>";
+      if (TI && it.type === "pdf") return '<div class="card media-card gv-media">' +
+        '<span class="thumb">' + thumb(it) + '<span class="type tag tag-gold">PDF</span></span>' +
+        '<span class="body"><b>' + esc(it.title) + "</b><small>" + esc(COURSES[it.course] || it.course) + "</small></span>" +
+        '<span class="gv-acts"><button class="btn btn-lime btn-sm" type="button" data-i="' + i + '">XEM</button><button class="btn btn-ghost btn-sm" type="button" data-share="' + i + '">CHIA SẺ CHO SV</button></span></div>';
       return '<button class="card media-card" type="button" data-i="' + i + '">' +
         '<span class="thumb">' + thumb(it) + '<span class="type tag tag-gold">' + esc(TYPES[it.type] || it.type) + "</span>" + (it.sample ? '<span class="tag tag-sample media-sample">Nội dung mẫu</span>' : "") + "</span>" +
         '<span class="body"><b>' + esc(it.title) + "</b><small>" + esc(COURSES[it.course] || it.course) + (it.note ? " · " + esc(it.note) : "") + "</small></span></button>";
@@ -64,7 +68,11 @@
     } else if (it.type === "image") {
       H.openImage(it.url, it.title);
     } else if (it.type === "pdf") {
-      H.openPDF(it);
+      if (TI && H.driveId(it.url)) {
+        // máy giảng viên: xem ngay bằng trình xem của Google Drive (cô là chủ file), không tải về
+        var base = /presentation/.test(it.url) ? "https://docs.google.com/presentation/d/" : /document/.test(it.url) ? "https://docs.google.com/document/d/" : "https://drive.google.com/file/d/";
+        H.modal(it.title, '<iframe class="pdf-frame" src="' + base + H.driveId(it.url) + '/preview" title="' + esc(it.title) + '"></iframe>');
+      } else H.openPDF(it);
     } else if (it.type === "audio") {
       H.music.pauseForMedia();
       var m = H.modal(it.title, '<audio controls preload="metadata" src="' + esc(H.resolve(it.url)) + '"></audio><p class="muted" style="margin:12px 0 0;font-size:.88rem">' + esc(it.note || "") + "</p>",
@@ -75,7 +83,35 @@
     }
   }
 
+  // Chia sẻ cho sinh viên (1 nút): mở bài chứa tài liệu này cho cả lớp (cột mo_cho_sv = Có) + chép link trang bài để dán vào Zalo.
+  // Sinh viên chỉ xem được bài đã chia sẻ; bài khác vẫn khóa.
+  function share(it) {
+    var link = new URL(it.lesson ? H.url("courses/lesson.html?course=" + encodeURIComponent(it.course) + "&id=" + encodeURIComponent(it.lesson)) : H.url("media/index.html?course=" + encodeURIComponent(it.course)), location.href).href;
+    var copied = false;
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(function () { copied = true; var c = H.$("#sh-copy"); if (c) c.textContent = "✓ ĐÃ CHÉP LINK"; }, function () {}); } catch (e) {}
+    var m = H.modal("Chia sẻ cho sinh viên",
+      '<p class="sh-status" style="margin:0 0 12px">' + (it.lesson ? "Đang mở bài này cho cả lớp…" : "Link trang tài liệu của môn:") + "</p>" +
+      '<input class="input sh-link" readonly value="' + esc(link) + '" aria-label="Link gửi sinh viên" style="width:100%">' +
+      '<p class="muted" style="margin:10px 0 0;font-size:.88rem">Dán link vào nhóm Zalo của lớp. Sinh viên chỉ xem được bài cô đã chia sẻ.</p>',
+      '<button class="btn btn-lime btn-sm" type="button" id="sh-copy">CHÉP LINK</button>' + (navigator.share ? '<button class="btn btn-ghost btn-sm" type="button" id="sh-native">GỬI QUA…</button>' : ""));
+    var inp = H.$(".sh-link", m), st = H.$(".sh-status", m);
+    H.$("#sh-copy", m).addEventListener("click", function () {
+      var btn = this; inp.select();
+      var ok = function () { btn.textContent = "✓ ĐÃ CHÉP LINK"; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(ok, function () { try { document.execCommand("copy"); ok(); } catch (e) {} });
+      else { try { document.execCommand("copy"); ok(); } catch (e) {} }
+    });
+    var nat = H.$("#sh-native", m); if (nat) nat.addEventListener("click", function () { navigator.share({ title: it.title, url: link }).catch(function () {}); });
+    if (!it.lesson) return;
+    var key = it.course + "/" + it.lesson, info = TI || {};
+    if ((info.openAll || []).indexOf(key) >= 0) { st.innerHTML = "✓ Bài này <b>đã mở</b> cho cả lớp."; return; }
+    window.HA_SHEET.fetchGate("setopen", "&lesson=" + encodeURIComponent(key) + "&value=" + encodeURIComponent("Có")).then(function () {
+      if (info.openAll) info.openAll.push(key);
+      st.innerHTML = "✓ Đã <b>mở bài này cho cả lớp</b> (khoảng 1 phút sau sinh viên thấy).";
+    }).catch(function (e) { st.innerHTML = '<span style="color:#ffb0b0">Chưa mở được bài: ' + esc(e && e.message || "mạng chậm") + ". Cô bấm Chia sẻ lại nhé.</span>"; });
+  }
   grid.addEventListener("click", function (e) {
+    var sh = e.target.closest("[data-share]"); if (sh) { share(items[+sh.dataset.share]); return; }
     var b = e.target.closest("[data-i]"); if (!b) return;
     open(items[+b.dataset.i]);
   });
@@ -87,7 +123,7 @@
       r[1].forEach(function (c) { COURSES[c.id] = c.title; });
       items = (r[0].items || []).filter(function (it) { return it && it.url && TYPES[it.type]; });
       // sinh viên không xem video ngoài lớp (video chỉ chiếu trên lớp); máy giảng viên thấy đủ
-      var TI = window.HA_SHEET && window.HA_SHEET.teacherInfo && window.HA_SHEET.teacherInfo();
+      TI = window.HA_SHEET && window.HA_SHEET.teacherInfo && window.HA_SHEET.teacherInfo();
       if (!TI) items = items.filter(function (it) { return it.type !== "video"; });
       if (items.some(function (it) { return !COURSES[it.course]; })) COURSES.chung = "Chung";
       items.forEach(function (it) { if (!COURSES[it.course]) it.course = "chung"; });

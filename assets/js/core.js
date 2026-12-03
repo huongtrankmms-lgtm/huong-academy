@@ -548,6 +548,6 @@
     config: CFG, url: url, resolve: resolve, esc: esc, rich: rich, $: $, $all: $all, param: param, store: store,
     icons: I, loadJSON: loadJSON, getCourses: getCourses, findCourse: findCourse, courseCard: courseCard, showLoading: showLoading, showError: showError, done: done,
     toast: toast, modal: modal, closeModal: closeModal, videoHTML: videoHTML, bindVideos: bindVideos,
-    youtubeId: youtubeId, openPDF: openPDF, openImage: openImage, isDrive: isDrive, reveal: reveal, music: Music
+    youtubeId: youtubeId, openPDF: openPDF, openImage: openImage, isDrive: isDrive, driveId: driveId, reveal: reveal, music: Music
   };
 })();
