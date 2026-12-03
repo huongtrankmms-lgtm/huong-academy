@@ -314,7 +314,7 @@
     var idAtStart = cacheId();
     var getTabs = GATE ? fetchGate("content").then(function (d) {
       var t = d.tabs || {};
-      if (d.teacher) { teacherInfo = { openAll: d.openAll || [], pins: d.pins || [] }; }
+      if (d.teacher) { teacherInfo = { openAll: d.openAll || [], taught: d.taught || [], pins: d.pins || [] }; }
       return { MON_HOC: t.MON_HOC || [], BAI_HOC: t.BAI_HOC || [], TAI_LIEU: t.TAI_LIEU || [], BAI_TAP: t.BAI_TAP || [], THONG_BAO: t.THONG_BAO || [] };
     }) : Promise.all(TABS.map(fetchTab).concat([fetchTab("BAI_TAP").catch(function () { return []; })])).then(function (res) {
       var tabs = {}; TABS.forEach(function (n, i) { tabs[n] = res[i]; });

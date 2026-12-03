@@ -87,6 +87,7 @@
     var t = $("#lb-ten"); if (!t) return { skip: true };
     var ten = t.value.replace(/\s+/g, " ").trim(), mssv = ($("#lb-mssv").value || "").replace(/\s+/g, "").toUpperCase();
     if (ten.length < 2) { $("#lb-err").textContent = "Nhập tên của em trước khi chơi nhé."; t.focus(); return null; }
+    if (mssv.replace(/[^A-Z0-9]/g, "").length < 5) { $("#lb-err").textContent = "Nhập MSSV (ít nhất 5 ký tự) để cô ghi nhận điểm."; $("#lb-mssv").focus(); return null; }
     H.store.set("ten", ten); if (mssv) H.store.set("mssv", mssv);
     return { ten: ten, mssv: mssv };
   }
@@ -105,7 +106,7 @@
   function start(set, mode, shuffleQ, shuffleAns, onlyThese) {
     var qs = onlyThese || set.questions;
     if (shuffleQ) qs = G.shuffle(qs);
-    var sidP = player ? G.lb.start(set, mode, player.ten, player.mssv).then(function (d) { return d && d.ok ? d.sid : null; }).catch(function () { return null; }) : null;
+    var sidP = player ? G.lb.start(set, mode, player.ten, player.mssv).then(function (d) { if (d && !d.ok && d.error) H.toast("Bảng xếp hạng: " + d.error); return d && d.ok ? d.sid : null; }).catch(function () { return null; }) : null;
     S = { sidP: sidP, set: set, mode: mode, list: qs.map(function (q) { return prepare(q, shuffleAns); }), i: 0, score: 0, right: 0, streak: 0, wrong: [], timer: null, opts: [shuffleQ, shuffleAns] };
     if (mode === "timed") countdown(3); else G.sfx.start(), show();
   }
@@ -142,6 +143,8 @@
     var hh = head ? head.getBoundingClientRect().height : 0;
     if (top < hh || top > window.innerHeight * 0.5) window.scrollTo(0, Math.max(0, window.pageYOffset + top - hh - 8));
     S.t0 = performance.now(); S.locked = false;
+    // bảng xếp hạng: báo máy chủ câu này vừa hiện (máy chủ tự đo giờ, không tin giờ của máy)
+    S.qP = S.sidP && q.src.qid ? S.sidP.then(function (sid) { return sid ? G.lb.q(sid, q.src.qid).catch(function () { return null; }).then(function () { return sid; }) : null; }) : S.sidP;
     runClock(q); // cả 2 chế độ đều có đồng hồ đếm ngược
     var first = stage.querySelector(".ans"); if (first && !matchMedia("(hover: none)").matches) first.focus({ preventScroll: true });
   }
@@ -181,7 +184,7 @@
       var fb0 = $("#fb"); fb0.innerHTML = '<div class="feedback"><div class="fb-text"><b>Đang chấm…</b></div></div>';
       var cur = S;
       // chờ mã lượt chơi (đã xin trong lúc đếm 3-2-1) để máy chủ cộng điểm câu này
-      (S.sidP || Promise.resolve(null)).then(function (sid) {
+      (S.qP || S.sidP || Promise.resolve(null)).then(function (sid) {
         return G.check(q.src.qid, k >= 0 ? q.map[k] : -1, sid, usedMs);
       }).then(function (d) {
         if (cur !== S) return;

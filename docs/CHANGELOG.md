@@ -127,3 +127,8 @@ Theo TDD v3, mục 9.1, 9.2, 9.3, 9.5 và 10.1.
 - Bảng xếp hạng: sinh viên nhập tên + MSSV trước khi chơi; điểm do Cổng nội dung cộng (op lbstart / check kèm sid / lbsave), ghi tab BANG_XEP_HANG (Sheet trò chơi). Trang games/bang-xep-hang.html: top 10 tự cập nhật, chiếu toàn màn hình; máy giảng viên xem mọi lượt chơi (MSSV, điểm, từng câu Đ/S), tải Excel, "Làm mới bảng" theo buổi (không xóa dữ liệu).
 - Xong lượt chơi: hoa giấy + kèn mừng (3 sao hoành tráng hơn), chỉ trong game, theo nút 🔔.
 - Góc giảng viên: hộp SỬA NỘI DUNG đầu trang (Sheet nội dung, Sheet game, PPT, PDF, Bài nộp, Apps Script, Bản đồ).
+
+## 03/12 chiều (tiếp): chống gian lận game + tiến độ bài học
+- Game có bảng xếp hạng: máy chủ tự đo thời gian trả lời (ghi giờ lúc câu hiện, op `lbq`), không tin số giây máy gửi lên. Bỏ bước ghi giờ = chỉ được điểm tối thiểu. Câu của bộ khác không được cộng. Mỗi câu chấm 1 lần.
+- Bảng xếp hạng bắt buộc MSSV; có DANH_SACH thì tên lấy theo danh sách lớp, MSSV lạ bị chặn. Cột tung_cau ghi số giây từng câu, VD `1Đ(4s) 2S(12s)`.
+- Trang môn: dấu ✅ Đã học (đã điểm danh hoặc mở hết tài liệu của bài), Đang học (đã vào bài, chưa xong), 🔒 Chưa mở + thanh "Đã học x/y bài". Máy giảng viên: "✓ Đã dạy" (bài mở cho cả lớp hoặc đã có điểm danh) / "Chưa dạy".

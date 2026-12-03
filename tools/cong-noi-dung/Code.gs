@@ -39,6 +39,7 @@ function doGet(e) {
       case 'check': return json_(checkAnswer_(who, p.q, p.a, p.run, p.u));
       // Bảng xếp hạng game (xem phần "BẢNG XẾP HẠNG" cuối file)
       case 'lbstart': return json_(lbStart_(who, p));
+      case 'lbq': return json_(lbQ_(who, p.run, p.q));
       case 'lbsave': return json_(lbSave_(p.run));
       case 'lb': return json_(lbTop_(p.bo, p.mode, false));
       case 'lbfull': teacherOnly_(who); return json_(lbTop_(p.bo, p.mode, true));
@@ -239,6 +240,16 @@ function attendSheet_() {
   }
   return sh;
 }
+/* Bài đã dạy = bài đã có ít nhất 1 lượt điểm danh (cho dấu "Đã dạy" trên máy giảng viên) */
+function taught_() {
+  return cached_('taught', function () {
+    var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(ATTEND_TAB), seen = {};
+    if (sh && sh.getLastRow() > 1) sh.getRange(2, 2, sh.getLastRow() - 1, 2).getValues().forEach(function (r) {
+      var k = String(r[0]).toLowerCase() + '/' + String(r[1]).toLowerCase(); if (r[0] && r[1]) seen[k] = 1;
+    });
+    return Object.keys(seen);
+  });
+}
 /* Danh sách điểm danh của một buổi (theo PIN) hoặc mọi buổi của một bài (cho Góc giảng viên) */
 function attendance_(pin, lesson) {
   var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(ATTEND_TAB);
@@ -366,7 +377,7 @@ function contentFor_(who) {
     return s;
   });
   var out = { tabs: { MON_HOC: t.MON_HOC, BAI_HOC: bai, TAI_LIEU: t.TAI_LIEU.filter(keep), BAI_TAP: bt, THONG_BAO: notices_(t.THONG_BAO) }, teacher: who.teacher };
-  if (who.teacher) { out.openAll = Object.keys(f.openAll); out.pins = activePins_(); }
+  if (who.teacher) { out.openAll = Object.keys(f.openAll); out.pins = activePins_(); out.taught = taught_(); }
   return out;
 }
 
@@ -879,33 +890,72 @@ function lbStart_(who, p) {
   var mode = p.mode === 'timed' ? 'timed' : 'practice';
   if (!bo) return { ok: false, error: 'Thiếu bộ câu hỏi' };
   if (ten.length < 2) return { ok: false, error: 'Nhập tên để lên bảng xếp hạng' };
+  if (mssv.length < 5) return { ok: false, error: 'Nhập MSSV (ít nhất 5 ký tự) để lên bảng xếp hạng' };
+  // có danh sách lớp: lấy họ tên chuẩn theo MSSV (không mạo tên người khác được)
+  var roster = roster_();
+  if (roster.count) {
+    if (!roster.byId[mssv]) return { ok: false, error: 'MSSV ' + mssv + ' không có trong danh sách lớp' };
+    ten = roster.byId[mssv].ten || ten;
+  }
   var dev = String(p.dev || '').replace(/[^\w-]/g, '').slice(0, 40);
   // chống spam: mỗi máy tối đa 30 lượt chơi / 10 phút
   var c = CacheService.getScriptCache(), k = 'lbn:' + (dev || 'x') + ':' + Math.floor(Date.now() / 600000), n = Number(c.get(k) || 0);
   if (n >= 30) return { ok: false, error: 'Chơi quá nhiều lượt, chờ vài phút' };
   c.put(k, String(n + 1), 700);
   var sid = Utilities.getUuid().replace(/-/g, '');
-  var st = { bo: bo, title: cleanName_(p.title).slice(0, 60), ten: ten, mssv: mssv, mode: mode, dev: dev.slice(0, 8), t0: Date.now(), last: Date.now(), done: {}, order: [], score: 0, right: 0, streak: 0, saved: false };
+  var st = { bo: bo, title: cleanName_(p.title).slice(0, 60), ten: ten, mssv: mssv, mode: mode, dev: dev.slice(0, 8), t0: Date.now(), last: Date.now(), done: {}, qs: {}, sec: [], order: [], score: 0, right: 0, streak: 0, saved: false };
   c.put('lb:' + sid, JSON.stringify(st), 7200);
-  return { ok: true, sid: sid };
+  return { ok: true, sid: sid, ten: ten };
 }
+/* Slug tên bộ, giống slugify() ở web (games-data.js) */
+function lbSlug_(s) {
+  s = String(s || '').toLowerCase();
+  var map = { a: 'àáạảãâầấậẩẫăằắặẳẵ', e: 'èéẹẻẽêềếệểễ', i: 'ìíịỉĩ', o: 'òóọỏõôồốộổỗơờớợởỡ', u: 'ùúụủũưừứựửữ', y: 'ỳýỵỷỹ', d: 'đ' };
+  Object.keys(map).forEach(function (k) { s = s.replace(new RegExp('[' + map[k] + ']', 'g'), k); });
+  return s.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'bo';
+}
+function lbState_(sid) {
+  sid = String(sid || '').replace(/[^a-f0-9]/g, '').slice(0, 40);
+  var raw = sid && CacheService.getScriptCache().get('lb:' + sid);
+  return raw ? { sid: sid, st: JSON.parse(raw) } : null;
+}
+function lbPut_(x) { CacheService.getScriptCache().put('lb:' + x.sid, JSON.stringify(x.st), 7200); }
+/* Câu hỏi vừa hiện trên máy sinh viên: máy chủ ghi giờ (mỗi câu chỉ 1 lần, không ghi đè).
+   Thời gian trả lời = giờ máy chủ nhận đáp án − giờ này → không sửa được bằng DevTools. */
+function lbQ_(who, sid, qid) {
+  var x = lbState_(sid); qid = String(qid || '');
+  if (!x || x.st.saved) return { ok: false };
+  var st = x.st;
+  if (st.qs[qid] || st.done[qid] != null) return { ok: true };
+  var rows = gameRows_(who), inSet = false;
+  for (var i = 0; i < rows.length && !inSet; i++) {
+    var k = answerKey_(rows[i]);
+    if (k && k.qid === qid && lbSlug_(rows[i].ten_bo) === st.bo) inSet = true;
+  }
+  if (!inSet) return { ok: false, error: 'Câu không thuộc bộ này' };
+  if (Object.keys(st.qs).length >= 200) return { ok: false };
+  st.qs[qid] = Date.now(); lbPut_(x);
+  return { ok: true };
+}
+var LB_GRACE_MS = 1000; // bù thời gian mạng của lần gửi đáp án
 function lbScore_(sid, qid, right, row, u, res) {
-  sid = String(sid).replace(/[^a-f0-9]/g, '').slice(0, 40);
-  var c = CacheService.getScriptCache(), raw = c.get('lb:' + sid);
-  if (!raw) return;
-  var st = JSON.parse(raw);
+  var x = lbState_(sid);
+  if (!x) return;
+  var st = x.st;
   if (st.saved || st.done[qid] != null) { res.score = st.score; return; }
-  var now = Date.now(), elapsed = now - st.last;
+  if (lbSlug_(row.ten_bo) !== st.bo) { res.score = st.score; res.gain = 0; return; } // câu của bộ khác: không cộng
+  var now = Date.now();
   var limit = parseInt(row.giay, 10); limit = (limit >= 5 && limit <= 240 ? limit : 20) * 1000;
-  // thời gian trả lời: lấy số máy báo nhưng không quá thời gian thật máy chủ thấy giữa 2 lần chấm
-  var used = Math.min(Math.max(Number(u) || 0, 0), elapsed);
+  // Giờ do MÁY CHỦ đo: từ lúc câu hiện (lbq) đến lúc nhận đáp án. Không có giờ hiện câu = tính như hết giờ.
+  var used = st.qs[qid] ? Math.max(now - st.qs[qid] - LB_GRACE_MS, Math.max(Number(u) || 0, 0)) : limit;
   var gain = 0;
   if (right && used <= limit + 1500) {
     st.right++; st.streak++;
     gain = st.mode === 'timed' ? Math.round(500 + 500 * Math.max(0, 1 - used / limit)) + (st.streak >= 3 ? 100 : 0) : 100;
   } else st.streak = 0;
-  st.score += gain; st.done[qid] = right ? 1 : 0; st.order.push(right ? 'Đ' : 'S'); st.last = now;
-  c.put('lb:' + sid, JSON.stringify(st), 7200);
+  st.score += gain; st.done[qid] = right ? 1 : 0; st.order.push(right ? 'Đ' : 'S');
+  st.sec = st.sec || []; st.sec.push(Math.min(999, Math.round(used / 1000))); st.last = now;
+  lbPut_(x);
   res.gain = gain; res.score = st.score;
 }
 function lbSheet_() {
@@ -929,7 +979,7 @@ function lbSave_(sid) {
     st.saved = true; c.put('lb:' + sid, JSON.stringify(st), 7200);
     var safe = function (x) { x = String(x || ''); return /^[=+\-@]/.test(x) ? "'" + x : x; };
     lbSheet_().appendRow([new Date(), st.bo, safe(st.title), st.mode === 'timed' ? 'Thử thách' : 'Luyện tập', st.mssv, safe(st.ten), st.score, st.right, st.order.length,
-      Math.round((Date.now() - st.t0) / 1000), st.order.map(function (x, i) { return (i + 1) + x; }).join(' '), st.dev]);
+      Math.round((Date.now() - st.t0) / 1000), st.order.map(function (x, i) { return (i + 1) + x + (st.sec && st.sec[i] != null ? '(' + st.sec[i] + 's)' : ''); }).join(' '), st.dev]);
     c.remove('lbtop:' + st.bo + ':' + st.mode);
   }
   return { ok: true, score: st.score, right: st.right, total: st.order.length };
