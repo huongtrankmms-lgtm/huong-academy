@@ -8,7 +8,12 @@
     Promise.all([G.load(), H.getCourses().catch(function () { return []; })]).then(function (res) {
       H.done(box);
       var teacher = G.isTeacher(), sets = res[0].sets || [], courses = res[1];
-      if (!sets.length) { box.innerHTML = '<div class="state soon"><h3>Chưa có trò chơi nào đang mở</h3><p style="margin:0">Giảng viên sẽ mở trò chơi trên lớp.</p></div>'; return; }
+      if (!sets.length) {
+        if (teacher) { box.innerHTML = '<div class="state soon"><h3>Chưa có bộ câu hỏi nào</h3><p style="margin:0">Thêm câu hỏi vào tab TRO_CHOI của Sheet trò chơi.</p></div>'; return; }
+        // sinh viên, chưa có bộ nào mở: để trang trống, không thông báo, không nút bảng xếp hạng
+        var sec = box.closest(".section"); if (sec) sec.style.display = "none";
+        box.innerHTML = ""; return;
+      }
       var order = courses.map(function (c) { return c.id; });
       var groups = {};
       sets.forEach(function (s) { (groups[s.course] = groups[s.course] || []).push(s); });
