@@ -1,5 +1,8 @@
 # Nhật ký thay đổi
 
+## Ảnh lớn Trang chủ bản sạch – 03/12/2026
+- Ảnh Gemini bản mới của giảng viên (`hero-huong-v3`), sửa tay 3 chữ sai trong ảnh: lon "HOONG AORBSITY" → HUONG ACADEMY, túi "RACGAGE" → PACKAGE, hộp "BEYONO" → BEYOND.
+
 ## Ảnh lớn Trang chủ mới – 03/12/2026
 - Thay ảnh chính bằng ảnh Gemini mới của giảng viên (quả cầu HUONG ACADEMY + kệ POSM): `hero-huong-v2.webp` (+ `.jpg` dự phòng), đã cắt dải chữ PERSONAL LMS phía trên vì trang đã có sẵn.
 
