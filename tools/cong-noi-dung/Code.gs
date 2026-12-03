@@ -39,6 +39,7 @@ function doGet(e) {
       case 'check': return json_(checkAnswer_(who, p.q, p.a, p.run, p.u));
       // Bảng xếp hạng game (xem phần "BẢNG XẾP HẠNG" cuối file)
       case 'lbstart': return json_(lbStart_(who, p));
+      case 'setgame': teacherOnly_(who); return json_(setGame_(p.bo, p.on));
       case 'lbq': return json_(lbQ_(who, p.run, p.q));
       case 'lbsave': return json_(lbSave_(p.run));
       case 'lb': return json_(lbTop_(p.bo, p.mode, false));
@@ -401,19 +402,49 @@ function contentFor_(who) {
   return out;
 }
 
+function gameRowsAll_() { return cached_('games', function () { return readTab_(SpreadsheetApp.openById(GAMES_SHEET_ID), 'TRO_CHOI'); }); }
+/* Bộ trò chơi MỞ cho sinh viên: giảng viên bấm MỞ trên trang Games (lưu GAME_OPEN), hoặc ghi "Có" ở cột mo_cho_sv
+   của bất kỳ dòng nào trong bộ. Mặc định: KHÓA (sinh viên không thấy câu hỏi, không chơi được). */
+function gameOpenProp_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('GAME_OPEN') || '{}'); } catch (e) { return {}; } }
+function gameOpen_() {
+  var o = gameOpenProp_(), out = {};
+  Object.keys(o).forEach(function (k) { out[k] = true; });
+  gameRowsAll_().forEach(function (r) { if (OPEN_RE.test(String(r.mo_cho_sv || '').trim())) out[lbSlug_(r.ten_bo)] = true; });
+  return out;
+}
+function setGame_(bo, on) {
+  bo = lbClean_(bo); if (!bo) return { ok: false, error: 'Thiếu bộ câu hỏi' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var o = gameOpenProp_();
+    if (String(on) === '1') o[bo] = Date.now(); else delete o[bo];
+    PropertiesService.getScriptProperties().setProperty('GAME_OPEN', JSON.stringify(o));
+  } finally { lock.releaseLock(); }
+  return { ok: true, open: !!gameOpen_()[bo] };
+}
 function gameRows_(who) {
-  var f = full_();
-  var rows = cached_('games', function () { return readTab_(SpreadsheetApp.openById(GAMES_SHEET_ID), 'TRO_CHOI'); });
-  // Trò chơi gắn với một bài (cột so_bai) chỉ hiện khi bài đó mở. Không ghi so_bai = trò chơi chung.
-  return rows.filter(function (r) { return !r.so_bai || can_(who, f, f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()] || ''); });
+  var f = full_(), rows = gameRowsAll_();
+  if (who.teacher) return rows;
+  var open = gameOpen_();
+  // Sinh viên: chỉ bộ giảng viên đã mở; trò chơi gắn với một bài (cột so_bai) còn cần bài đó mở.
+  return rows.filter(function (r) {
+    return open[lbSlug_(r.ten_bo)] && (!r.so_bai || can_(who, f, f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()] || ''));
+  });
 }
 
 // Sinh viên KHÔNG nhận đáp án đúng và giải thích: mỗi câu có mã qid, chọn xong máy hỏi lại cổng (op=check).
 // Giảng viên (đã nhập mã) vẫn nhận đủ để chiếu lớp không phải chờ.
 function gamesFor_(who) {
   var rows = gameRows_(who);
-  if (who.teacher) return { rows: rows };
-  var out = [];
+  if (who.teacher) return { rows: rows, open: Object.keys(gameOpen_()) };
+  var out = [], shown = {}, locked = {};
+  rows.forEach(function (r) { shown[lbSlug_(r.ten_bo)] = 1; });
+  // bộ chưa mở: chỉ gửi tên bộ + số câu (để hiện 🔒), không gửi câu hỏi
+  gameRowsAll_().forEach(function (r) {
+    var id = lbSlug_(r.ten_bo); if (!String(r.ten_bo || '').trim() || shown[id]) return;
+    if (!locked[id]) locked[id] = { id: id, title: String(r.ten_bo).trim(), ma_mon: r.ma_mon || '', n: 0 };
+    locked[id].n++;
+  });
   rows.forEach(function (r) {
     var k = answerKey_(r);
     if (!k) return; // câu thiếu đáp án: bỏ qua như trước
@@ -422,7 +453,7 @@ function gamesFor_(who) {
     o.qid = k.qid; o.kieu = k.tf ? 'tf' : 'mcq';
     out.push(o);
   });
-  return { rows: out, check: true };
+  return { rows: out, check: true, locked: Object.keys(locked).map(function (k) { return locked[k]; }) };
 }
 
 function checkAnswer_(who, qid, a, sid, u) {
@@ -907,6 +938,7 @@ function lbStart_(who, p) {
   if (!bo) return { ok: false, error: 'Thiếu bộ câu hỏi' };
   if (ten.length < 2) return { ok: false, error: 'Nhập tên để lên bảng xếp hạng' };
   if (mssv.length < 5) return { ok: false, error: 'Nhập MSSV (ít nhất 5 ký tự) để lên bảng xếp hạng' };
+  if (!who.teacher && !gameOpen_()[bo]) return { ok: false, error: 'Bộ này chưa mở' };
   // có danh sách lớp: lấy họ tên chuẩn theo MSSV (không mạo tên người khác được)
   var roster = roster_();
   if (roster.count) {

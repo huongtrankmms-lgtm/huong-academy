@@ -27,7 +27,7 @@
   G.find(setId).then(function (set) {
     H.done(stage);
     if (!set) {
-      render('<div class="g-center"><h2>Không tìm thấy bộ câu hỏi</h2><p class="lead">Bộ này có thể đã đổi tên hoặc đang ẩn.</p><a class="btn btn-gold" href="index.html">Về danh sách trò chơi</a></div>');
+      render('<div class="g-center"><h2>🔒 Bộ này chưa mở</h2><p class="lead">Giảng viên chưa mở bộ câu hỏi này cho lớp (hoặc bộ đã đổi tên).</p><a class="btn btn-gold" href="index.html">Về danh sách trò chơi</a></div>');
       return;
     }
     document.title = set.title + " · Games · HUONG ACADEMY";
@@ -42,25 +42,32 @@
     var n = set.questions.length, tf = set.questions.filter(function (q) { return q.type === "tf"; }).length;
     var kind = tf === n ? "Đúng/Sai" : tf ? "4 đáp án + Đúng/Sai" : "4 đáp án";
     var best = Number(H.store.get("best." + set.id, "0"));
+    var T = !!(G.isTeacher && G.isTeacher());
+    // Sinh viên: chỉ là trang chơi (tên bộ, tên/MSSV, 2 nút). Giảng viên thấy đủ thông tin và tùy chọn.
     render(
-      '<div class="q-top"><span class="q-count">' + esc(kind) + " · " + n + " câu</span>" + toolsHTML() + "</div>" +
-      '<div class="g-center"><span class="eyebrow">Game Zone</span><h1>' + esc(set.title) + "</h1>" +
-      (best ? '<p class="muted">Kỷ lục trên máy này: <b class="q-score">' + best.toLocaleString("vi-VN") + "</b> điểm</p>" : "") +
+      (T ? '<div class="q-top"><span class="q-count">' + esc(kind) + " · " + n + " câu</span>" + toolsHTML() + "</div>" : '<div class="q-top q-top-min">' + toolsHTML() + "</div>") +
+      '<div class="g-center">' + (T ? '<span class="eyebrow">Game Zone</span>' : "") + "<h1>" + esc(set.title) + "</h1>" +
+      (T && best ? '<p class="muted">Kỷ lục trên máy này: <b class="q-score">' + best.toLocaleString("vi-VN") + "</b> điểm</p>" : "") +
+      nameHTML(set) +
       '<div class="mode-pick">' +
-        '<button class="card" type="button" data-mode="practice"><div class="card-icon">📘</div><h3>Luyện tập</h3><p>Mỗi câu có đồng hồ đếm ngược. Đúng được 100 điểm, xem đáp án và giải thích.</p></button>' +
-        '<button class="card" type="button" data-mode="timed"><div class="card-icon">⏱</div><h3>Thử thách bấm giờ</h3><p>Mỗi câu có giờ. Trả lời đúng và càng nhanh càng nhiều điểm.</p></button>' +
+        '<button class="card" type="button" data-mode="practice"><div class="card-icon">📘</div><h3>Luyện tập</h3>' + (T ? "<p>Mỗi câu có đồng hồ đếm ngược. Đúng được 100 điểm, xem đáp án và giải thích.</p>" : "") + '</button>' +
+        '<button class="card" type="button" data-mode="timed"><div class="card-icon">⏱</div><h3>Thử thách bấm giờ</h3>' + (T ? "<p>Mỗi câu có giờ. Trả lời đúng và càng nhanh càng nhiều điểm.</p>" : "") + '</button>' +
       "</div>" +
-      secPickHTML() + nameHTML(set) +
-      '<div class="opt-row"><label class="switch"><input type="checkbox" id="opt-shuffle" checked> Trộn thứ tự câu</label>' +
-      '<label class="switch"><input type="checkbox" id="opt-shuffle-ans"> Trộn đáp án</label></div></div>'
+      secPickHTML() +
+      // Trộn câu/đáp án: chỉ máy giảng viên chỉnh; sinh viên luôn trộn thứ tự câu
+      (T ? '<div class="opt-row"><label class="switch"><input type="checkbox" id="opt-shuffle" checked> Trộn thứ tự câu</label>' +
+      '<label class="switch"><input type="checkbox" id="opt-shuffle-ans"> Trộn đáp án</label></div>' : "") + "</div>"
     );
+    var ch = $("#lb-change"); if (ch) ch.addEventListener("click", function () { $("#lb-fields").hidden = false; $("#lb-known").hidden = true; $("#lb-ten").focus(); });
+    H.$all(".lb-input", stage).forEach(function (i) { i.addEventListener("input", function () { $("#lb-err").textContent = ""; }); });
     stage.querySelectorAll("[data-mode]").forEach(function (b) {
       b.addEventListener("click", function () {
         var who = readName(); if (!who) return;
         G.sfx.unlock();
         S0sec = secOverride();
         player = who.skip ? null : who;
-        start(set, b.getAttribute("data-mode"), $("#opt-shuffle").checked, $("#opt-shuffle-ans").checked);
+        var o1 = $("#opt-shuffle"), o2 = $("#opt-shuffle-ans");
+        start(set, b.getAttribute("data-mode"), o1 ? o1.checked : true, o2 ? o2.checked : false);
       });
     });
   }
@@ -77,17 +84,23 @@
   function lbOn(set) { return G.lb && G.lb.ok() && set.id !== "__thu" && set.questions.some(function (q) { return q.qid; }); }
   function nameHTML(set) {
     if (!lbOn(set)) return "";
-    return '<div class="lb-name"><label for="lb-ten">Tên của em (hiện trên bảng xếp hạng)</label>' +
-      '<input id="lb-ten" class="lb-input" maxlength="40" autocomplete="name" placeholder="VD: Nguyễn Thị Lan" value="' + esc(H.store.get("ten", "")) + '">' +
-      '<label for="lb-mssv">MSSV (để cô ghi nhận điểm)</label>' +
-      '<input id="lb-mssv" class="lb-input" maxlength="15" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="VD: 22158001" value="' + esc(H.store.get("mssv", "")) + '">' +
+    var ten = H.store.get("ten", ""), mssv = H.store.get("mssv", "");
+    // đã nhập trên máy này: chỉ hiện 1 dòng gọn, bấm "Đổi" mới hiện ô nhập
+    var known = ten.length >= 2 && mssv.replace(/[^A-Za-z0-9]/g, "").length >= 5;
+    return '<div class="lb-name">' +
+      (known ? '<p class="lb-known" id="lb-known">Em chơi với tên <b>' + esc(ten) + "</b> · MSSV <b>" + esc(mssv) + '</b> <button type="button" class="link-btn" id="lb-change">Đổi</button></p>' : '<p class="lb-step">Nhập tên và MSSV, rồi chọn chế độ chơi bên dưới</p>') +
+      '<div id="lb-fields"' + (known ? " hidden" : "") + '><label for="lb-ten">Tên của em (hiện trên bảng xếp hạng)</label>' +
+      '<input id="lb-ten" class="lb-input" maxlength="40" autocomplete="name" placeholder="VD: Nguyễn Thị Lan" value="' + esc(ten) + '">' +
+      '<label for="lb-mssv">MSSV (để giảng viên ghi nhận điểm)</label>' +
+      '<input id="lb-mssv" class="lb-input" maxlength="15" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="VD: 22158001" value="' + esc(mssv) + '"></div>' +
       '<p class="lb-err" id="lb-err" role="alert"></p></div>';
   }
   function readName() {
     var t = $("#lb-ten"); if (!t) return { skip: true };
     var ten = t.value.replace(/\s+/g, " ").trim(), mssv = ($("#lb-mssv").value || "").replace(/\s+/g, "").toUpperCase();
-    if (ten.length < 2) { $("#lb-err").textContent = "Nhập tên của em trước khi chơi nhé."; t.focus(); return null; }
-    if (mssv.replace(/[^A-Z0-9]/g, "").length < 5) { $("#lb-err").textContent = "Nhập MSSV (ít nhất 5 ký tự) để cô ghi nhận điểm."; $("#lb-mssv").focus(); return null; }
+    var showF = function () { var f = $("#lb-fields"), k = $("#lb-known"); if (f) f.hidden = false; if (k) k.hidden = true; };
+    if (ten.length < 2) { showF(); $("#lb-err").textContent = "Em nhập tên trước khi chơi nhé."; t.focus(); return null; }
+    if (mssv.replace(/[^A-Z0-9]/g, "").length < 5) { showF(); $("#lb-err").textContent = "Em nhập MSSV (ít nhất 5 ký tự) để giảng viên ghi nhận điểm."; $("#lb-mssv").focus(); return null; }
     H.store.set("ten", ten); if (mssv) H.store.set("mssv", mssv);
     return { ten: ten, mssv: mssv };
   }

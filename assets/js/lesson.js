@@ -26,10 +26,12 @@
     document.title = L.title + " · " + c.code + " · HUONG ACADEMY";
     var lessonUrl = function (x) { return H.url("courses/lesson.html?course=" + c.id + "&id=" + encodeURIComponent(x.id)); };
 
+    // Sinh viên: trang gọn, chỉ giới thiệu + tóm tắt (+ slide để tải khi bài đã mở). Giảng viên thấy đầy đủ.
+    var TI = !!(window.HA_SHEET && window.HA_SHEET.teacherInfo && window.HA_SHEET.teacherInfo());
     var body = "";
-    if (L.objectives && L.objectives.length)
+    if (TI && L.objectives && L.objectives.length)
       body += '<h2>Mục tiêu bài học</h2><ul class="objectives">' + L.objectives.map(function (o) { return "<li>" + H.rich(o) + "</li>"; }).join("") + "</ul>";
-    if (L.video) body += "<h2>Video bài giảng</h2>" + H.videoHTML(L.video);
+    if (TI && L.video) body += "<h2>Video bài giảng</h2>" + H.videoHTML(L.video);
     if ((L.sections || []).length) body += '<h2>Tóm tắt bài học</h2>';
     (L.sections || []).forEach(function (s) {
       body += '<h3 class="sum-h">' + esc(s.heading) + "</h3>";
@@ -44,11 +46,11 @@
       if (H.isDrive(r.url)) return '<button class="resource" type="button" data-pdf="' + esc(r.url) + '" data-title="' + esc(r.title) + '"><span class="r-ico pdf">DOC</span><span class="r-body"><b>' + esc(r.title) + "</b><small>" + esc(r.note || "Tài liệu đọc thêm") + '</small></span><span class="r-act">Xem</span></button>';
       return '<a class="resource" href="' + esc(H.resolve(r.url)) + '" target="_blank" rel="noopener"><span class="r-ico link">LINK</span><span class="r-body"><b>' + esc(r.title) + "</b><small>" + esc(r.note || "Tài liệu đọc thêm") + '</small></span><span class="r-act">Mở ↗</span></a>';
     }));
-    if (docs.length) body += '<h2>Slide và tài liệu đọc</h2><div class="resource-list">' + docs.join("") + "</div>";
+    if (docs.length) body += '<h2>' + (TI ? "Slide và tài liệu đọc" : "Tài liệu") + '</h2><div class="resource-list">' + docs.join("") + "</div>";
 
-    body += '<h2>Game ôn bài</h2><p>Trắc nghiệm 4 đáp án và Đúng/Sai của các bài đã mở nằm ở trang Games.</p><p><a class="btn btn-lime btn-sm" href="' + H.url("games/index.html") + '">' + I.game.replace("<svg", '<svg width="16" height="16"') + ' Chơi game ôn bài</a></p>';
+    if (TI) body += '<h2>Game ôn bài</h2><p>Trắc nghiệm 4 đáp án và Đúng/Sai của các bài đã mở nằm ở trang Games.</p><p><a class="btn btn-lime btn-sm" href="' + H.url("games/index.html") + '">' + I.game.replace("<svg", '<svg width="16" height="16"') + ' Chơi game ôn bài</a></p>';
 
-    if (L.task) {
+    if (TI && L.task) {
       body += '<h2>Nhiệm vụ</h2><div class="task"><span class="eyebrow">' + esc(L.task.type || "Nhiệm vụ cuối bài") + "</span><h3>" + esc(L.task.title) + "</h3>" +
         (L.task.steps ? "<ol>" + L.task.steps.map(function (s) { return "<li>" + H.rich(s) + "</li>"; }).join("") + "</ol>" : "") +
         (L.task.deliverable ? '<p style="margin:0"><b class="gold">Sản phẩm:</b> ' + H.rich(L.task.deliverable) + "</p>" : "") + "</div>";
@@ -65,7 +67,7 @@
         '<span class="eyebrow">' + esc(c.code) + " · Bài " + esc(no) + "</span>" +
         "<h1>" + esc(L.title) + "</h1>" +
         (L.intro ? '<p class="lead">' + H.rich(L.intro) + "</p>" : "") +
-        '<div class="btn-row" style="margin-top:14px">' + (L.duration ? '<span class="tag">' + I.clock.replace("<svg", '<svg width="14" height="14"') + " " + esc(L.duration) + "</span>" : "") + '<span class="tag tag-gold">' + esc(meta.chapter || "") + "</span></div>" +
+        '<div class="btn-row" style="margin-top:14px">' + (!TI ? "" : (L.duration ? '<span class="tag">' + I.clock.replace("<svg", '<svg width="14" height="14"') + " " + esc(L.duration) + "</span>" : "") + '<span class="tag tag-gold">' + esc(meta.chapter || "") + "</span>") + "</div>" +
       "</div></section>" +
       '<div class="container section" style="padding-top:36px"><article class="lesson-body">' + body + nav + "</article></div>";
     H.done(main);

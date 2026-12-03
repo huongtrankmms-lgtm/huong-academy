@@ -7,8 +7,8 @@
     H.showLoading(box, "Đang tải các bộ trò chơi…");
     Promise.all([G.load(), H.getCourses().catch(function () { return []; })]).then(function (res) {
       H.done(box);
-      var sets = res[0].sets || [], courses = res[1];
-      if (!sets.length) { box.innerHTML = '<div class="state soon"><h3>Chưa có trò chơi nào đang mở</h3><p style="margin:0">Trò chơi của mỗi bài sẽ hiện khi bài đó được mở trên lớp.</p></div>'; return; }
+      var teacher = G.isTeacher(), sets = res[0].sets || [], courses = res[1];
+      if (!sets.length) { box.innerHTML = '<div class="state soon"><h3>Chưa có trò chơi nào đang mở</h3><p style="margin:0">Giảng viên sẽ mở trò chơi trên lớp.</p></div>'; return; }
       var order = courses.map(function (c) { return c.id; });
       var groups = {};
       sets.forEach(function (s) { (groups[s.course] = groups[s.course] || []).push(s); });
@@ -20,20 +20,40 @@
         var c = courses.filter(function (x) { return x.id === k; })[0];
         return '<div class="course-block" id="mon-' + esc(k) + '"><h2>' + esc(c ? c.title : "Chung") + '</h2><div class="set-list">' +
           groups[k].map(function (s) {
+            // sinh viên: bộ chưa mở chỉ hiện tên + 🔒, không bấm vào được
+            if (s.locked) return ""; // sinh viên: bộ chưa mở thì không hiện gì
             var n = s.questions.length, tf = s.questions.filter(function (q) { return q.type === "tf"; }).length;
             var kind = tf === n ? "Đúng/Sai" : tf ? "4 đáp án + Đúng/Sai" : "4 đáp án";
             var best = Number(H.store.get("best." + s.id, "0"));
-            return '<a class="card set-card tilt" href="play.html?bo=' + encodeURIComponent(s.id) + '"><h3>' + esc(s.title) + '</h3><div class="meta"><span>' + n + " câu</span><span>" + kind + "</span>" +
-              (best ? "<span>🏆 " + best.toLocaleString("vi-VN") + "</span>" : "") + '</div><span class="go">Chơi ngay →</span></a>';
+            // sinh viên: chỉ tên bộ + nút chơi
+            var card = '<a class="card set-card tilt" href="play.html?bo=' + encodeURIComponent(s.id) + '"><h3>' + esc(s.title) + "</h3>" +
+              (teacher ? '<div class="meta"><span>' + n + " câu</span><span>" + kind + "</span>" + (best ? "<span>🏆 " + best.toLocaleString("vi-VN") + "</span>" : "") + "</div>" : "") +
+              '<span class="go">' + (teacher ? "Xem / chiếu →" : "Chơi ngay →") + "</span></a>";
+            if (!teacher) return card;
+            // máy giảng viên: công tắc MỞ | KHÓA cho sinh viên
+            return '<div class="set-wrap">' + card + '<div class="st-switch game-switch" role="group" aria-label="Cho sinh viên chơi bộ ' + esc(s.title) + '" data-bo="' + esc(s.id) + '">' +
+              '<button type="button" data-on="1" aria-pressed="' + !!s.open + '">🔓 Mở cho SV</button><button type="button" data-on="0" aria-pressed="' + !s.open + '">🔒 Khóa</button></div></div>';
           }).join("") + "</div></div>";
       }).join("");
       H.reveal(box);
+      H.$all(".game-switch button", box).forEach(function (b) { b.addEventListener("click", function () { toggle(b); }); });
       // đến từ trang môn (#mon-printing): cuộn tới đúng môn
       var hit = location.hash && document.getElementById(location.hash.slice(1));
       if (hit) setTimeout(function () { hit.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
     }).catch(function () {
       H.showError(box, "Không tải được danh sách trò chơi.", load);
     });
+  }
+  function toggle(btn) {
+    var sw = btn.parentNode, prev = sw.querySelector('[aria-pressed="true"]'), on = btn.getAttribute("data-on") === "1";
+    if (prev === btn || sw.classList.contains("busy")) return;
+    sw.classList.add("busy");
+    H.$all("button", sw).forEach(function (x) { x.setAttribute("aria-pressed", String(x === btn)); });
+    G.setOpen(sw.getAttribute("data-bo"), on).then(function () { H.toast(on ? "Đã MỞ bộ này cho sinh viên" : "Đã KHÓA bộ này"); })
+      .catch(function (e) {
+        H.$all("button", sw).forEach(function (x) { x.setAttribute("aria-pressed", String(x === prev)); });
+        H.toast("Chưa lưu được: " + (e && e.message || "mạng chậm") + ". Thử lại.", "err");
+      }).then(function () { sw.classList.remove("busy"); });
   }
   load();
 })();

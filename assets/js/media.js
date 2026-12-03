@@ -86,6 +86,9 @@
     Promise.all([H.loadJSON("content/media.json"), H.getCourses()]).then(function (r) {
       r[1].forEach(function (c) { COURSES[c.id] = c.title; });
       items = (r[0].items || []).filter(function (it) { return it && it.url && TYPES[it.type]; });
+      // sinh viên không xem video ngoài lớp (video chỉ chiếu trên lớp); máy giảng viên thấy đủ
+      var TI = window.HA_SHEET && window.HA_SHEET.teacherInfo && window.HA_SHEET.teacherInfo();
+      if (!TI) items = items.filter(function (it) { return it.type !== "video"; });
       if (items.some(function (it) { return !COURSES[it.course]; })) COURSES.chung = "Chung";
       items.forEach(function (it) { if (!COURSES[it.course]) it.course = "chung"; });
       if (!COURSES[state.course]) state.course = "all";

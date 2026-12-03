@@ -106,6 +106,7 @@
       if (!d.ok) throw new Error(d.error || "Mã PIN không đúng");
       var p = passes(); p[d.lesson] = d.pass; ls("ha.passes", JSON.stringify(p));
       if (d.ten) ls("ha.ten", d.ten); // có danh sách lớp: lưu đúng họ tên trong danh sách
+      if (d.mssv) ls("ha.mssv", d.mssv); // nhớ MSSV để game không bắt gõ lại
       clearCache();
       return d.lesson; // "mã môn/mã bài"
     });

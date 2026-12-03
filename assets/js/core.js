@@ -66,7 +66,7 @@
     { id: "home", label: "Trang chủ", href: "index.html", sub: "Giới thiệu" },
     { id: "diem-danh", label: "Điểm danh", href: "diem-danh/index.html", sub: "Quét QR / nhập mã cuối buổi để mở bài" },
     { id: "courses", label: "Môn học", href: "courses/index.html", sub: "Bài học, video, slide của từng môn" },
-    { id: "media", label: "Tài liệu", href: "media/index.html", sub: "Slide, video, tài liệu của các bài đã mở" },
+    { id: "media", label: "Tài liệu", href: "media/index.html", sub: "Tài liệu của các bài đã mở" },
     { id: "bai-tap", label: "Bài tập & Thi", href: "bai-tap/index.html", sub: "Nhóm · cá nhân · giữa kỳ · cuối kỳ" },
     { id: "games", label: "Games", href: "games/index.html", sub: "Trắc nghiệm, Đúng/Sai" }
   ];

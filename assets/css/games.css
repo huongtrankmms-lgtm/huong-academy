@@ -198,3 +198,19 @@ body.pseudo-full .stage { position: fixed; inset: 0; z-index: 90; border-radius:
 .btn-danger { background: #c62828 !important; color: #fff !important; border-color: #c62828 !important; }
 .confetti-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; }
 .winner-pop .mssv { font-size: clamp(1.2rem, 3.5vw, 2rem); font-weight: 700; color: #fff; margin: 0 0 22px; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+
+/* bộ chưa mở (sinh viên) + công tắc MỞ/KHÓA (máy giảng viên) */
+.set-card.is-locked { opacity: .75; cursor: not-allowed; }
+.set-card.is-locked .lock-tag { display: inline-block; margin-top: 10px; font: 700 .72rem/1 var(--font-head); text-transform: uppercase; letter-spacing: .06em; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text-2); }
+.set-wrap { display: flex; flex-direction: column; gap: 8px; }
+.set-wrap .game-switch { align-self: flex-start; }
+.game-switch button[data-on="1"][aria-pressed="true"] { background: var(--ok); color: #03140c; }
+.game-switch button[data-on="0"][aria-pressed="true"] { background: rgba(255,255,255,0.16); color: #fff; }
+.lb-known, .lb-step { margin: 0 0 4px; text-align: center; color: var(--text-2); }
+.lb-step { color: var(--muted); font-size: .92rem; }
+.link-btn { background: none; border: 0; color: var(--lime); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 4px 6px; }
+#lb-fields { display: grid; gap: 6px; }
+#lb-fields[hidden] { display: none; }
+.lb-name { margin-bottom: 18px; }
+.set-card .played { color: var(--ok); font-weight: 700; }
+.q-top-min { justify-content: flex-end; }

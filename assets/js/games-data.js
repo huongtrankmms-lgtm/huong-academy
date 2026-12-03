@@ -83,6 +83,19 @@
     return { sets: sets.filter(function (s) { return s.questions.length; }) };
   }
 
+  // open: mã các bộ đang mở (chỉ máy giảng viên nhận); locked: bộ chưa mở (sinh viên chỉ thấy tên + số câu)
+  function withMeta(d, m) {
+    m = m || {};
+    if (m.open) { var o = {}; m.open.forEach(function (k) { o[k] = 1; }); d.sets.forEach(function (st) { st.open = !!o[st.id]; }); }
+    d.locked = (m.locked || []).map(function (x) { return { id: x.id, title: x.title, course: slugify(x.ma_mon || "chung"), n: x.n, locked: true }; });
+    return d;
+  }
+  // Giảng viên bấm MỞ / KHÓA một bộ
+  function setOpen(id, on) {
+    return window.HA_SHEET.fetchGate("setgame", "&bo=" + encodeURIComponent(id) + "&on=" + (on ? 1 : 0), 0, { timeout: 30000 }).then(function (d) {
+      try { sessionStorage.removeItem(CACHE_KEY); } catch (e) {} promise = null; return d;
+    });
+  }
   function fetchSheet() {
     var url = "https://docs.google.com/spreadsheets/d/" + encodeURIComponent(SHEET_ID) +
       "/gviz/tq?tqx=out:csv&headers=1&sheet=" + encodeURIComponent(TAB) + "&_=" + Math.floor(Date.now() / CACHE_MS);
@@ -112,18 +125,25 @@
     if ((!SHEET_ID && !GATE) || !window.HA_SHEET) { promise = fallback(); return promise; }
     try {
       var c = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-      if (c && c.id === (GATE ? window.HA_SHEET.cacheId() : SHEET_ID) && Date.now() - c.at < CACHE_MS) { teacherFlag = !!c.t; promise = Promise.resolve(fromRows(c.rows)); return promise; }
+      if (c && c.id === (GATE ? window.HA_SHEET.cacheId() : SHEET_ID) && Date.now() - c.at < CACHE_MS) { teacherFlag = !!c.t; promise = Promise.resolve(withMeta(fromRows(c.rows), c.meta)); return promise; }
     } catch (e) {}
     // Có Cổng nội dung: chỉ nhận câu hỏi của bài đã mở (máy chủ lọc), Sheet trò chơi để riêng tư.
     var idAtStart = GATE ? window.HA_SHEET.cacheId() : SHEET_ID;
-    var getRows = GATE ? window.HA_SHEET.fetchGate("games").then(function (d) { teacherFlag = !d.check && !!(d.rows || []).length; return d.rows || []; }) : fetchSheet();
+    var meta = {};
+    var getRows = GATE ? window.HA_SHEET.fetchGate("games").then(function (d) {
+      teacherFlag = !d.check && !!(d.rows || []).length;
+      meta = { open: d.open || null, locked: d.locked || [] };
+      return d.rows || [];
+    }) : fetchSheet();
     promise = getRows.then(function (rows) {
-      var d = fromRows(rows);
-      if (!d.sets.length) throw new Error("no games");
-      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: idAtStart, at: Date.now(), rows: rows, t: teacherFlag })); } catch (e) {}
+      var d = withMeta(fromRows(rows), meta);
+      // Có cổng: bộ chưa mở thì thôi (KHÔNG lấy bộ mẫu content/games.json, kẻo sinh viên chơi được bộ chưa mở)
+      if (!d.sets.length && !GATE) throw new Error("no games");
+      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ id: idAtStart, at: Date.now(), rows: rows, t: teacherFlag, meta: meta })); } catch (e) {}
       d.source = "sheet";
       return d;
     }).catch(function (e) {
+      if (GATE) throw e; // cổng lỗi mạng: báo lỗi, không dùng bộ mẫu
       if (window.console) console.warn("[HUONG ACADEMY] Không đọc được Sheet trò chơi, dùng content/games.json.", e && e.message);
       return fallback();
     });
@@ -333,5 +353,5 @@
   // máy giảng viên (cổng trả đủ đáp án) → được chọn số giây mỗi câu trước khi chơi
   var teacherFlag = false;
   function isTeacher() { return teacherFlag; }
-  window.HA_GAMES = { isTeacher: isTeacher, lb: LB, confetti: confetti, check: check, load: load, find: find, fromRows: fromRows, rowToQuestion: rowToQuestion, slugify: slugify, sfx: Sfx, names: Names, toggleFull: toggleFull, shuffle: shuffle };
+  window.HA_GAMES = { isTeacher: isTeacher, setOpen: setOpen, lb: LB, confetti: confetti, check: check, load: load, find: find, fromRows: fromRows, rowToQuestion: rowToQuestion, slugify: slugify, sfx: Sfx, names: Names, toggleFull: toggleFull, shuffle: shuffle };
 })();
