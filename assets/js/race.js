@@ -141,7 +141,8 @@
     var root = document.fullscreenElement || document.body;
     var pop = document.createElement("div");
     pop.className = "winner-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-modal", "true");
-    pop.innerHTML = '<div class="box"><div class="label">Vịt về nhất 🦆 Mời bạn</div><div class="name">' + H.esc(w) + '</div><div class="btn-row"><button class="btn btn-gold" type="button" data-x="again">Đua tiếp</button><button class="btn btn-ghost" type="button" data-x="close">Đóng</button></div></div>';
+    pop.innerHTML = '<div class="box"><div class="label">Vịt về nhất 🦆 Mời bạn</div><div class="name">' + H.esc(G.names.split(w).ten) + "</div>" +
+      (G.names.split(w).mssv ? '<div class="mssv">MSSV ' + H.esc(G.names.split(w).mssv) + "</div>" : "") + '<div class="btn-row"><button class="btn btn-gold" type="button" data-x="again">Đua tiếp</button><button class="btn btn-ghost" type="button" data-x="close">Đóng</button></div></div>';
     root.appendChild(pop);
     function close(again) { pop.remove(); document.removeEventListener("keydown", onKey); refresh(); if (again) setTimeout(race, 150); else btn.focus(); }
     function onKey(e) { if (e.key === "Escape") close(false); }

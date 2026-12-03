@@ -193,7 +193,16 @@
     return st;
   }
   function saveClasses(st) { window.HA.store.set("classes", JSON.stringify(st)); }
-  /* Tên trên vòng quay/vịt: người Việt gọi bằng TÊN (chữ cuối). Trùng tên thì thêm chữ đệm, vẫn trùng thì giữ cả họ tên. */
+  /* Tên trên vòng quay/vịt: ĐỦ HỌ TÊN (lớp có nhiều bạn trùng tên), kèm 4 số cuối MSSV nếu danh sách có MSSV.
+     Chữ tự thu nhỏ / xuống dòng cho vừa ô. */
+  function fullLabels(list) {
+    return list.map(function (n) {
+      var m = /^(.*?)\s·\s(\S+)$/.exec(String(n));
+      return m ? m[1] + " · " + m[2].slice(-4) : String(n);
+    });
+  }
+  // tách "Họ tên · MSSV" để popup hiện to họ tên và đủ MSSV
+  function splitName(n) { var m = /^(.*?)\s·\s(\S+)$/.exec(String(n)); return m ? { ten: m[1], mssv: m[2] } : { ten: String(n), mssv: "" }; }
   function shortLabels(list) {
     var words = list.map(function (n) { return String(n).replace(/\s*\(\d+\)$/, "").split(/\s+/); });
     var pick = function (w, k) { return w.slice(-k).join(" "); };
@@ -211,7 +220,7 @@
   var Names = {
     get: function () { return classes().lists[classes().cur] || ""; },
     set: function (t) { var st = classes(); st.lists[st.cur] = t; saveClasses(st); },
-    labels: shortLabels,
+    labels: fullLabels, shortLabels: shortLabels, split: splitName,
     /* Ô chọn lớp phía trên ô danh sách: đổi lớp, thêm lớp, đổi tên, xóa */
     mountPicker: function (ta, onChange) {
       var wrap = document.createElement("div");
@@ -251,8 +260,14 @@
         var cells = line.split(/\t|;/).map(function (c) { return c.trim(); }).filter(Boolean);
         // bỏ dòng tiêu đề của bảng (STT, MSSV, Họ và tên…)
         if (cells.some(function (c) { return /^(stt|tt|mssv|mã sv|mã số sinh viên|họ và tên|họ tên|họ lót|họ đệm|tên|lớp|ghi chú)$/i.test(c); })) return;
-        if (cells.length > 1) cells = cells.filter(function (c) { return !/^[\d\s.\-_/]+$/.test(c) && !/^[A-Z]{0,3}\d{5,}$/i.test(c); });
+        // giữ MSSV (nếu có) để phân biệt người trùng họ tên: "Nguyễn Thị Hương · 22158123"
+        var id = "";
+        if (cells.length > 1) {
+          cells.forEach(function (c) { if (!id && /^[A-Z]{0,3}\d{5,}$/i.test(c)) id = c.toUpperCase(); });
+          cells = cells.filter(function (c) { return !/^[\d\s.\-_/]+$/.test(c) && !/^[A-Z]{0,3}\d{5,}$/i.test(c); });
+        }
         var name = cells.join(" ").replace(/^\d+[.)]\s*/, "").replace(/\s+/g, " ").trim();
+        if (name && id) name += " · " + id;
         if (!name || /^(stt|họ và tên|ho va ten|họ tên|tên|mssv|họ lót)$/i.test(name)) return;
         var base = name, n = 1;
         while (seen[name.toLowerCase()]) { n++; name = base + " (" + n + ")"; }

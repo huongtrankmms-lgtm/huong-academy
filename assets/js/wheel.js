@@ -39,20 +39,35 @@
     for (var i = 0; i < n; i++) {
       var a0 = angle + i * seg, col = COLORS[i % COLORS.length];
       if (n % COLORS.length === 1 && i === n - 1) col = COLORS[3]; // tránh 2 ô cạnh nhau trùng màu
-      ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, R, a0, a0 + seg); ctx.closePath();
+      ctx.beginPath();
+      if (n === 1) ctx.arc(c, c, R, 0, Math.PI * 2); // 1 tên: cả vòng một màu, không có vạch chia lẻ loi
+      else { ctx.moveTo(c, c); ctx.arc(c, c, R, a0, a0 + seg); ctx.closePath(); }
       ctx.fillStyle = names.length ? col : (i % 2 ? "#18223d" : "#111a31"); ctx.fill();
-      ctx.strokeStyle = "rgba(3,4,7,0.55)"; ctx.lineWidth = Math.max(1, W / 600); ctx.stroke();
+      if (n > 1) { ctx.strokeStyle = "rgba(3,4,7,0.55)"; ctx.lineWidth = Math.max(1, W / 600); ctx.stroke(); }
       // chữ
       ctx.save(); ctx.translate(c, c); ctx.rotate(a0 + seg / 2);
-      var fs = Math.max(9, Math.min(W / 22, seg * R * 0.55)) ;
-      ctx.font = "700 " + fs + "px Inter, system-ui, sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      // đủ họ tên: thu nhỏ chữ cho vừa; ô đủ cao thì xuống 2 dòng; cùng lắm mới cắt "…"
+      var fs = Math.max(9, Math.min(W / 22, seg * R * 0.55)), minFs = Math.max(8, W / 75);
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
       ctx.fillStyle = names.length && DARK_TEXT[col] ? "#0b1020" : "#ffffff";
-      var label = list[i], maxW = R * 0.68;
-      if (ctx.measureText(label).width > maxW) {
-        while (ctx.measureText(label + "…").width > maxW && label.length > 3) label = label.slice(0, -1);
-        label += "…";
+      var label = list[i], maxW = R * 0.66, setF = function (f) { ctx.font = "700 " + f + "px Inter, system-ui, sans-serif"; };
+      setF(fs);
+      while (ctx.measureText(label).width > maxW && fs > minFs) { fs -= 1; setF(fs); }
+      var x0 = R - Math.max(8, fs * 0.6), room = (n === 1 ? R : seg * R * 0.8);
+      if (ctx.measureText(label).width > maxW && room > fs * 2.3 && label.indexOf(" ") > 0) {
+        var words = label.split(" "), l1 = "", l2 = "", half = label.length / 2;
+        words.forEach(function (w) { if ((l1 + " " + w).trim().length <= half || !l1) l1 = (l1 + " " + w).trim(); else l2 = (l2 + " " + w).trim(); });
+        [l1, l2].forEach(function (t, k) {
+          while (ctx.measureText(t).width > maxW && t.length > 3) t = t.slice(0, -2) + "…";
+          ctx.fillText(t, x0, (k ? 0.55 : -0.55) * fs);
+        });
+      } else {
+        if (ctx.measureText(label).width > maxW) {
+          while (ctx.measureText(label + "…").width > maxW && label.length > 3) label = label.slice(0, -1);
+          label += "…";
+        }
+        ctx.fillText(label, x0, 0);
       }
-      ctx.fillText(label, R - fs * 0.7, 0);
       ctx.restore();
     }
     // ánh sáng
@@ -112,7 +127,8 @@
     var root = document.fullscreenElement || document.body;
     var pop = document.createElement("div");
     pop.className = "winner-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-modal", "true");
-    pop.innerHTML = '<div class="box"><div class="label">Mời bạn</div><div class="name">' + H.esc(name) + '</div><div class="btn-row"><button class="btn btn-gold" type="button" data-x="again">Quay tiếp</button><button class="btn btn-ghost" type="button" data-x="close">Đóng</button></div></div>';
+    pop.innerHTML = '<div class="box"><div class="label">Mời bạn</div><div class="name">' + H.esc(G.names.split(name).ten) + "</div>" +
+      (G.names.split(name).mssv ? '<div class="mssv">MSSV ' + H.esc(G.names.split(name).mssv) + "</div>" : "") + '<div class="btn-row"><button class="btn btn-gold" type="button" data-x="again">Quay tiếp</button><button class="btn btn-ghost" type="button" data-x="close">Đóng</button></div></div>';
     root.appendChild(pop);
     var stop = confetti(root);
     function close(again) { stop(); pop.remove(); document.removeEventListener("keydown", onKey); onClose(); if (again) setTimeout(spin, 150); else hub.focus(); }

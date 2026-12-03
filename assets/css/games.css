@@ -128,7 +128,7 @@ body.pseudo-full .stage { position: fixed; inset: 0; z-index: 90; border-radius:
 .winner-pop .box { text-align: center; padding: 34px 28px; border-radius: 28px; max-width: 760px; width: 100%;
   background: linear-gradient(180deg, #121c38, #0a1022) padding-box, linear-gradient(135deg, var(--lime), var(--violet), var(--blue)) border-box; border: 2px solid transparent; box-shadow: var(--depth-hi); animation: pop .5s ease-out; }
 .winner-pop .label { text-transform: uppercase; letter-spacing: 0.16em; color: var(--muted); font-weight: 700; font-size: 0.85rem; }
-.winner-pop .name { font-family: var(--font-head); font-weight: 800; font-size: clamp(2.2rem, 8vw, 5rem); line-height: 1.05; margin: 12px 0 22px; color: var(--lime); text-shadow: 0 0 40px var(--lime-glow); word-break: break-word; }
+.winner-pop .name { font-family: var(--font-head); font-weight: 800; font-size: clamp(2.2rem, 8vw, 5rem); line-height: 1.05; margin: 12px 0 10px; color: var(--lime); text-shadow: 0 0 40px var(--lime-glow); word-break: break-word; }
 .winner-pop .btn-row { justify-content: center; }
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 121; }
 
@@ -197,3 +197,4 @@ body.pseudo-full .stage { position: fixed; inset: 0; z-index: 90; border-radius:
 .lb-tung { font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; overflow-wrap: anywhere; min-width: 160px; }
 .btn-danger { background: #c62828 !important; color: #fff !important; border-color: #c62828 !important; }
 .confetti-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; }
+.winner-pop .mssv { font-size: clamp(1.2rem, 3.5vw, 2rem); font-weight: 700; color: #fff; margin: 0 0 22px; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
