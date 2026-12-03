@@ -52,6 +52,7 @@ function doGet(e) {
       case 'setstatus': teacherOnly_(who); return json_(setStatus_(p.lesson, p.value));
       case 'open': teacherOnly_(who); return json_(openPin_(p.lesson, Number(p.minutes) || PIN_MINUTES));
       case 'attendance': teacherOnly_(who); return json_(attendance_(p.pin, p.lesson));
+      case 'today': teacherOnly_(who); return json_(today_());
       case 'close': teacherOnly_(who); return json_(closePin_(p.lesson));
       case 'pins': teacherOnly_(who); return json_({ pins: activePins_() });
       case 'ping': return json_({ ok: true, teacher: who.teacher, locked: who.gvLocked || false });
@@ -285,6 +286,25 @@ function attendance_(pin, lesson) {
         lesson: key, may: String(r[6] || ''), lop: String(r[7] || '') });
   });
   return { rows: out };
+}
+
+/* Điểm danh HÔM NAY (mọi bài) + danh sách lớp DANH_SACH (nếu có) – cho trang Điểm danh trên máy giảng viên */
+function today_() {
+  var tz = Session.getScriptTimeZone() || 'Asia/Ho_Chi_Minh', day = Utilities.formatDate(new Date(), tz, 'yyyyMMdd'), rows = [];
+  var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(ATTEND_TAB);
+  if (sh && sh.getLastRow() >= 2) {
+    var start = Math.max(2, sh.getLastRow() - 1999);
+    var nc = Math.min(Math.max(sh.getLastColumn(), 6), 8);
+    var v = sh.getRange(start, 1, sh.getLastRow() - start + 1, nc).getValues();
+    v.forEach(function (r) {
+      if (!(r[0] instanceof Date) || Utilities.formatDate(r[0], tz, 'yyyyMMdd') !== day) return;
+      rows.push({ t: r[0].getTime(), mssv: String(r[3]).replace(/^'/, ''), ten: String(r[4]).replace(/^'/, ''), pin: String(r[5]),
+        lesson: String(r[1]).toLowerCase() + '/' + String(r[2]).toLowerCase(), may: String(r[6] || ''), lop: String(r[7] || '') });
+    });
+  }
+  var ro = roster_(), list = [];
+  for (var id in ro.byId) if (ro.byId.hasOwnProperty(id)) list.push({ mssv: id, ten: ro.byId[id].ten, lop: ro.byId[id].lop });
+  return { day: day, rows: rows, roster: list };
 }
 
 /* ================= Đọc Sheet ================= */

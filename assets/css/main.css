@@ -866,3 +866,16 @@ div.lesson-link.locked { cursor: default; opacity: .75; }
 .gv-media .gv-acts { display: flex; gap: 10px; padding: 0 18px 18px; margin-top: auto; }
 .gv-media .gv-acts .btn { flex: 1; justify-content: center; }
 .sh-link { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: .9rem; }
+/* Trang Điểm danh trên máy giảng viên: QR cuối buổi + danh sách có mặt hôm nay */
+.dd-gv { max-width: 900px; margin: 0 auto; padding: 24px; }
+.dd-qr { display: grid; grid-template-columns: 2fr 1fr auto; gap: 12px; align-items: end; padding: 18px; border: 2px solid var(--lime, #D4FF24); border-radius: 16px; background: linear-gradient(135deg, rgba(212,255,36,0.10), rgba(21,88,201,0.18)); }
+.dd-qr .gv-field { margin: 0; }
+.dd-qr select { width: 100%; min-height: 48px; font-size: 1rem; border-radius: 12px; padding: 0 12px; background: #0d1222; color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+.dd-qr .btn { min-height: 48px; white-space: nowrap; }
+.dd-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin: 26px 0 10px; }
+.dd-head h2 { margin: 0; font-size: clamp(1.2rem, 3vw, 1.7rem); }
+.dd-absent-h { margin: 24px 0 8px; }
+.dd-absent { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.dd-absent span { padding: 5px 12px; border-radius: 999px; background: rgba(255,90,90,0.12); border: 1px solid rgba(255,90,90,0.35); font-size: 0.92rem; }
+.dd-absent small { color: var(--muted); }
+@media (max-width: 640px) { .dd-qr { grid-template-columns: 1fr; } .dd-gv { padding: 16px; } .dd-gv .gv-table { font-size: 0.85rem; } .dd-gv .gv-table td, .dd-gv .gv-table th { padding: 6px; } }
