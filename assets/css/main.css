@@ -658,3 +658,64 @@ kbd { font-family: var(--font-body); font-size: 0.78rem; border: 1px solid var(-
 .gv-pw { position: relative; display: block; }
 .gv-pw input { text-transform: none; letter-spacing: 0.02em; padding-right: 52px; }
 .gv-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 0; background: transparent; color: #fff; font-size: 1.2rem; cursor: pointer; }
+
+/* =========================================================
+   NỀN "AURA" ĐỒNG BỘ (03/12/2026) – lấy từ 3 ô Trang chủ cô thích:
+   1 = Điểm danh (chanh góc phải trên + tím góc trái dưới)
+   2 = Bài tập (tím góc trái trên + xanh giữa phải + chanh nhẹ góc phải)
+   3 = Games (chàm/xanh phía trên + chanh góc phải dưới)
+   --blob-N: bản đậm, dùng có làm mờ (ô ảnh/ô tiêu đề).
+   --aura-N: bản dịu, dùng làm nền khung có chữ (chữ vẫn dễ đọc).
+   Màn QR chiếu lớp (.pin-show) cố ý giữ nền trắng – không áp dụng.
+   ========================================================= */
+:root {
+  --blob-1: radial-gradient(45% 55% at 25% 80%, #5b2bff, transparent 70%), radial-gradient(40% 45% at 80% 20%, #D4FF24, transparent 70%), radial-gradient(50% 50% at 55% 60%, #0b0f2a, transparent 80%);
+  --blob-2: radial-gradient(50% 60% at 75% 75%, #1558C9, transparent 70%), radial-gradient(40% 50% at 20% 20%, #8a5cff, transparent 70%), radial-gradient(35% 40% at 90% 10%, rgba(212,255,36,0.8), transparent 70%);
+  --blob-3: radial-gradient(45% 55% at 80% 85%, #D4FF24, transparent 70%), radial-gradient(55% 60% at 20% 30%, #3b1fd1, transparent 72%), radial-gradient(40% 40% at 60% 40%, #1558C9, transparent 75%);
+  --aura-base: linear-gradient(180deg, #0d1226 0%, #080b17 100%);
+  --aura-1: radial-gradient(55% 60% at 92% 0%, rgba(212,255,36,0.30), transparent 70%), radial-gradient(60% 65% at 0% 100%, rgba(91,43,255,0.45), transparent 70%), var(--aura-base);
+  --aura-2: radial-gradient(55% 60% at 0% 0%, rgba(138,92,255,0.50), transparent 70%), radial-gradient(55% 60% at 85% 70%, rgba(21,88,201,0.42), transparent 72%), radial-gradient(35% 40% at 100% 0%, rgba(212,255,36,0.22), transparent 70%), var(--aura-base);
+  --aura-3: radial-gradient(65% 60% at 10% 0%, rgba(59,31,209,0.55), transparent 70%), radial-gradient(50% 50% at 65% 20%, rgba(21,88,201,0.40), transparent 72%), radial-gradient(50% 55% at 100% 100%, rgba(212,255,36,0.24), transparent 70%), var(--aura-base);
+}
+
+/* ô Trang chủ dùng chung công thức */
+.tile-1::before { background: var(--blob-1); }
+.tile-2::before { background: var(--blob-2); }
+.tile-3::before { background: var(--blob-3); }
+
+/* mọi thẻ .card: nền aura, xoay vòng 1-2-3 trong lưới */
+.card { background: var(--aura-2) padding-box, var(--edge) border-box; }
+.grid > .card:nth-child(3n+1), .card.aura-1 { background: var(--aura-1) padding-box, var(--edge) border-box; }
+.grid > .card:nth-child(3n+2), .card.aura-2 { background: var(--aura-2) padding-box, var(--edge) border-box; }
+.grid > .card:nth-child(3n+3), .card.aura-3 { background: var(--aura-3) padding-box, var(--edge) border-box; }
+.course-card.add-course { background: transparent; }
+
+/* thẻ môn học: phần ảnh bìa giống hệt ô Trang chủ (blob mờ), phần chữ như chân ô */
+.course-card, .tile-card { background: linear-gradient(180deg, #111a31, #0b1222) padding-box, var(--edge) border-box !important; }
+.course-card .cover { background: #0a0d1c; isolation: isolate; }
+.course-card .cover::before { content: ""; position: absolute; inset: -20%; z-index: -1; filter: blur(28px); background: var(--blob-2); transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.grid > .course-card:nth-child(3n+1) .cover::before { background: var(--blob-1); }
+.grid > .course-card:nth-child(3n+3) .cover::before { background: var(--blob-3); }
+a.course-card:hover .cover::before { transform: scale(1.08) rotate(4deg); }
+.course-card .cover::after { background: linear-gradient(180deg, rgba(3,4,7,0) 45%, rgba(3,4,7,0.55)); z-index: 0; }
+.course-card .cover img { position: relative; z-index: 0; }
+
+/* các khung có nền khác */
+.chapter, .exam, .table-wrap, .lesson-nav a, .state, .resource { background: var(--aura-2); }
+.chapter:nth-of-type(3n+1), .lesson-nav a:first-child { background: var(--aura-1); }
+.chapter:nth-of-type(3n+3), .lesson-nav a:last-child { background: var(--aura-3); }
+.resource:nth-child(3n+1) { background: var(--aura-1); }
+.resource:nth-child(3n+3) { background: var(--aura-3); }
+a.resource:hover, button.resource:hover { background: var(--aura-2); filter: brightness(1.15); }
+.state.error { background: linear-gradient(rgba(255,107,107,0.08), rgba(255,107,107,0.08)), var(--aura-base); }
+.state.soon, .task { background: var(--aura-3); }
+.timer-card { background: var(--aura-2); }
+.figure { background: var(--aura-2); }
+.figure img { background: transparent; }
+.media-card .thumb { background: var(--aura-2); }
+.grid > .media-card:nth-child(3n+1) .thumb { background: var(--aura-1); }
+.grid > .media-card:nth-child(3n+3) .thumb { background: var(--aura-3); }
+.video-facade { background: var(--aura-3); }
+.modal-box, .modal-head { background: #090c19; }
+.modal-box { background: var(--aura-2); }
+.toast { background: var(--aura-2); }

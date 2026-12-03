@@ -149,3 +149,7 @@ body.pseudo-full .stage { position: fixed; inset: 0; z-index: 90; border-radius:
 .steps-mini { counter-reset: s; list-style: none; padding: 0; display: grid; gap: 10px; }
 .steps-mini li { counter-increment: s; position: relative; padding-left: 40px; }
 .steps-mini li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: #030407; font-weight: 800; font-size: 0.9rem; }
+
+/* nền aura đồng bộ (03/12/2026) – xem main.css */
+.stage { background: var(--aura-2); }
+.winner-pop .box { background: var(--aura-1) padding-box, linear-gradient(135deg, var(--lime), var(--violet), var(--blue)) border-box; }
