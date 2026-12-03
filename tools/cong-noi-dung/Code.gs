@@ -709,19 +709,16 @@ function submit_(b) {
     mem.push(id + (roster.count && roster.byId[id] ? ' ' + roster.byId[id].ten : ''));
   });
   var code = receipt_(), maNop = Utilities.getUuid().replace(/-/g, '').slice(0, 12), now = new Date();
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
-  var lan;
-  try {
-    var sh = submitSheet_();
-    lan = subRows_(g.task, sh).filter(function (s) { return s.mssv === g.mssv; }).length + 1;
-    var o = { thoi_gian: now, ma_nop: maNop, ma_bt: g.task, ma_mon: g.r.ma_mon || '', tieu_de: "'" + String(g.r.tieu_de || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 200),
-      mssv: "'" + g.mssv, ho_ten: "'" + g.ten, lop: g.lop, thanh_vien: mem.length ? "'" + mem.join('; ') : '',
-      so_file: ids.length, ten_file: names.length ? "'" + names.join(' | ').replace(/^[=+@-]/, '') : '',
-      link_thu_muc: folder.getUrl(), link_ngoai: link ? "'" + link : '', tre_han: g.late ? 'Muộn ' + g.late + ' phút' : 'Đúng hạn',
-      lan_nop: lan, diem: '', nhan_xet: '', ma_bien_nhan: code, may: g.dev.slice(0, 8), id_file: ids.join(',') };
-    var head = subHead_(sh);
-    sh.appendRow(head.map(function (h) { return o.hasOwnProperty(h) ? o[h] : ''; }));
-  } finally { lock.releaseLock(); }
+  // Không khóa toàn máy chủ: appendRow tự an toàn khi nhiều người ghi cùng lúc.
+  // (Thử 40 máy nộp cùng lúc: bản cũ giữ khóa khi đọc cả tab → 14/40 bị "chờ khóa quá lâu".)
+  var sh = submitSheet_(), head = subHead_(sh);
+  var lan = subRows_(g.task, sh).filter(function (s) { return s.mssv === g.mssv; }).length + 1;
+  var o = { thoi_gian: now, ma_nop: maNop, ma_bt: g.task, ma_mon: g.r.ma_mon || '', tieu_de: "'" + String(g.r.tieu_de || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 200),
+    mssv: "'" + g.mssv, ho_ten: "'" + g.ten, lop: g.lop, thanh_vien: mem.length ? "'" + mem.join('; ') : '',
+    so_file: ids.length, ten_file: names.length ? "'" + names.join(' | ').replace(/^[=+@-]/, '') : '',
+    link_thu_muc: folder.getUrl(), link_ngoai: link ? "'" + link : '', tre_han: g.late ? 'Muộn ' + g.late + ' phút' : 'Đúng hạn',
+    lan_nop: lan, diem: '', nhan_xet: '', ma_bien_nhan: code, may: g.dev.slice(0, 8), id_file: ids.join(',') };
+  sh.appendRow(head.map(function (h) { return o.hasOwnProperty(h) ? o[h] : ''; }));
   return { ok: true, code: code, at: now.getTime(), late: g.late, lan: lan, files: names, link: link, members: mem, tieu_de: g.r.tieu_de || '' };
 }
 function receipt_() {
