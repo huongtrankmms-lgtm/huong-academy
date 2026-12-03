@@ -821,3 +821,8 @@ a.resource:hover, button.resource:hover { background: var(--aura-2); filter: bri
 .role-switch button[data-role="sv"][aria-pressed="true"] { background: #ffb547; }
 @media (max-width: 420px) { .role-switch button { padding: 8px 8px; font-size: .64rem; } }
 @media (max-width: 480px) { .site-header:has(.role-switch) .brand-text { display: none; } .role-switch { margin-left: auto; margin-right: 6px; } }
+/* Bài khóa: không bấm được, chỉ báo */
+div.lesson-link.locked { cursor: default; opacity: .75; }
+.lesson-nav .next.is-locked { opacity: .6; cursor: default; }
+.locked-card { text-align: center; }
+.locked-card .locked-ico { font-size: 3rem; line-height: 1; margin-bottom: 8px; }
