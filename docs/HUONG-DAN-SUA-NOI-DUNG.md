@@ -77,7 +77,7 @@ Bạn dạy bao nhiêu môn cũng được. Ba môn đang có (Kỹ thuật in, 
 ## Đổi ảnh lớn ở Trang chủ
 Tải ảnh của bạn (ảnh ngang, rộng khoảng 1600px, dưới 400 KB) vào `assets/img/`, rồi sửa `"image": "assets/img/ten-anh.jpg"` trong `content/home.json`. Trên máy tính ảnh hiển thị dạng màn ảnh rộng (khoảng 2,35:1), trên điện thoại cắt hai bên thành 16:9, nên đặt nội dung chính ở giữa ảnh. Nếu ảnh bị lỗi, trang tự dùng lại hình vẽ sẵn `assets/img/hero.svg`.
 
-Ảnh hiện tại (`hero-huong-v4.webp`, kèm bản `.jpg` dự phòng; thay từ 03/12/2026) là ảnh thương hiệu HUONG ACADEMY của giảng viên, đã cắt bỏ dòng chữ phía trên vì trang đã có sẵn tiêu đề.
+Ảnh hiện tại (`hero-huong-v5.webp`, kèm bản `.jpg` dự phòng; thay từ 03/12/2026, bản sắc tím) là ảnh thương hiệu HUONG ACADEMY của giảng viên, đã cắt bỏ dòng chữ phía trên vì trang đã có sẵn tiêu đề.
 
 ## Ví dụ: sửa một bài học
 Mở `content/printing/p1-01.json`:
