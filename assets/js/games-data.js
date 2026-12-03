@@ -165,6 +165,9 @@
       wrong: function () { tone(220, 0, 0.35, "sawtooth", 0.12, 140); tone(165, 0.12, 0.4, "square", 0.06, 110); },
       tick: function () { tone(1200, 0, 0.05, "square", 0.05); },
       tock: function () { tone(800, 0, 0.05, "square", 0.04); },
+      // đồng hồ game: "tích" mỗi giây; 5 giây cuối kêu cao, to và dồn dập hơn
+      clock: function () { tone(950, 0, 0.06, "square", 0.06); },
+      urgent: function () { tone(1500, 0, 0.07, "square", 0.09); tone(1500, 0.25, 0.07, "square", 0.07); },
       start: function () { tone(523, 0, 0.12, "triangle", 0.2); tone(659, 0.12, 0.12, "triangle", 0.2); tone(784, 0.24, 0.12, "triangle", 0.2); tone(1047, 0.36, 0.35, "triangle", 0.22); },
       win: function () { [523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { tone(f, i * 0.12, 0.22, "triangle", 0.22); }); },
       quack: function () { tone(520, 0, 0.12, "sawtooth", 0.08, 380); tone(500, 0.13, 0.14, "sawtooth", 0.08, 340); }

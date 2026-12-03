@@ -132,13 +132,15 @@
 
   function runClock(q) {
     var bar = $("#q-bar i"), clock = $("#q-clock"), total = q.time * 1000, lastSec = q.time;
+    G.sfx.clock(); // kêu ngay từ giây đầu tiên cho gay cấn
     function frame() {
       if (S.locked) return;
       var left = Math.max(0, total - (performance.now() - S.t0)), sec = Math.ceil(left / 1000);
       if (bar) bar.style.transform = "scaleX(" + (left / total) + ")";
       if (sec !== lastSec) {
         lastSec = sec; if (clock) clock.textContent = "⏱ " + sec + "s";
-        if (sec <= 5 && sec > 0) { G.sfx.tick(); $("#q-bar").classList.add("low"); }
+        if (sec <= 5 && sec > 0) { G.sfx.urgent(); $("#q-bar").classList.add("low"); if (clock) clock.classList.add("low"); }
+        else if (sec > 5) G.sfx.clock();
       }
       if (left <= 0) { answer(-1); return; }
       S.timer = requestAnimationFrame(frame);
