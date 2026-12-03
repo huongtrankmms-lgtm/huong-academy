@@ -631,7 +631,7 @@ function submit_(b) {
   try {
     var sh = submitSheet_();
     lan = subRows_(g.task, sh).filter(function (s) { return s.mssv === g.mssv; }).length + 1;
-    var o = { thoi_gian: now, ma_nop: maNop, ma_bt: g.task, ma_mon: g.r.ma_mon || '', tieu_de: "'" + cleanName_(g.r.tieu_de || ''),
+    var o = { thoi_gian: now, ma_nop: maNop, ma_bt: g.task, ma_mon: g.r.ma_mon || '', tieu_de: "'" + String(g.r.tieu_de || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 200),
       mssv: "'" + g.mssv, ho_ten: "'" + g.ten, lop: g.lop, thanh_vien: mem.length ? "'" + mem.join('; ') : '',
       so_file: ids.length, ten_file: names.length ? "'" + names.join(' | ').replace(/^[=+@-]/, '') : '',
       link_thu_muc: folder.getUrl(), link_ngoai: link ? "'" + link : '', tre_han: g.late ? 'Muộn ' + g.late + ' phút' : 'Đúng hạn',
@@ -772,6 +772,7 @@ function lookup_(mssv, code, dev) {
   })[0];
   if (!hit) return { ok: false, error: 'Không thấy bài nộp với MSSV và mã biên nhận này' };
   var shown = !!pub[cleanTask_(hit.ma_bt)];
-  return { ok: true, tieu_de: hit.tieu_de, t: hit.t, late: hit.tre_han, files: hit.ten_file ? hit.ten_file.split(' | ').length : 0,
+  var task = taskById_(hit.ma_bt);
+  return { ok: true, tieu_de: task && task.tieu_de || hit.tieu_de, t: hit.t, late: hit.tre_han, files: hit.ten_file ? hit.ten_file.split(' | ').length : 0,
     published: shown, diem: shown && hit.diem !== '' ? String(hit.diem) : '', nx: shown ? hit.nhan_xet : '' };
 }
