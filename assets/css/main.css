@@ -814,3 +814,10 @@ a.resource:hover, button.resource:hover { background: var(--aura-2); filter: bri
 /* Tài liệu của bài chưa mở: chỉ hiện tên + khóa */
 .resource.is-locked, .media-card.is-locked { opacity: .62; cursor: not-allowed; }
 .resource.is-locked .lock-tag, .media-card.is-locked .lock-tag { flex: none; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.18)); color: var(--text-2); }
+/* Công tắc SINH VIÊN | GIẢNG VIÊN (chỉ máy giảng viên) */
+.role-switch { display: inline-flex; flex: none; border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; padding: 3px; background: rgba(255,255,255,0.05); margin-left: 8px; }
+.role-switch button { border: 0; background: transparent; color: rgba(255,255,255,0.75); font: 700 0.72rem/1 Inter, system-ui, sans-serif; letter-spacing: .05em; padding: 9px 12px; border-radius: 999px; cursor: pointer; min-height: 36px; white-space: nowrap; }
+.role-switch button[aria-pressed="true"] { background: var(--lime); color: #030407; }
+.role-switch button[data-role="sv"][aria-pressed="true"] { background: #ffb547; }
+@media (max-width: 420px) { .role-switch button { padding: 8px 8px; font-size: .64rem; } }
+@media (max-width: 480px) { .site-header:has(.role-switch) .brand-text { display: none; } .role-switch { margin-left: auto; margin-right: 6px; } }
