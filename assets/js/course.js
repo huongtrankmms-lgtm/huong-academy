@@ -38,13 +38,13 @@
       add("chuong-bai", "Chương và bài học", '<div class="state soon"><h3>Bài giảng đang được cập nhật</h3><p style="margin:0">Giảng viên sẽ sớm đưa bài giảng của môn này lên.</p></div>');
     else add("chuong-bai", "Chương và bài học", (c.chapters || []).map(function (ch, ci) {
       return '<details class="chapter"' + (ci === 0 ? " open" : "") + "><summary>" +
-        '<span class="ch-no">CH. ' + (ci + 1) + "</span><h3>" + esc(ch.title) + "</h3>" + I.chev + "</summary>" +
+        '<span class="ch-no">CH. ' + (ci + 1) + "</span><h3>" + esc(ch.title) + ' <small class="ch-count">· ' + (ch.lessons || []).length + " bài</small></h3>" + I.chev + "</summary>" +
         '<ul class="lesson-list">' + (ch.lessons || []).map(function (l) {
           lessonNo++;
           var no = l.number ? String(l.number) : (lessonNo < 10 ? "0" : "") + lessonNo;
           if (l.locked) return '<li><a class="lesson-link locked" href="' + H.url("courses/lesson.html?course=" + c.id + "&id=" + encodeURIComponent(l.id)) + '">' +
             '<span class="l-no">' + esc(no.length < 2 ? "0" + no : no) + "</span>" +
-            '<span class="l-body"><b>' + esc(l.title) + '</b><small>Có mã PIN trên lớp? Bấm để nhập</small></span><span class="lock-tag">Chưa mở</span></a></li>';
+            '<span class="l-body"><b>' + esc(l.title) + '</b><small>Điểm danh cuối buổi để mở bài</small></span><span class="lock-tag">Chưa mở</span></a></li>';
           return '<li><a class="lesson-link" href="' + H.url("courses/lesson.html?course=" + c.id + "&id=" + encodeURIComponent(l.id)) + '">' +
             '<span class="l-no">' + esc(no.length < 2 ? "0" + no : no) + "</span>" +
             '<span class="l-body"><b>' + esc(l.title) + "</b><small>" + esc(l.summary || "") + (l.duration ? " · " + esc(l.duration) : "") + "</small></span>" + I.arrow + "</a></li>";
@@ -89,14 +89,15 @@
         }).join("") + "</tbody></table></div>");
     }
 
-    add("games", "Game và quick check", '<div class="state soon"><h3>Sắp có ở Đợt 2</h3><p style="margin:0">Game trắc nghiệm 4 lựa chọn, Đúng/Sai và thử thách tính giờ cho môn ' + esc(c.title) + ' sẽ mở ở Đợt 2, kèm XP và bảng xếp hạng theo lớp. <a href="' + H.url("games/index.html") + '">Xem trước ý tưởng game →</a></p></div>');
+    add("games", "Game ôn bài", '<p style="margin:0 0 14px">Trắc nghiệm 4 đáp án, Đúng/Sai và thử thách bấm giờ cho các bài đã học. Điểm game để ôn bài, không phải điểm chính thức.</p>' +
+      '<a class="btn btn-lime btn-sm" href="' + H.url("games/index.html#mon-" + encodeURIComponent(c.id)) + '">' + I.game.replace("<svg", '<svg width="16" height="16"') + " Chơi game ôn bài</a>");
 
     var toc = sections.map(function (s) { return '<a href="#' + s.key + '">' + esc(s.title) + "</a>"; }).join("");
     var chips = sections.map(function (s) { return '<a class="chip" href="#' + s.key + '">' + esc(s.title) + "</a>"; }).join("");
 
     main.innerHTML =
       '<section class="page-hero"><div class="container">' +
-        '<nav class="breadcrumb" aria-label="Đường dẫn"><a href="' + H.url("index.html") + '">Trang chủ</a><span aria-hidden="true">/</span><a href="' + H.url("courses/index.html") + '">Môn học</a><span aria-hidden="true">/</span><span>' + esc(c.code) + "</span></nav>" +
+        '<nav class="breadcrumb" aria-label="Đường dẫn"><a href="' + H.url("index.html") + '">Trang chủ</a><span aria-hidden="true">/</span><a href="' + H.url("courses/index.html") + '">Môn học</a><span aria-hidden="true">/</span><span>' + esc(c.title || c.code) + "</span></nav>" +
         '<div class="hero-grid" style="gap:28px">' +
           "<div><span class=\"eyebrow\">" + esc(c.code) + " · " + esc(c.semester || "") + "</span><h1>" + esc(c.title) + '</h1><p class="lead">' + H.rich(c.tagline) + "</p>" +
           '<div class="btn-row" style="margin-top:22px"><a class="btn btn-gold" href="#chuong-bai">Xem các bài học ' + I.arrow + '</a></div></div>' +

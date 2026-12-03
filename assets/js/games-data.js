@@ -163,9 +163,69 @@
   })();
 
   /* ---------- danh sách tên (vòng quay, đua vịt): chỉ lưu trên máy này ---------- */
+  // Nhiều lớp: mỗi lớp một danh sách (lưu trên máy, khóa ha.classes). Danh sách cũ (ha.names) thành "Lớp 1".
+  function classes() {
+    var st = null;
+    try { st = JSON.parse(window.HA.store.get("classes", "") || "null"); } catch (e) {}
+    if (!st || !st.lists) {
+      st = { cur: "Lớp 1", lists: { "Lớp 1": window.HA.store.get("names", "") } };
+    }
+    if (!(st.cur in st.lists)) st.cur = Object.keys(st.lists)[0] || "Lớp 1";
+    if (!(st.cur in st.lists)) st.lists[st.cur] = "";
+    return st;
+  }
+  function saveClasses(st) { window.HA.store.set("classes", JSON.stringify(st)); }
+  /* Tên trên vòng quay/vịt: người Việt gọi bằng TÊN (chữ cuối). Trùng tên thì thêm chữ đệm, vẫn trùng thì giữ cả họ tên. */
+  function shortLabels(list) {
+    var words = list.map(function (n) { return String(n).replace(/\s*\(\d+\)$/, "").split(/\s+/); });
+    var pick = function (w, k) { return w.slice(-k).join(" "); };
+    var out = words.map(function (w) { return pick(w, 1); });
+    for (var k = 2; k <= 4; k++) {
+      var count = {};
+      out.forEach(function (x) { count[x] = (count[x] || 0) + 1; });
+      var changed = false;
+      out = out.map(function (x, i) { if (count[x] > 1 && words[i].length >= k) { changed = true; return pick(words[i], k); } return x; });
+      if (!changed) break;
+    }
+    var seen = {};
+    return out.map(function (x, i) { var m = /\((\d+)\)$/.exec(list[i]); seen[x] = (seen[x] || 0) + 1; return m ? x + " (" + m[1] + ")" : x; });
+  }
   var Names = {
-    get: function () { return window.HA.store.get("names", ""); },
-    set: function (t) { window.HA.store.set("names", t); },
+    get: function () { return classes().lists[classes().cur] || ""; },
+    set: function (t) { var st = classes(); st.lists[st.cur] = t; saveClasses(st); },
+    labels: shortLabels,
+    /* Ô chọn lớp phía trên ô danh sách: đổi lớp, thêm lớp, đổi tên, xóa */
+    mountPicker: function (ta, onChange) {
+      var wrap = document.createElement("div");
+      wrap.className = "class-pick";
+      ta.parentNode.insertBefore(wrap, ta.parentNode.querySelector('label[for="' + ta.id + '"]') || ta);
+      function draw() {
+        var st = classes(), esc = window.HA.esc;
+        wrap.innerHTML = '<label class="gv-field" style="margin:0"><span>Lớp</span><select aria-label="Chọn lớp">' +
+          Object.keys(st.lists).map(function (k) { return '<option' + (k === st.cur ? " selected" : "") + ">" + esc(k) + "</option>"; }).join("") +
+          '</select></label><div class="btn-row"><button class="btn btn-ghost btn-sm" type="button" data-c="add">+ Lớp mới</button>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-c="ren">Đổi tên</button>' +
+          (Object.keys(st.lists).length > 1 ? '<button class="btn btn-ghost btn-sm" type="button" data-c="del">Xóa lớp</button>' : "") + "</div>";
+        wrap.querySelector("select").addEventListener("change", function (e) { var st2 = classes(); st2.cur = e.target.value; saveClasses(st2); ta.value = Names.get(); onChange(); });
+        wrap.querySelectorAll("[data-c]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var st2 = classes(), act = b.getAttribute("data-c"), nm;
+            if (act === "add") {
+              nm = (window.prompt("Tên lớp mới (ví dụ: DH22TK1):", "") || "").trim();
+              if (!nm) return; if (!(nm in st2.lists)) st2.lists[nm] = ""; st2.cur = nm;
+            } else if (act === "ren") {
+              nm = (window.prompt("Đổi tên lớp:", st2.cur) || "").trim();
+              if (!nm || nm === st2.cur) return; st2.lists[nm] = st2.lists[st2.cur]; delete st2.lists[st2.cur]; st2.cur = nm;
+            } else if (act === "del") {
+              if (!window.confirm("Xóa lớp " + st2.cur + " khỏi máy này?")) return;
+              delete st2.lists[st2.cur]; st2.cur = Object.keys(st2.lists)[0];
+            }
+            saveClasses(st2); draw(); ta.value = Names.get(); onChange();
+          });
+        });
+      }
+      draw();
+    },
     /* Dán từ Excel/Sheet: mỗi dòng 1 người. Nhiều cột → bỏ cột số (STT, MSSV), ghép các cột chữ (Họ lót + Tên). */
     parse: function (text) {
       var seen = {}, out = [];

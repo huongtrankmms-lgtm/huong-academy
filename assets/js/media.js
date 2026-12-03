@@ -87,7 +87,13 @@
       if (items.some(function (it) { return !COURSES[it.course]; })) COURSES.chung = "Chung";
       items.forEach(function (it) { if (!COURSES[it.course]) it.course = "chung"; });
       if (!COURSES[state.course]) state.course = "all";
-      if (!chipsReady) { chips(H.$("#f-course"), COURSES, "course"); chips(H.$("#f-type"), TYPES, "type"); chipsReady = true; }
+      if (!chipsReady) {
+        // chỉ hiện các loại đang có tài liệu (ẩn nút lọc trống)
+        var used = { all: TYPES.all };
+        Object.keys(TYPES).forEach(function (t) { if (t !== "all" && items.some(function (it) { return it.type === t; })) used[t] = TYPES[t]; });
+        if (!used[state.type]) state.type = "all";
+        chips(H.$("#f-course"), COURSES, "course"); chips(H.$("#f-type"), used, "type"); chipsReady = true;
+      }
       H.done(grid);
       draw();
     }).catch(function (e) { countEl.textContent = ""; H.showError(grid, e.message, load); });

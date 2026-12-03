@@ -9,7 +9,7 @@
 
   function flatLessons(c) {
     var out = [];
-    (c.chapters || []).forEach(function (ch, ci) { (ch.lessons || []).forEach(function (l) { out.push({ id: l.id, title: l.title, number: l.number, chapter: ch.title, chapterNo: ci + 1 }); }); });
+    (c.chapters || []).forEach(function (ch, ci) { (ch.lessons || []).forEach(function (l) { out.push({ id: l.id, title: l.title, number: l.number, chapter: ch.title, chapterNo: ci + 1, locked: !!l.locked }); }); });
     return out;
   }
 
@@ -56,12 +56,12 @@
 
     var nav = '<nav class="lesson-nav" aria-label="Bài trước và bài sau">' +
       (prev ? '<a href="' + lessonUrl(prev) + '"><small>← Bài trước</small>' + esc(prev.title) + "</a>" : '<a href="' + H.url("courses/course.html?id=" + c.id) + '"><small>← Quay lại</small>Trang môn ' + esc(c.title) + "</a>") +
-      (next ? '<a class="next" href="' + lessonUrl(next) + '"><small>Bài sau →</small>' + esc(next.title) + "</a>" : '<a class="next" href="' + H.url("courses/course.html?id=" + c.id) + '"><small>Hoàn thành môn →</small>Về trang môn ' + esc(c.title) + "</a>") +
+      (next ? '<a class="next" href="' + lessonUrl(next) + '"><small>' + (next.locked ? "Bài sau · 🔒 chưa mở" : "Bài sau →") + "</small>" + esc(next.title) + "</a>" : '<a class="next" href="' + H.url("courses/course.html?id=" + c.id) + '"><small>Hoàn thành môn →</small>Về trang môn ' + esc(c.title) + "</a>") +
       "</nav>";
 
     main.innerHTML =
       '<section class="page-hero"><div class="container">' +
-        '<nav class="breadcrumb" aria-label="Đường dẫn"><a href="' + H.url("index.html") + '">Trang chủ</a><span aria-hidden="true">/</span><a href="' + H.url("courses/course.html?id=" + c.id) + '">' + esc(c.code) + '</a><span aria-hidden="true">/</span><span>Bài ' + esc(no) + "</span></nav>" +
+        '<nav class="breadcrumb" aria-label="Đường dẫn"><a href="' + H.url("index.html") + '">Trang chủ</a><span aria-hidden="true">/</span><a href="' + H.url("courses/course.html?id=" + c.id) + '">' + esc(c.title || c.code) + '</a><span aria-hidden="true">/</span><span>Bài ' + esc(no) + "</span></nav>" +
         '<span class="eyebrow">' + esc(c.code) + " · Bài " + esc(no) + "</span>" +
         "<h1>" + esc(L.title) + "</h1>" +
         (L.intro ? '<p class="lead">' + H.rich(L.intro) + "</p>" : "") +
@@ -93,7 +93,8 @@
   }
 
   function fail(title, msg) {
-    main.innerHTML = '<div class="container section"><div class="state error"><h3>' + esc(title) + "</h3><p>" + esc(msg) + '</p><a class="btn btn-gold btn-sm" href="' + H.url(course ? "courses/course.html?id=" + encodeURIComponent(course) : "courses/index.html") + '">Về trang môn học</a></div></div>';
+    document.title = title + " · HUONG ACADEMY";
+    main.innerHTML = '<div class="container section"><div class="state error"><h1 class="state-t">' + esc(title) + "</h1><p>" + esc(msg) + '</p><a class="btn btn-gold btn-sm" href="' + H.url(course ? "courses/course.html?id=" + encodeURIComponent(course) : "courses/index.html") + '">Về trang môn học</a></div></div>';
     var st = H.$(".state", main);
     if (st && /^[a-z0-9-]+$/.test(course) && /^[\w-]+$/.test(id)) addPresentButton(st);
   }
@@ -103,13 +104,21 @@
     var canPin = window.HA_SHEET && window.HA_SHEET.gate && window.HA_PIN;
     if (!canPin) { fail("Bài này chưa mở", "Bài học sẽ mở trên lớp. Hẹn gặp bạn ở lớp nhé!"); return; }
     main.innerHTML = '<div class="container section"><div class="card pin-card">' +
-      '<span class="eyebrow">Bài chưa mở</span><h2>ĐIỂM DANH ĐỂ MỞ BÀI</h2>' +
+      '<span class="eyebrow">Bài chưa mở</span><h1>ĐIỂM DANH ĐỂ MỞ BÀI</h1><p class="pin-lesson" hidden></p>' +
       '<p class="muted">Cuối buổi giảng viên chiếu mã QR. Quét mã hoặc gõ 6 số, kèm MSSV và họ tên.</p>' +
       '<div class="pin-box"></div>' +
       '<div class="btn-row" style="justify-content:center;margin-top:12px"><a class="btn btn-ghost btn-sm" href="' + H.url("courses/course.html?id=" + encodeURIComponent(course)) + '">Về trang môn học</a></div>' +
       "</div></div>";
     window.HA_PIN.render(H.$(".pin-box", main), { pin: pin || "", msg: msg || "" });
     addPresentButton(H.$(".pin-card .btn-row", main));
+    // cho sinh viên biết đang điểm danh để mở bài nào
+    if (/^[a-z0-9-]+$/.test(course) && /^[\w-]+$/.test(id)) H.loadJSON("content/" + course + ".json").then(function (c) {
+      var L = c && flatLessons(c).filter(function (x) { return x.id === id; })[0], el = H.$(".pin-lesson", main);
+      if (!L || !el) return;
+      el.textContent = "Bài " + (L.number || "") + " – " + L.title + " · " + (c.title || c.code || "");
+      el.hidden = false;
+      document.title = "Mở bài " + (L.number || "") + ": " + L.title + " · HUONG ACADEMY";
+    }).catch(function () {});
   }
 
   function load() {

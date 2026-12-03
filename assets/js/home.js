@@ -34,8 +34,26 @@
     img.addEventListener("error", function () { if (!/hero\.svg$/.test(img.src)) img.src = H.resolve("assets/img/hero.svg"); });
   }
 
+  // Thông báo từ tab THONG_BAO của Sheet (cô tự ghi, không cần sửa code)
+  function renderNotices() {
+    if (!window.HA_SHEET || !window.HA_SHEET.load) return;
+    window.HA_SHEET.load().then(function (d) {
+      var list = d && d.notices || [];
+      if (!list.length) return;
+      var box = document.createElement("div");
+      box.className = "container notice-box";
+      box.setAttribute("role", "status");
+      box.innerHTML = list.map(function (n) {
+        return '<p class="notice">📣 ' + (n.ngay ? "<b>" + esc(n.ngay) + "</b> · " : "") + H.rich(n.noi_dung) + "</p>";
+      }).join("");
+      var sec = H.$("#courses");
+      sec.insertBefore(box, sec.firstChild);
+    }).catch(function () {});
+  }
+
   function render(home, courses) {
     renderHero(home.hero || {});
+    renderNotices();
     courseEl.innerHTML = courses.length ? courses.map(H.courseCard).join("") :
       '<div class="state"><h3>Chưa có lớp học nào</h3><p>Giảng viên thêm môn trong file content/courses.json.</p></div>';
     H.done(courseEl);

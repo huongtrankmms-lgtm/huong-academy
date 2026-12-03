@@ -20,6 +20,7 @@
     draw();
   }
   ta.addEventListener("input", function () { G.names.set(ta.value); picked = []; renderHistory(); refresh(); });
+  if (G.names.mountPicker) G.names.mountPicker(ta, function () { picked = []; renderHistory(); refresh(); });
   optRemove.addEventListener("change", refresh);
   $("#reset-picked").addEventListener("click", function () { picked = []; renderHistory(); refresh(); });
 
@@ -31,7 +32,7 @@
   function draw() {
     var W = canvas.width, R = W / 2 - 6 * (W / 600), c = W / 2;
     ctx.clearRect(0, 0, W, W);
-    var list = names.length ? names : ["Dán", "danh sách", "lớp", "vào ô", "bên cạnh"];
+    var list = names.length ? G.names.labels(names) : ["", "", "", "", "", ""];
     var n = list.length, seg = Math.PI * 2 / n;
     // viền ngoài
     ctx.beginPath(); ctx.arc(c, c, R + 4 * (W / 600), 0, Math.PI * 2); ctx.fillStyle = "#0b1222"; ctx.fill();
@@ -58,6 +59,11 @@
     var g = ctx.createRadialGradient(c * 0.7, c * 0.6, R * 0.1, c, c, R);
     g.addColorStop(0, "rgba(255,255,255,0.18)"); g.addColorStop(0.6, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(0,0,0,0.25)");
     ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    if (!names.length) { // vòng trống: một dòng hướng dẫn rõ ràng
+      ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "600 " + Math.round(W / 30) + "px Inter, system-ui, sans-serif";
+      ctx.fillText("Dán danh sách lớp", c, c - R * 0.55); ctx.fillText("vào ô bên trái", c, c - R * 0.55 + W / 24);
+    }
   }
 
   /* kim chỉ ở bên phải (góc 0). Ô đang chỉ = ô chứa góc 0 sau khi quay */

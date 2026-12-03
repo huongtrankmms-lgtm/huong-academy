@@ -12,20 +12,36 @@
   var courses = [], names = {}, items = [];
   var state = { course: H.param("course") || "all" };
 
+  // Hạn nộp: hiểu dd/mm/yyyy, dd/mm, yyyy-mm-dd → "Còn N ngày"
+  function dueTag(due) {
+    if (!due) return "";
+    var m = String(due).match(/(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/), d = null, now = new Date();
+    var iso = String(due).match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (iso) d = new Date(+iso[1], iso[2] - 1, +iso[3]);
+    else if (m) { var y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : now.getFullYear(); d = new Date(y, m[2] - 1, +m[1]); }
+    var left = "";
+    if (d && !isNaN(d)) {
+      var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var n = Math.round((d - today) / 864e5);
+      left = n > 1 ? " · còn " + n + " ngày" : n === 1 ? " · còn 1 ngày" : n === 0 ? " · HÔM NAY" : " · đã qua hạn";
+      return '<span class="tag' + (n >= 0 && n <= 3 ? " tag-due" : "") + '">Hạn: ' + esc(due) + left + "</span>";
+    }
+    return '<span class="tag">Hạn: ' + esc(due) + "</span>";
+  }
+
   function card(it) {
     var c = names[it.course] || it.course;
     var kind = KINDS.filter(function (x) { return x.k === it.kind; })[0] || KINDS[0];
     if (it.locked) {
+      // thẻ gọn: 1 dòng, không chiếm chỗ
       return '<article class="task bt-card bt-locked">' +
         '<span class="eyebrow">' + esc(c) + " · " + esc(kind.tag) + "</span>" +
-        "<h3>🔒 " + esc(it.title) + "</h3>" +
-        (it.due ? '<div class="bt-meta"><span class="tag">Hạn: ' + esc(it.due) + "</span></div>" : "") +
-        '<div class="bt-foot"><small class="muted">Chưa mở. Giảng viên sẽ mở đề trên lớp khi đến lịch.</small></div>' +
+        '<p class="bt-lock-line">🔒 <b>' + esc(it.title) + "</b> · <span class=\"muted\">Chưa mở</span></p>" +
         "</article>";
     }
     var meta = [];
     if (it.weight) meta.push('<span class="tag tag-lime">' + esc(it.weight) + "</span>");
-    if (it.due) meta.push('<span class="tag">Hạn: ' + esc(it.due) + "</span>");
+    if (it.due) meta.push(dueTag(it.due));
     var lesson = it.lesson && it.lesson.id ? '<a class="bt-lesson" href="' + H.url("courses/lesson.html?course=" + encodeURIComponent(it.course) + "&id=" + encodeURIComponent(it.lesson.id)) + '">Xem Bài ' + esc(it.lesson.number || "") + " →</a>" : "";
     var btns = [];
     if (it.brief) btns.push('<a class="btn btn-ghost btn-sm" href="' + esc(H.resolve(it.brief)) + '" target="_blank" rel="noopener">Xem đề ↗</a>');

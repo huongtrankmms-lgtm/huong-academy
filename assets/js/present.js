@@ -96,16 +96,17 @@
   function lockScreen(msg) {
     root.className = "pv pv-lock";
     root.innerHTML =
-      '<div class="pv-card pv-form">' +
+      '<form class="pv-card pv-form" action="#" autocomplete="on" onsubmit="return false">' +
+        '<input type="text" name="username" value="trinhchieu" autocomplete="username" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">' +
         '<span class="pv-pill">GIẢNG VIÊN</span>' +
         "<h1>TRÌNH CHIẾU BÀI GIẢNG</h1>" +
         '<p class="pv-sub">Nhập mã giảng viên để mở bản trình chiếu có hiệu ứng.</p>' +
-        '<label class="pv-field"><span>Mã giảng viên</span><input name="code" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Mã trình chiếu" required></label>' +
+        '<label class="pv-field"><span>Mã trình chiếu</span><input name="code" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Nhập một lần, máy sẽ nhớ" required></label>' +
         '<label class="pv-check"><input type="checkbox" name="remember" checked> Ghi nhớ trên máy này</label>' +
         (msg ? '<p class="pv-err" role="alert">' + esc(msg) + "</p>" : "") +
         '<button class="pv-btn" type="button">MỞ BÀI GIẢNG</button>' +
         '<a class="pv-link" href="' + esc(lessonUrl) + '">← Quay lại trang bài học</a>' +
-      "</div>";
+      "</form>";
     // Không dùng <form submit>: một số khung xem (app, iframe sandbox) chặn submit.
     var f = root.querySelector(".pv-form");
     var input = f.querySelector("input[name=code]"), remember = f.querySelector("input[name=remember]");
@@ -134,7 +135,15 @@
   /* ---------- trình chiếu ---------- */
   var cur = 0, step = 0, anims = [], stage, slideEl, hud, counter, numBuf = "", numTimer, hideTimer, ended = false, busy = 0;
 
+  // Giữ màn hình máy chiếu không tự tắt khi đang giảng
+  var wake = null;
+  function keepAwake() {
+    if (!("wakeLock" in navigator) || wake) return;
+    navigator.wakeLock.request("screen").then(function (w) { wake = w; w.addEventListener("release", function () { wake = null; }); }).catch(function () {});
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && root.classList.contains("pv-show")) keepAwake(); });
   function openDeck() {
+    keepAwake();
     root.className = "pv pv-loading";
     root.innerHTML = '<div class="pv-spin" role="status">Đang tải bài giảng… <b class="pv-pct">0%</b></div>';
     var pct = root.querySelector(".pv-pct");

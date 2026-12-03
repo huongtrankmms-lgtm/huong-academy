@@ -22,10 +22,12 @@
     if (!racing) { setup(); draw(); }
   }
   ta.addEventListener("input", function () { G.names.set(ta.value); picked = []; renderHistory(); refresh(); });
+  if (G.names.mountPicker) G.names.mountPicker(ta, function () { picked = []; renderHistory(); refresh(); });
   optRemove.addEventListener("change", refresh);
   $("#reset-picked").addEventListener("click", function () { picked = []; renderHistory(); refresh(); });
 
-  function laneH() { var n = Math.max(names.length, 4); return Math.max(22, Math.min(64, 520 / n)); }
+  // đường đua vừa một màn hình chiếu kể cả lớp 40–60 bạn
+  function laneH() { var n = Math.max(names.length, 4), room = Math.max(320, (window.innerHeight || 768) - 230); return Math.max(14, Math.min(64, room / n)); }
   function size() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     var cssW = canvas.parentNode.getBoundingClientRect().width;
@@ -36,7 +38,8 @@
   }
   function setup() {
     size();
-    ducks = names.map(function (n, i) { return { name: n, x: 0, lane: i, color: COLORS[i % COLORS.length], bob: Math.random() * 6, done: 0 }; });
+    var shortN = G.names.labels(names);
+    ducks = names.map(function (n, i) { return { name: n, label: shortN[i], x: 0, lane: i, color: COLORS[i % COLORS.length], bob: Math.random() * 6, done: 0 }; });
   }
   var START = 0.03, FINISH = 0.9;
   function draw() {
@@ -72,7 +75,7 @@
       drawDuck(x, y + bob, s, d.color);
       ctx.font = "700 " + Math.max(11, Math.min(15, lh * 0.42)) + "px Inter, system-ui";
       ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.textBaseline = "middle";
-      var label = d.name, tx = x + s * 1.35, maxW = Math.max(60, W * FINISH - tx - 10);
+      var label = d.label || d.name, tx = x + s * 1.35, maxW = Math.max(60, W * FINISH - tx - 10);
       if (d.done) { label = d.done + ". " + label; ctx.fillStyle = d.done === 1 ? "#D4FF24" : "#ffffff"; }
       if (ctx.measureText(label).width > maxW) { while (ctx.measureText(label + "…").width > maxW && label.length > 3) label = label.slice(0, -1); label += "…"; }
       ctx.fillText(label, tx, y);

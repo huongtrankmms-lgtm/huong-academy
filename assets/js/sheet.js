@@ -95,30 +95,54 @@
   function cacheId() { return GATE ? GATE + "|" + Object.keys(passes()).sort().join(",") + "|" + (ls("ha.gv") ? "gv" : "") : SHEET_ID; }
   function clearCache() { try { sessionStorage.removeItem(CACHE_KEY); sessionStorage.removeItem(CACHE_KEY + ".fail"); sessionStorage.removeItem("ha.gamesCache"); } catch (e) {} dataPromise = null; }
   // Nhập mã PIN giảng viên đưa trên lớp → nhận vé của bài đó
-  function unlock(pin, mssv, ten) {
+  function unlock(pin, mssv, ten, onRetry) {
     return fetchGate("unlock", "&pin=" + encodeURIComponent(String(pin || "").replace(/\D/g, "")) +
-      "&mssv=" + encodeURIComponent(mssv || "") + "&ten=" + encodeURIComponent(ten || "")).then(function (d) {
+      "&mssv=" + encodeURIComponent(mssv || "") + "&ten=" + encodeURIComponent(ten || ""), 0, { timeout: 45000, onRetry: onRetry }).then(function (d) {
       if (!d.ok) throw new Error(d.error || "Mã PIN không đúng");
       var p = passes(); p[d.lesson] = d.pass; ls("ha.passes", JSON.stringify(p));
+      if (d.ten) ls("ha.ten", d.ten); // có danh sách lớp: lưu đúng họ tên trong danh sách
       clearCache();
       return d.lesson; // "mã môn/mã bài"
     });
   }
-  function fetchGate(op, extra, attempt) {
+  // Đọc câu trả lời từng phần để báo "% đã tải" (file PDF lớn)
+  function readJSON(r, onProgress) {
+    if (!onProgress || !r.body || !r.body.getReader) return r.json();
+    var total = Number(r.headers.get("content-length")) || 0, got = 0, chunks = [], reader = r.body.getReader();
+    function pump() {
+      return reader.read().then(function (x) {
+        if (x.done) {
+          var all = new Uint8Array(got), off = 0;
+          chunks.forEach(function (c) { all.set(c, off); off += c.length; });
+          return JSON.parse(new TextDecoder().decode(all));
+        }
+        chunks.push(x.value); got += x.value.length;
+        try { onProgress(got, total); } catch (e) {}
+        return pump();
+      });
+    }
+    return pump();
+  }
+  var lastError = null;
+  // opt: { timeout: mili giây, progress: function(đã tải, tổng) }
+  function fetchGate(op, extra, attempt, opt) {
+    opt = opt || {};
     var url = GATE + (GATE.indexOf("?") < 0 ? "?" : "&") + "op=" + op + (extra || "") + who() + "&_=" + Math.floor(Date.now() / CACHE_MS);
     var ctrl = "AbortController" in window ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, opt.timeout || 30000);
     return fetch(url, { signal: ctrl ? ctrl.signal : undefined, credentials: "omit" })
-      .then(function (r) { if (!r.ok) throw new Error("gate " + r.status); return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error("gate " + r.status); return readJSON(r, opt.progress); })
       .then(function (d) { if (!d || d.error) { var e = new Error(d && d.error || "gate"); e.gate = true; throw e; } return d; })
       .finally(function () { clearTimeout(timer); })
       .catch(function (e) {
         // cả lớp cùng bấm một lúc: Google có thể từ chối vài yêu cầu, thử lại sau chốc lát
         attempt = attempt || 0;
         if (e.gate && !/quá nhiều|too many|invoked/i.test(e.message)) throw e;
-        if (attempt >= 3) throw e;
-        return new Promise(function (res) { setTimeout(res, 600 + Math.random() * 1400 * (attempt + 1)); }).then(function () { return fetchGate(op, extra, attempt + 1); });
-      });
+        if (attempt >= 3) { if (!e.gate) lastError = e; throw e; }
+        if (opt.onRetry) try { opt.onRetry(attempt + 1); } catch (x) {}
+        return new Promise(function (res) { setTimeout(res, 600 + Math.random() * 1400 * (attempt + 1)); }).then(function () { return fetchGate(op, extra, attempt + 1, opt); });
+      })
+      .then(function (d) { lastError = null; return d; });
   }
 
   /* ---------- chuyển nội dung ô "noi_dung" thành các mục của bài ---------- */
@@ -187,8 +211,8 @@
       var chTitle = r.chuong || "Bài học";
       var ch = c.chapters[c.chapters.length - 1];
       if (!ch || ch.title !== chTitle) { ch = { title: chTitle, lessons: [] }; c.chapters.push(ch); }
-      // Cột mo_cho_sv: "Không" = bài chưa dạy, sinh viên chỉ thấy tên bài (khóa). Để trống hoặc "Có" = mở.
-      var locked = /^(không|khong|no|0|đóng|dong|chưa|chua)$/i.test(String(r.mo_cho_sv || "").trim());
+      // Cột mo_cho_sv: chỉ "Có" mới mở cho cả lớp. Để trống, "Không" hay gõ khác = khóa (sinh viên chỉ thấy tên bài).
+      var locked = !/^(có|co|yes|mở|mo|x)$/i.test(String(r.mo_cho_sv || "").trim());
       byNo[cid + "#" + String(r.so_bai || "").trim()] = { id: lid, locked: locked };
       if (locked) {
         ch.lessons.push({ id: lid, title: r.ten_bai || lid, summary: "", duration: "", number: r.so_bai || "", locked: true });
@@ -252,7 +276,7 @@
     courses.forEach(function (c) {
       c.lessons = detail[c.id].chapters.reduce(function (n, ch) { return n + ch.lessons.length; }, 0);
     });
-    return { courses: courses, detail: detail, lessons: lessons, media: media, assignments: assignments };
+    return { courses: courses, detail: detail, lessons: lessons, media: media, assignments: assignments, notices: (t.THONG_BAO || []).filter(function (r) { return r && r.noi_dung; }) };
   }
 
   var dataPromise = null;
@@ -269,7 +293,7 @@
     var getTabs = GATE ? fetchGate("content").then(function (d) {
       var t = d.tabs || {};
       if (d.teacher) { teacherInfo = { openAll: d.openAll || [], pins: d.pins || [] }; }
-      return { MON_HOC: t.MON_HOC || [], BAI_HOC: t.BAI_HOC || [], TAI_LIEU: t.TAI_LIEU || [], BAI_TAP: t.BAI_TAP || [] };
+      return { MON_HOC: t.MON_HOC || [], BAI_HOC: t.BAI_HOC || [], TAI_LIEU: t.TAI_LIEU || [], BAI_TAP: t.BAI_TAP || [], THONG_BAO: t.THONG_BAO || [] };
     }) : Promise.all(TABS.map(fetchTab).concat([fetchTab("BAI_TAP").catch(function () { return []; })])).then(function (res) {
       var tabs = {}; TABS.forEach(function (n, i) { tabs[n] = res[i]; });
       tabs.BAI_TAP = res[TABS.length] || [];
@@ -282,6 +306,7 @@
     }).catch(function (e) {
       try { sessionStorage.setItem(CACHE_KEY + ".fail", String(Date.now())); } catch (x) {}
       if (window.console) console.warn("[HUONG ACADEMY] Không đọc được Google Sheet nội dung, dùng file content/*.json.", e && e.message);
+      if (GATE) { lastError = e || new Error("gate"); try { document.dispatchEvent(new CustomEvent("ha:gate-down")); } catch (x) {} }
       return null;
     });
     return dataPromise;
@@ -304,5 +329,5 @@
     return !!(SHEET_ID || GATE) && /^content\/(courses|media|[a-z0-9-]+|[a-z0-9-]+\/[\w-]+)\.json$/.test(path) && path !== "content/home.json";
   }
 
-  window.HA_SHEET = { handles: handles, get: get, gate: GATE, fetchGate: fetchGate, load: load, unlock: unlock, clearCache: clearCache, teacherInfo: function () { return teacherInfo; }, cacheId: cacheId, _parseCSV: parseCSV, _build: build };
+  window.HA_SHEET = { gateDown: function () { return !!lastError; }, handles: handles, get: get, gate: GATE, fetchGate: fetchGate, load: load, unlock: unlock, clearCache: clearCache, teacherInfo: function () { return teacherInfo; }, cacheId: cacheId, _parseCSV: parseCSV, _build: build };
 })();

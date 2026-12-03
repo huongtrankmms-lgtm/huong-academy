@@ -69,6 +69,14 @@
     { id: "bai-tap", label: "Bài tập & Thi", href: "bai-tap/index.html", sub: "Nhóm · cá nhân · giữa kỳ · cuối kỳ" },
     { id: "games", label: "Games", href: "games/index.html", sub: "Trắc nghiệm, Đúng/Sai" }
   ];
+  // Mã giảng viên nhớ trên máy tối đa 30 ngày (quên bấm Thoát ở máy phòng học thì tự hết hạn)
+  (function () {
+    var at = Number(store.get("gvAt") || 0);
+    if (store.get("gv") && (!at || Date.now() - at > 30 * 864e5)) {
+      if (!at) store.set("gvAt", String(Date.now())); // máy đã đăng nhập từ trước: bắt đầu tính 30 ngày từ hôm nay
+      else { try { localStorage.removeItem("ha.gv"); localStorage.removeItem("ha.pv"); localStorage.removeItem("ha.gvAt"); } catch (e) {} }
+    }
+  })();
   // Máy của giảng viên (đã nhập mã giảng viên) thấy thêm mục "Giáo viên"
   if (store.get("gv")) NAV.push({ id: "giao-vien", label: "Giáo viên", href: "giao-vien/index.html", sub: "Mở bài · trình chiếu · công cụ lớp học" });
 
@@ -108,6 +116,7 @@
       mb.setAttribute("aria-expanded", open ? "true" : "false");
       mb.setAttribute("aria-label", open ? "Đóng menu" : "Mở menu");
       mb.innerHTML = open ? I.close : I.menu;
+      document.body.classList.toggle("nav-lock", open);
     });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && mnav.classList.contains("open")) mb.click();
@@ -391,8 +400,16 @@
     var title = item.title || "Tài liệu";
     if (isDrive(u) && window.HA_SHEET && window.HA_SHEET.gate && !/presentation|document|spreadsheets/.test(u) && driveId(u)) {
       // File PDF riêng tư: lấy qua Cổng nội dung (chỉ được khi bài đã mở với máy này)
-      toast("Đang tải tài liệu… (vài giây)");
-      window.HA_SHEET.fetchGate("file", "&id=" + encodeURIComponent(driveId(u))).then(function (d) {
+      // Hộp chờ có % đã tải (file lớn qua mạng trường có thể mất cả phút)
+      var wait = modal(title, '<div class="state" role="status"><h3>Đang tải tài liệu…</h3><p class="dl-pct" style="margin:0">Chuẩn bị…</p>' +
+        '<div class="dl-bar"><i></i></div><p class="muted" style="margin:10px 0 0;font-size:.86rem">File lớn có thể mất 30–60 giây. Đừng tắt trang.</p></div>');
+      var pct = $(".dl-pct", wait), bar = $(".dl-bar i", wait);
+      window.HA_SHEET.fetchGate("file", "&id=" + encodeURIComponent(driveId(u)), 0, { timeout: 90000, progress: function (got, total) {
+        var mb = (got / 1048576).toFixed(1);
+        if (total) { var p = Math.min(99, Math.round(got * 100 / total)); pct.textContent = p + "% · " + mb + " MB"; bar.style.width = p + "%"; }
+        else { pct.textContent = "Đã tải " + mb + " MB"; bar.style.width = Math.min(95, got / 120000) + "%"; }
+      } }).then(function (d) {
+        closeModal();
         var bin = atob(d.b64), arr = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
         var blob = new Blob([arr], { type: d.mime || "application/pdf" }), href = URL.createObjectURL(blob);
@@ -404,6 +421,7 @@
           modal(title, '<iframe class="pdf-frame" src="' + href + '" title="' + esc(title) + '"></iframe>', dl);
         }
       }).catch(function (e) {
+        closeModal();
         toast(/chưa mở/i.test(e && e.message) ? "Bài này chưa mở. Nhập mã PIN giảng viên đưa trên lớp nhé." : "Không tải được tài liệu. Kiểm tra mạng rồi thử lại.", "err");
       });
       return;
@@ -478,10 +496,27 @@
   }
 
   /* ---------- khởi động ---------- */
+  /* Cổng nội dung không trả lời: báo cho sinh viên biết thay vì để mọi bài trông như "Chưa mở" */
+  function gateBanner() {
+    var S = window.HA_SHEET;
+    if (!S || !S.gate || PAGE === "present") return;
+    S.load().then(function (d) {
+      if (d || $(".gate-down")) return;
+      var b = document.createElement("div");
+      b.className = "gate-down"; b.setAttribute("role", "alert");
+      b.innerHTML = '<div class="container"><span>⚠️ Chưa kết nối được máy chủ bài học, nên các bài có thể hiện "Chưa mở". Kiểm tra mạng rồi thử lại.</span>' +
+        '<button class="btn btn-ghost btn-sm" type="button">Thử lại</button></div>';
+      var host = document.getElementById("site-header");
+      if (host && host.parentNode) host.parentNode.insertBefore(b, host.nextSibling); else document.body.prepend(b);
+      $("button", b).addEventListener("click", function () { S.clearCache(); location.reload(); });
+    }).catch(function () {});
+  }
+
   function boot() {
     bindTilt();
     renderHeader();
     renderFooter();
+    gateBanner();
     reveal(document);
     bindVideos(document);
   }

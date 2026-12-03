@@ -16,7 +16,7 @@
   function render(html) { stage.innerHTML = html; }
   function toolsHTML() {
     return '<div class="q-tools">' +
-      '<button class="icon-btn" type="button" data-act="sfx" aria-label="Bật/tắt âm thanh đúng sai" title="Âm thanh đúng/sai">' + (G.sfx.isOn() ? "🔊" : "🔇") + '</button>' +
+      '<button class="icon-btn" type="button" data-act="sfx" aria-label="Bật/tắt âm thanh đúng sai" title="Âm thanh đúng/sai">' + (G.sfx.isOn() ? "🔔" : "🔕") + '</button>' +
       '<button class="icon-btn" type="button" data-act="full" aria-label="Toàn màn hình" title="Chiếu toàn màn hình">' + I.expand + "</button></div>";
   }
 
@@ -87,7 +87,7 @@
       '<div class="q-progress"><i style="width:' + (S.i / n * 100) + '%"></i></div>' +
       '<div class="q-top"><span class="q-count">Câu ' + (S.i + 1) + " / " + n + "</span>" +
       (S.mode === "timed" ? '<span class="q-score" id="q-clock" aria-live="off">' + q.time + "s</span>" : "") +
-      '<span class="q-score">' + S.score.toLocaleString("vi-VN") + " điểm</span>" + toolsHTML() + "</div>" +
+      '<span class="q-score" id="q-pts">' + S.score.toLocaleString("vi-VN") + " điểm</span>" + toolsHTML() + "</div>" +
       (S.mode === "timed" ? '<div class="q-bar" id="q-bar"><i></i></div>' : "") +
       '<h2 class="q-text">' + H.rich(q.q) + "</h2>" +
       (q.image ? '<img class="q-img" src="' + esc(imgUrl(q.image)) + '" alt="Hình minh họa câu hỏi" loading="eager" referrerpolicy="no-referrer">' : "") +
@@ -100,6 +100,10 @@
     stage.querySelectorAll(".ans").forEach(function (b) {
       b.addEventListener("click", function () { answer(Number(b.getAttribute("data-k"))); });
     });
+    // điện thoại: câu mới luôn nằm trọn trong màn hình (không bị khuất sau khi bấm "Câu tiếp" ở cuối trang)
+    var top = stage.getBoundingClientRect().top, head = document.getElementById("site-header");
+    var hh = head ? head.getBoundingClientRect().height : 0;
+    if (top < hh || top > window.innerHeight * 0.5) window.scrollTo(0, Math.max(0, window.pageYOffset + top - hh - 8));
     S.t0 = performance.now(); S.locked = false;
     if (S.mode === "timed") runClock(q);
     var first = stage.querySelector(".ans"); if (first && !matchMedia("(hover: none)").matches) first.focus({ preventScroll: true });
@@ -143,6 +147,7 @@
         gain = Math.round(500 + 500 * Math.max(0, 1 - used)) + (S.streak >= 3 ? 100 : 0);
       } else gain = 100;
       S.score += gain; G.sfx.right();
+      var pts = $("#q-pts"); if (pts) pts.textContent = S.score.toLocaleString("vi-VN") + " điểm";
     } else { S.streak = 0; S.wrong.push(q.src); G.sfx.wrong(); }
     var last = S.i >= S.list.length - 1;
     var title = ok ? "Chính xác!" + (S.streak >= 3 ? " 🔥 " + S.streak + " câu liền" : "") : k < 0 ? "Hết giờ!" : "Chưa đúng";
@@ -188,7 +193,7 @@
     var b = e.target.closest("[data-act]");
     if (!b) return;
     if (b.getAttribute("data-act") === "full") G.toggleFull(stage);
-    if (b.getAttribute("data-act") === "sfx") { G.sfx.set(!G.sfx.isOn()); b.textContent = G.sfx.isOn() ? "🔊" : "🔇"; }
+    if (b.getAttribute("data-act") === "sfx") { G.sfx.set(!G.sfx.isOn()); b.textContent = G.sfx.isOn() ? "🔔" : "🔕"; }
   });
   document.addEventListener("keydown", function (e) {
     if (!S || e.altKey || e.ctrlKey || e.metaKey || /input|textarea|select/i.test(e.target.tagName)) return;

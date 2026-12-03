@@ -18,7 +18,7 @@
       });
       box.innerHTML = keys.map(function (k) {
         var c = courses.filter(function (x) { return x.id === k; })[0];
-        return '<div class="course-block"><h2>' + esc(c ? c.title : "Chung") + '</h2><div class="set-list">' +
+        return '<div class="course-block" id="mon-' + esc(k) + '"><h2>' + esc(c ? c.title : "Chung") + '</h2><div class="set-list">' +
           groups[k].map(function (s) {
             var n = s.questions.length, tf = s.questions.filter(function (q) { return q.type === "tf"; }).length;
             var kind = tf === n ? "Đúng/Sai" : tf ? "4 đáp án + Đúng/Sai" : "4 đáp án";
@@ -28,6 +28,9 @@
           }).join("") + "</div></div>";
       }).join("");
       H.reveal(box);
+      // đến từ trang môn (#mon-printing): cuộn tới đúng môn
+      var hit = location.hash && document.getElementById(location.hash.slice(1));
+      if (hit) setTimeout(function () { hit.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
     }).catch(function () {
       H.showError(box, "Không tải được danh sách trò chơi.", load);
     });

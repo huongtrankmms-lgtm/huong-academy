@@ -1,5 +1,15 @@
 # Nhật ký thay đổi
 
+## Sửa 27 mục theo Hội đồng đánh giá – 03/12/2026
+- **An toàn khóa bài:** chỉ chữ `Có` ở `mo_cho_sv` mới mở bài; ô trống hoặc gõ sai = khóa. Mã bài không phân biệt hoa/thường.
+- **40 bạn quét QR cùng lúc:** bỏ hàng đợi khóa của máy chủ, máy sinh viên chờ tới 45 giây và tự thử lại, nút báo "Đang xếp hàng… đừng tắt máy".
+- **Chống đoán mã:** sai mã giảng viên 10 lần/15 phút thì tạm khóa; sai PIN nhiều lần trong 1 phút thì chặn. Mã giảng viên trên máy tự hết hạn sau 30 ngày.
+- **Góc giáo viên:** chọn PIN sống 2/3/5/10 phút (mặc định 3), nút Mở cả lớp / Khóa lại, Điểm danh tay, Ẩn tên trên màn chiếu, Tải Excel (CSV), cột Lớp. Tab `DANH_SACH` (không bắt buộc) để chỉ MSSV trong lớp mới điểm danh được. Sao lưu Sheet tự động mỗi Chủ nhật.
+- **Sinh viên:** thông báo về dữ liệu điểm danh + nút "Không phải bạn? Xóa"; trang bài khóa hiện đúng tên bài; báo rõ khi máy chủ không trả lời; thanh % khi tải PDF; menu điện thoại phủ kín màn hình; tab `THONG_BAO` hiện thông báo ở Trang chủ; Bài tập: thẻ chưa mở gọn 1 dòng, hạn nộp đếm "còn N ngày"; Tài liệu ẩn nút lọc trống; nhãn tiếng Việt; đường dẫn dùng tên môn tiếng Việt.
+- **Games:** quiz tự cuộn lên câu tiếp; điểm cập nhật ngay; vòng quay và đua vịt hiện tên gọi (không cắt "Nguyễn Thị T…"), nhiều lớp (chọn/thêm/đổi tên/xóa lớp); đua vịt vừa màn hình. Trang môn có nút "Game ôn bài" thay chữ "Đợt 2".
+- **Trình chiếu:** ô "Mã trình chiếu" để trình duyệt lưu mật khẩu, màn hình không tự tắt khi đang chiếu, nút to hơn.
+- Dọn `__pycache__`, thêm `.gitignore`.
+
 ## Link sinh viên và Góc giáo viên, khóa bài bằng mã PIN – 03/12/2026
 - **Link sinh viên** (trang chủ) chỉ còn: Môn học, Bài tập & Thi, Media, Games (trắc nghiệm). **Góc giáo viên** `giao-vien/` (nhập mã giảng viên, cùng mã Trình chiếu): mở bài bằng PIN, trình chiếu, vòng quay, đua vịt, Timer, thêm bộ câu hỏi, link Sheet/Drive/Bản đồ tài liệu. Các trang công cụ tự chuyển về Góc giáo viên nếu máy chưa nhập mã.
 - **Cổng nội dung** (`tools/cong-noi-dung/Code.gs`, Apps Script chạy trong Google của giảng viên): Sheet nội dung, Sheet trò chơi và thư mục PDF để riêng tư; web chỉ nhận bài đã mở. Bài mở khi: cột `mo_cho_sv` = Có (cả lớp), hoặc máy đó đã nhập mã PIN của bài. Bài chưa mở: chỉ có tên bài, không nội dung, không PDF, không bài tập, không trò chơi.
