@@ -1,7 +1,7 @@
 # Nhật ký thay đổi
 
 ## Ảnh lớn Trang chủ bản sắc tím – 03/12/2026
-- Ảnh Gemini bản nhiều sắc tím (`hero-huong-v5`, kèm `.jpg` dự phòng), cắt dải chữ PERSONAL LMS phía trên. Sửa chữ trong ảnh: túi "PACKAGE MATTER" → MATTERS; lon "MUONG ACAREHY" → HUONG ACADEMY; làm mờ chữ rác trên 6 cuốn ở kệ, tạp chí mở, chồng tờ rơi, kệ mica, 2 dòng nhỏ trên bìa sách. Ảnh cũ giữ ở `hero-huong-v4.*`. `?v=202612032145` để máy giảng viên tự lưu lại ảnh mới cho lúc mất mạng.
+- Ảnh Gemini bản nhiều sắc tím (`hero-huong-v5`, 2752×1236, làm nét x2 bằng EDSR cho màn hình lớn/máy chiếu, kèm `.jpg` dự phòng), cắt dải chữ PERSONAL LMS phía trên. Sửa chữ trong ảnh: túi "PACKAGE MATTER" → MATTERS; lon "MUONG ACAREHY" → HUONG ACADEMY; làm mờ chữ rác trên 6 cuốn ở kệ, tạp chí mở, chồng tờ rơi, kệ mica, 2 dòng nhỏ trên bìa sách. Ảnh cũ giữ ở `hero-huong-v4.*`. `?v=202612032145` để máy giảng viên tự lưu lại ảnh mới cho lúc mất mạng.
 
 ## Dạy được khi mất mạng (laptop Giảng viên) – 03/12/2026
 - Máy đã vào Góc giảng viên: có mạng thì mở trang chủ một lần, máy tự lưu các trang, Timer, Vòng quay, Đua vịt, game, 19 bản trình chiếu, nội dung môn/bài và PDF bài giảng. Mất mạng (hoặc wifi không vào được mạng) thì mở bản đã lưu, giống hệt lúc có mạng. Video YouTube, QR điểm danh, nộp bài vẫn cần mạng.
