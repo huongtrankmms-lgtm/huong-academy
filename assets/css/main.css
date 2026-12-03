@@ -140,7 +140,9 @@ li + li { margin-top: 0.3em; }
 .nav a:hover { color: var(--text); background: var(--surface-2); }
 .nav a[aria-current="page"] { color: #fff; background: var(--blue); }
 @media (min-width: 960px) { .nav { display: flex; gap: 2px; flex-wrap: nowrap; margin-left: 14px; } }
-@media (min-width: 960px) and (max-width: 1180px) { .nav a { padding: 9px 9px; font-size: 0.7rem; letter-spacing: 0.04em; } .site-header:has(.role-switch) .brand-text small { display: none; } }
+@media (min-width: 960px) { .brand { flex: none; } }
+@media (min-width: 960px) and (max-width: 1180px) { .nav { margin-left: 8px; } .nav a { padding: 9px 8px; font-size: 0.68rem; letter-spacing: 0.03em; } .site-header:has(.role-switch) .brand-text small { display: none; } .site-header:has(.role-switch) .brand-text b { font-size: .86rem; } }
+@media (min-width: 960px) and (max-width: 1060px) { .site-header:has(.role-switch) .brand-text { display: none; } }
 
 .icon-btn {
   width: 42px; height: 42px; flex: none; border-radius: 999px; display: grid; place-items: center;
