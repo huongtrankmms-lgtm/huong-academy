@@ -10,9 +10,8 @@
       var teacher = G.isTeacher(), sets = res[0].sets || [], courses = res[1];
       if (!sets.length) {
         if (teacher) { box.innerHTML = '<div class="state soon"><h3>Chưa có bộ câu hỏi nào</h3><p style="margin:0">Thêm câu hỏi vào tab TRO_CHOI của Sheet trò chơi.</p></div>'; return; }
-        // sinh viên, chưa có bộ nào mở: để trang trống, không thông báo, không nút bảng xếp hạng
-        var sec = box.closest(".section"); if (sec) sec.style.display = "none";
-        box.innerHTML = ""; return;
+        // sinh viên, chưa có bộ nào mở: chỉ 1 dòng thông báo (cô duyệt 04/12), không nút bảng xếp hạng
+        box.innerHTML = '<div class="state"><h3>GIẢNG VIÊN SẼ MỞ TRÒ CHƠI TRÊN LỚP</h3></div>'; return;
       }
       var order = courses.map(function (c) { return c.id; });
       var groups = {};
