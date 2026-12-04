@@ -402,7 +402,7 @@
         var vi = box.getAttribute("data-vi") === "1";
         // video XU HƯỚNG: bật phụ đề, ưu tiên tiếng Việt; nếu video chỉ có phụ đề tiếng Anh thì nhờ YouTube tự dịch sang tiếng Việt
         f.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1&modestbranding=1" +
-          (vi ? "&cc_load_policy=1&cc_lang_pref=vi&hl=vi&enablejsapi=1&origin=" + encodeURIComponent(location.origin) : "");
+          (vi ? "&cc_load_policy=0&iv_load_policy=3&enablejsapi=1&origin=" + encodeURIComponent(location.origin) : "");
         if (vi) viCaptions(f);
         f.title = box.getAttribute("data-title") || "Video YouTube";
         f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
@@ -422,8 +422,7 @@
     var t = setInterval(function () {
       if (!f.isConnected || ++n > 10) { clearInterval(t); return; }
       try { f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"); } catch (e) {}
-      cmd("loadModule", ["captions"]);
-      cmd("setOption", ["captions", "track", { languageCode: "en", translationLanguage: { languageCode: "vi", languageName: "Vietnamese" } }]);
+      cmd("unloadModule", ["captions"]); /* tắt phụ đề tự động của YouTube */
     }, 1500);
   }
 
