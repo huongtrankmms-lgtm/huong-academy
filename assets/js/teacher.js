@@ -420,14 +420,28 @@
   var tasks = null;
   var KIND_TAG = function (t) { return t.nhom ? "Nhóm" : /giữa|giua/i.test(t.loai) ? "Giữa kỳ" : /cuối|cuoi/i.test(t.loai) ? "Cuối kỳ" : /cá nhân|ca nhan/i.test(t.loai) ? "Cá nhân" : (t.loai || "Bài tập"); };
   function dt(t) { var d = new Date(t), z = function (n) { return ("0" + n).slice(-2); }; return z(d.getDate()) + "/" + z(d.getMonth() + 1) + " " + hm(t); }
-  function courseName(id) { var c = state && state.courses.filter(function (x) { return x.id === id; })[0]; return c ? c.title : id; }
+  var COURSE_LIST = null; // tên môn đầy đủ (tải riêng để không hiện "printing")
+  function courseName(id) {
+    var list = (state && state.courses) || COURSE_LIST || [];
+    var c = list.filter(function (x) { return x.id === id; })[0]; return c ? c.title : id;
+  }
   function loadTasks() {
     var box = document.getElementById("gv-tasks");
     if (!box) return;
     if (!GATE) { box.innerHTML = '<div class="state"><h3>Chưa bật Cổng nội dung</h3></div>'; return; }
     H.showLoading(box, "Đang đọc danh sách bài tập & thi…");
-    gate("tasks").then(function (d) { tasks = d.tasks || []; drawTasks(); })
+    H.getCourses().then(function (l) { COURSE_LIST = l; if (tasks) drawTasks(); }).catch(function () {});
+    gate("tasks").then(function (d) { tasks = d.tasks || []; drawTasks(); hashAction(); })
       .catch(function (e) { setTile("subs", "?"); H.showError(box, "Chưa đọc được bài tập & thi: " + e.message, loadTasks); });
+  }
+  // Từ trang Bài tập & Thi: #chia-se=<mã bài> → mở nộp + hiện QR, PIN, link; #cham=<mã bài> → mở bài nộp để chấm
+  function hashAction() {
+    var m = /^#(chia-se|cham)=(.+)$/.exec(location.hash || ""); if (!m) return;
+    var id = decodeURIComponent(m[2]), t = taskOf(id);
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    if (!t) { H.toast("Không thấy bài này trong danh sách nộp bài.", "err"); return; }
+    if (m[1] === "cham") { showSubs(id); return; }
+    if (t.pin && t.exp > Date.now()) showExam(id); else examOpen(id, {});
   }
   function taskOf(id) { return (tasks || []).filter(function (t) { return t.id === id; })[0]; }
   function drawTasks() {
@@ -436,20 +450,35 @@
     H.done(box);
     setTile("subs", String(tasks.filter(function (t) { return t.pin && t.exp > Date.now(); }).length));
     if (!tasks.length) { box.innerHTML = '<div class="state"><h3>Chưa có bài tập hay bài thi</h3><p style="margin:0">Thêm dòng vào tab BAI_TAP của Sheet (ma_mon, loai, tieu_de…), rồi bấm Tải lại.</p></div>'; return; }
+    // Cùng cách chia như trang Bài tập & Thi: MÔN → nhóm · quá trình cá nhân · giữa kỳ · cuối kỳ
+    var KINDS = [["Nhóm", "Bài tập nhóm"], ["Cá nhân", "Bài tập quá trình cá nhân"], ["Giữa kỳ", "Thi giữa kỳ"], ["Cuối kỳ", "Thi cuối kỳ"]];
+    function kindOf(t) { var l = t.loai || ""; return /giữa|giua/i.test(l) ? "Giữa kỳ" : /cuối|cuoi/i.test(l) ? "Cuối kỳ" : /cá nhân|ca nhan/i.test(l) ? "Cá nhân" : "Nhóm"; }
     var groups = {}, order = [];
     tasks.forEach(function (t) { if (!groups[t.ma_mon]) { groups[t.ma_mon] = []; order.push(t.ma_mon); } groups[t.ma_mon].push(t); });
-    box.innerHTML = order.map(function (cid) {
-      return '<div class="course-block"><h2>' + esc(courseName(cid)) + '</h2><ul class="gv-lessons">' + groups[cid].map(function (t) {
+    var known = ((state && state.courses) || COURSE_LIST || []).map(function (c) { return c.id; });
+    order.sort(function (x, y) { var a = known.indexOf(x), b = known.indexOf(y); return (a < 0 ? 99 : a) - (b < 0 ? 99 : b); });
+    function row(t) {
         var open = t.pin && t.exp > Date.now() - 600000, act = "";
         if (open) act += '<span class="gv-pin">PIN ' + esc(t.pin) + "</span>" + '<small class="muted">' + (t.exp > Date.now() ? "đến " + dt(t.exp) : "đang ân hạn") + "</small>" +
           '<button class="btn btn-lime btn-sm" data-xshow="' + esc(t.id) + '">CHIẾU MÃ</button><button class="btn btn-ghost btn-sm" data-xcopy="' + esc(t.id) + '">SAO CHÉP LINK</button><button class="btn btn-ghost btn-sm" data-xclose="' + esc(t.id) + '">ĐÓNG NỘP</button>';
         else act += '<button class="btn btn-lime btn-sm" data-xopen="' + esc(t.id) + '">MỞ NỘP BÀI</button>';
         act += '<button class="btn btn-ghost btn-sm" data-xsubs="' + esc(t.id) + '">BÀI NỘP (' + t.count + ")</button>";
         act += t.published ? '<span class="tag tag-lime">Đã công bố điểm</span>' : "";
-        return '<li><span class="gv-no">' + esc(({ "Nhóm": "N", "Giữa kỳ": "GK", "Cuối kỳ": "CK", "Cá nhân": "CN" })[KIND_TAG(t)] || "BT") + '</span><span class="gv-t">' + esc(t.tieu_de) +
+        return '<li><span class="gv-t">' + esc(t.tieu_de) +
           (t.han_nop ? ' <small class="muted">· hạn ' + esc(t.han_nop) + "</small>" : "") + '</span><span class="gv-act">' + act + "</span></li>";
-      }).join("") + "</ul></div>";
-    }).join("");
+    }
+    var live = tasks.filter(function (t) { return t.pin && t.exp > Date.now() - 600000; });
+    var head = (live.length ? '<h3 class="gv-kind">ĐANG MỞ NỘP (' + live.length + ')</h3><ul class="gv-lessons">' + live.map(function (t) {
+        return row(t).replace('<span class="gv-t">', '<span class="gv-t"><small class="muted">' + esc(courseName(t.ma_mon)) + "</small><br>");
+      }).join("") + "</ul>" : '<p class="gv-task-hint">Chưa có bài nào đang mở nộp.</p>') +
+      '<p class="gv-task-hint">Cách dễ nhất: vào <a href="' + H.url("bai-tap/index.html") + '">BÀI TẬP &amp; THI</a>, xem đề rồi bấm <b>CHIA SẺ CHO SINH VIÊN</b>.</p>';
+    box.innerHTML = head + '<details class="gv-all"><summary>DANH SÁCH TẤT CẢ BÀI (' + tasks.length + ")</summary>" + order.map(function (cid) {
+      return '<div class="course-block gv-task-course"><h2>' + esc(courseName(cid)) + "</h2>" + KINDS.map(function (k) {
+        var sub = groups[cid].filter(function (t) { return kindOf(t) === k[0]; });
+        if (!sub.length) return "";
+        return '<h3 class="gv-kind">' + esc(k[1]) + " (" + sub.length + ')</h3><ul class="gv-lessons">' + sub.map(row).join("") + "</ul>";
+      }).join("") + "</div>";
+    }).join("") + "</details>";
   }
   function examOpen(id, btn) {
     var mins = (document.getElementById("gv-dur") || {}).value || H.store.get("gvDur", "60");

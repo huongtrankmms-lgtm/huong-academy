@@ -946,11 +946,50 @@ div.lesson-link.locked { cursor: default; opacity: .75; }
   .trend-card .tag { font-size: .7rem; padding: 4px 9px; }
 }
 @media (min-width: 720px) and (max-width: 959px) { #trend-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-/* Phụ đề tiếng Việt tự làm (video XU HƯỚNG): 1 câu, chữ to, nền tối, nằm dưới khung video */
-.vsub { min-height: 3.6em; margin-top: 8px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 1.12rem; line-height: 1.45; }
-.vsub .vsub-t { display: inline-block; max-width: 100%; padding: 8px 16px; border-radius: 10px; background: #000; color: #fff; font-weight: 600; opacity: 0; transition: opacity .15s; }
+
+/* ---------- Bài tập & Thi: chia theo môn (04/12/2026) ---------- */
+.bt-course { margin-top: 34px; padding: 26px 24px 30px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: rgba(255,255,255,0.025); scroll-margin-top: 90px; }
+.bt-course-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-bottom: 16px; border-bottom: 2px solid var(--lime); }
+.bt-course-head h2 { margin: 0; text-transform: uppercase; font-size: clamp(1.45rem, 2.6vw, 2rem); line-height: 1.2; }
+.bt-count { display: inline-flex; align-items: center; justify-content: center; min-width: 2.1em; padding: 3px 12px; border-radius: 999px; background: var(--lime); color: #030407; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.06em; }
+.bt-course .bt-group { padding-top: 24px; }
+.bt-kind { margin: 0 0 12px; text-transform: uppercase; letter-spacing: 0.06em; font-size: 1.15rem; display: flex; align-items: center; gap: 10px; color: var(--text); }
+.bt-kind .bt-count { background: transparent; color: var(--lime); border: 1px solid var(--lime); font-size: 0.9rem; padding: 1px 10px; }
+.bt-none { margin: 0; color: var(--muted); font-size: 1.02rem; }
+.bt-course .bt-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+.bt-card { min-width: 0; overflow-wrap: anywhere; }
+html[data-page="bai-tap"] #f-course { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+@media (min-width: 1000px) { html[data-page="bai-tap"] .chip-scroll { flex-wrap: wrap; overflow: visible; } }
+@media (max-width: 600px) { .bt-course { padding: 18px 14px 22px; margin-top: 26px; } }
+.bt-lock-sub { display: block; margin-top: 4px; }
+.bt-jump:empty { display: none; }
+html[data-page="bai-tap"] #f-course .chip { white-space: normal; text-align: left; max-width: 100%; line-height: 1.3; }
+/* Góc giảng viên – danh sách nộp bài chia theo môn & loại (04/12/2026) */
+#gv-tasks .gv-lessons li { grid-template-columns: 1fr; }
+#gv-tasks .gv-act { grid-column: 1 / -1; }
+@media (min-width: 820px) { #gv-tasks .gv-lessons li { grid-template-columns: 1fr auto; } #gv-tasks .gv-act { grid-column: auto; } }
+.gv-task-course { margin-top: 26px; }
+.gv-task-course h2 { padding-bottom: 12px; border-bottom: 2px solid var(--lime); text-transform: uppercase; }
+.gv-kind { margin: 20px 0 10px; text-transform: uppercase; letter-spacing: 0.06em; font-size: 1.1rem; color: var(--lime); }
+.bt-gv-note { margin: 0 0 22px; padding: 14px 18px; border: 1px solid var(--lime); border-radius: 16px; background: rgba(212,255,36,0.07); font-size: 1.05rem; line-height: 1.5; }
+.bt-gv-note a { color: var(--lime); font-weight: 700; }
+.gv-task-hint { margin: 10px 0 0; font-size: 1.05rem; }
+.gv-task-hint a { color: var(--lime); font-weight: 700; }
+.gv-all { margin-top: 18px; border: 1px solid var(--line-strong); border-radius: 16px; padding: 4px 16px 16px; }
+.gv-all > summary { cursor: pointer; padding: 12px 0 8px; font-weight: 700; letter-spacing: 0.06em; color: var(--lime); }
+/* Phụ đề tiếng Việt tự làm (video XU HƯỚNG): 1 câu, chữ to, nền tối, nằm dưới khung video; nút PHÓNG TO phóng cả video + phụ đề */
+.modal-box.trend-modal { max-width: min(96vw, calc((100vh - 250px) * 16 / 9 + 34px)); }
+.vsub { display: none; }
+.vsub.has { display: flex; min-height: 3.2em; margin-top: 10px; align-items: center; justify-content: center; text-align: center; font-size: clamp(1.2rem, 0.6rem + 1.4vw, 1.9rem); line-height: 1.4; }
+.vsub .vsub-t { display: inline-block; max-width: 100%; padding: .3em .8em; border-radius: 10px; background: #000; color: #fff; font-weight: 600; opacity: 0; transition: opacity .15s; }
 .vsub.on .vsub-t { opacity: 1; }
-@media (max-width: 600px) { .vsub { font-size: 1rem; min-height: 4.4em; } }
+.vfs-tools { display: flex; justify-content: flex-end; margin-top: 10px; }
+.vfs.is-fs, .vfs:fullscreen, .vfs:-webkit-full-screen { background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; width: 100%; height: 100%; }
+.vfs.vfs-on { position: fixed; inset: 0; z-index: 400; }
+.vfs.is-fs .video { width: min(100%, calc((100vh - 26vh) * 16 / 9)); flex: none; border-radius: 0; border: 0; }
+.vfs.is-fs .vsub.has { font-size: clamp(1.3rem, 3.8vh, 3.4rem); width: 100%; min-height: 2.9em; }
+.vfs.is-fs .vfs-tools { position: absolute; top: 12px; right: 12px; margin: 0; }
+@media (max-width: 600px) { .vsub.has { font-size: 1.12rem; min-height: 4.2em; } .vfs.is-fs .vsub.has { font-size: clamp(1.1rem, 4.4vw, 2rem); } }
 
 /* ---------- MÀN HÌNH LỚN TRÀN RỘNG + MENU CHỮ TO (04/12/2026, cô duyệt) ----------
    Chỉ thêm, không đổi màu/thứ tự. Màn hình rộng: nội dung trải gần hết bề ngang (lề 3–4%).

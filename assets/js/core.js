@@ -356,6 +356,7 @@
     var m = $("#ha-modal");
     if (!m) return;
     m.classList.remove("open");
+    $(".modal-box", m).classList.remove("trend-modal");
     $(".modal-body", m).innerHTML = ""; // dừng video/audio đang phát
     document.body.style.overflow = "";
     if (lastFocus && lastFocus.focus) lastFocus.focus();
@@ -402,41 +403,71 @@
         var vi = box.getAttribute("data-vi") === "1";
         // video XU HƯỚNG: bật phụ đề, ưu tiên tiếng Việt; nếu video chỉ có phụ đề tiếng Anh thì nhờ YouTube tự dịch sang tiếng Việt
         f.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1&modestbranding=1" +
-          (vi ? "&cc_load_policy=0&iv_load_policy=3&enablejsapi=1&origin=" + encodeURIComponent(location.origin) : "");
-        if (vi) viCaptions(f);
+          (vi ? "&cc_load_policy=0&iv_load_policy=3&fs=0&enablejsapi=1&origin=" + encodeURIComponent(location.origin) : "");
         f.title = box.getAttribute("data-title") || "Video YouTube";
         f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
         f.allowFullscreen = true;
         f.referrerPolicy = "strict-origin-when-cross-origin";
         box.innerHTML = "";
         box.appendChild(f);
+        if (vi) viCaptions(f, box);
       });
     });
   }
 
   // Gửi lệnh cho trình phát YouTube: phụ đề tiếng Việt (tự dịch). Gửi vài lần vì trình phát cần thời gian khởi động.
-  function viCaptions(f) {
+  // Video XU HƯỚNG: tắt phụ đề YouTube, tự hiện phụ đề tiếng Việt, nút PHÓNG TO (phóng cả video + phụ đề).
+  function viCaptions(f, box) {
+    var wrap = document.createElement("div");
+    wrap.className = "vfs";
+    box.parentNode.insertBefore(wrap, box);
+    wrap.appendChild(box);
+    var bar = document.createElement("div");
+    bar.className = "vsub"; bar.innerHTML = '<span class="vsub-t"></span>';
+    wrap.appendChild(bar);
+    var tools = document.createElement("div");
+    tools.className = "vfs-tools";
+    tools.innerHTML = '<button type="button" class="btn btn-primary btn-sm vfs-btn">⛶ Phóng to</button>';
+    wrap.appendChild(tools);
+    var fsBtn = tools.firstChild;
+    function isFs() { return (document.fullscreenElement || document.webkitFullscreenElement) === wrap || wrap.classList.contains("vfs-on"); }
+    function syncBtn() { fsBtn.textContent = isFs() ? "✕ Thu nhỏ" : "⛶ Phóng to"; wrap.classList.toggle("is-fs", isFs()); }
+    fsBtn.addEventListener("click", function () {
+      if (isFs()) {
+        if (wrap.classList.contains("vfs-on")) wrap.classList.remove("vfs-on");
+        else if (document.exitFullscreen) document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } else {
+        var rq = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
+        if (rq) { try { var pr = rq.call(wrap); if (pr && pr.catch) pr.catch(function () { wrap.classList.add("vfs-on"); syncBtn(); }); } catch (e) { wrap.classList.add("vfs-on"); } }
+        else wrap.classList.add("vfs-on"); /* iPhone: phóng to bằng cách phủ kín màn hình */
+      }
+      setTimeout(syncBtn, 50);
+    });
+    document.addEventListener("fullscreenchange", syncBtn);
+    document.addEventListener("webkitfullscreenchange", syncBtn);
+
+    var st = { rate: 1, cues: null };
     var n = 0, cmd = function (func, args) {
       try { f.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: args || [] }), "*"); } catch (e) {}
     };
     var t = setInterval(function () {
-      if (!f.isConnected || ++n > 600) { clearInterval(t); return; } /* lặp suốt lúc xem: quảng cáo xong YouTube bật lại phụ đề */
+      if (!f.isConnected || ++n > 600) { clearInterval(t); return; } /* lặp suốt lúc xem: quảng cáo xong YouTube bật lại phụ đề/tốc độ */
       try { f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"); } catch (e) {}
       cmd("unloadModule", ["captions"]); /* tắt phụ đề tự động của YouTube */
+      if (st.rate !== 1) cmd("setPlaybackRate", [st.rate]); /* tốc độ chậm riêng cho từng video (trong file phụ đề) */
     }, 2000);
-    viSubs(f);
+    viSubs(f, bar, st);
   }
 
-  // Phụ đề tiếng Việt tự làm: assets/subs/<mã video>.json = [[giây bắt đầu, giây kết thúc, "câu"], ...]
-  // Hiện 1 câu mỗi lần, dưới khung video, nền tối. Không có file thì không hiện gì.
-  function viSubs(f) {
+  // Phụ đề tiếng Việt tự làm: assets/subs/<mã video>.json = {"rate":0.75,"cues":[[giây bắt đầu, giây kết thúc, "câu"], ...]}
+  // (rate không bắt buộc). Hiện 1 câu mỗi lần, nền tối. Không có file thì không hiện gì.
+  function viSubs(f, bar, st) {
     var m = /embed\/([\w-]{11})/.exec(f.src); if (!m) return;
-    fetch(url("assets/subs/" + m[1] + ".json")).then(function (r) { return r.ok ? r.json() : null; }).then(function (cues) {
+    fetch(url("assets/subs/" + m[1] + ".json")).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+      var cues = data && (data.cues || data);
+      if (data && data.rate) st.rate = +data.rate || 1;
       if (!cues || !cues.length || !f.isConnected) return;
-      var box = f.parentNode, bar = document.createElement("div");
-      bar.className = "vsub"; bar.setAttribute("aria-live", "off");
-      bar.innerHTML = '<span class="vsub-t"></span>';
-      box.parentNode.insertBefore(bar, box.nextSibling);
+      bar.classList.add("has");
       var txt = bar.firstChild, cur = 0, at = 0, state = -1, rate = 1, ad = false, shown = null;
       function onMsg(e) {
         if (e.source !== f.contentWindow) return;
@@ -449,7 +480,7 @@
       }
       window.addEventListener("message", onMsg);
       var tick = setInterval(function () {
-        if (!f.isConnected) { clearInterval(tick); window.removeEventListener("message", onMsg); bar.remove(); return; }
+        if (!f.isConnected) { clearInterval(tick); window.removeEventListener("message", onMsg); return; }
         var now = state === 1 ? cur + (Date.now() - at) / 1000 * rate : cur, s = "";
         if (!ad && at && state >= 1 && state <= 3) for /* quảng cáo: YouTube không báo giờ, nên không hiện phụ đề */ (var k = 0; k < cues.length; k++) { if (now >= cues[k][0] && now < cues[k][1]) { s = cues[k][2]; break; } }
         if (s !== shown) { shown = s; txt.textContent = s; bar.classList.toggle("on", !!s); }

@@ -18,7 +18,8 @@
       '<span class="body">' + meta + "<b>" + esc(t.title) + "</b><small>" + esc(t.note || host) + (t.note && host ? " · " + esc(host) : "") + " ↗</small></span></a>";
   }
   function open(t) {
-    H.modal(t.title, H.videoHTML({ title: t.title, youtube: t.url, source: t.note || "YouTube", vi: true }));
+    var m = H.modal(t.title, H.videoHTML({ title: t.title, youtube: t.url, source: t.note || "YouTube", vi: true }));
+    H.$(".modal-box", m).classList.add("trend-modal"); /* khung video lớn */
     H.bindVideos(H.$("#ha-modal"));
     var f = H.$("#ha-modal .video-facade"); if (f) f.click();
   }
