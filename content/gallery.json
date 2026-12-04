@@ -63,8 +63,8 @@
     },
     {
       "id": "san-pham",
-      "title": "SẢN PHẨM POSM CỦA SINH VIÊN",
-      "note": "Mô hình POSM sinh viên tự thiết kế và làm cho các nhãn hàng.",
+      "title": "SẢN PHẨM POSM · KHOÁ 2026",
+      "note": "Mô hình POSM sinh viên khoá 2026 (2 lớp) tự thiết kế và làm cho các nhãn hàng.",
       "groups": [
         {
           "id": "posm-sv",
