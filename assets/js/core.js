@@ -420,10 +420,10 @@
       try { f.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: args || [] }), "*"); } catch (e) {}
     };
     var t = setInterval(function () {
-      if (!f.isConnected || ++n > 10) { clearInterval(t); return; }
+      if (!f.isConnected || ++n > 600) { clearInterval(t); return; } /* lặp suốt lúc xem: quảng cáo xong YouTube bật lại phụ đề */
       try { f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"); } catch (e) {}
       cmd("unloadModule", ["captions"]); /* tắt phụ đề tự động của YouTube */
-    }, 1500);
+    }, 2000);
   }
 
   /* ---------- PDF: file trong repo hoặc Google Drive ---------- */
