@@ -1023,6 +1023,8 @@ html.ha-back { scroll-behavior: auto; }
 .gv-hours { display: inline-flex; align-items: center; gap: 6px; font-size: .95rem; }
 .gv-hours select { min-height: 36px; border-radius: 10px; }
 button.gv-qtag { background: transparent; cursor: pointer; }
+.gv-hours[hidden] { display: none; }
+.nb-q textarea { background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 1rem; }
 
 /* ===== Bảng điều khiển: THÔNG BÁO CHO LỚP ===== */
 .gv-notice { padding: 18px; margin-bottom: 18px; }

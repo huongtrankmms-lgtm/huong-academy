@@ -57,7 +57,7 @@
   }
 
   // Khu XU HƯỚNG: 4 mục mới nhất (tab TAI_LIEU, ma_mon = xu-huong) + nút XEM TẤT CẢ sang trang xu-huong/
-  var TREND_HOME = 4;
+  var TREND_HOME = 10; // trang chủ: 5 video một hàng trên laptop, nhiều hơn thì kéo ngang
   function renderTrends() {
     var sec = H.$("#trends"), row = H.$("#trend-row"), more = H.$("#trend-more");
     if (!sec || !row || !window.HA_TRENDS) return;
