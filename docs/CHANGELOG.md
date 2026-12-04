@@ -1,5 +1,8 @@
 # Nhật ký thay đổi
 
+## Ảnh lớn Trang chủ: thêm chữ trên kệ – 04/12/2026
+- `hero-huong-v6` (từ v5): thêm bảng chân kệ trưng bày "FROM SHELF / TO CART" (chữ trắng + chanh, gạch cong như bảng HUONG ACADEMY trên đầu kệ). Còn lại giữ nguyên. Ảnh v5 giữ trong kho để quay lại.
+
 ## Ảnh lớn Trang chủ bản sắc tím – 03/12/2026
 - Ảnh Gemini bản nhiều sắc tím (`hero-huong-v5`, 2752×1236, làm nét x2 bằng EDSR cho màn hình lớn/máy chiếu, kèm `.jpg` dự phòng), cắt dải chữ PERSONAL LMS phía trên. Sửa chữ trong ảnh: túi "PACKAGE MATTER" → MATTERS; lon "MUONG ACAREHY" → HUONG ACADEMY; làm mờ chữ rác trên 6 cuốn ở kệ, tạp chí mở, chồng tờ rơi, kệ mica, 2 dòng nhỏ trên bìa sách. Ảnh cũ giữ ở `hero-huong-v4.*`. `?v=202612032145` để máy giảng viên tự lưu lại ảnh mới cho lúc mất mạng.
 
