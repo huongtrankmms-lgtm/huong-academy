@@ -57,15 +57,39 @@
     {
       "id": "posm-sv",
       "title": "SẢN PHẨM POSM CỦA SINH VIÊN",
-      "note": "Một số sản phẩm POSM sinh viên làm gần đây.",
+      "note": "Mô hình POSM sinh viên tự thiết kế và làm cho các nhãn hàng.",
       "photos": [
         {
-          "src": "assets/img/gallery-posm-sv-02.webp",
-          "caption": "Mô hình POSM cho Downy: kệ trưng bày tại quầy và kiosk giữa lối đi."
+          "src": "assets/img/gallery-posm-sv-01.webp",
+          "caption": "DOWNY: mô hình kệ trưng bày tại quầy và kiosk giữa lối đi."
         },
         {
-          "src": "assets/img/gallery-posm-sv-01.webp",
-          "caption": "Góc trưng bày POSM sinh viên tự làm cho các nhãn hàng: kệ lon nước, standee, mô hình quầy kệ."
+          "src": "assets/img/gallery-posm-sv-02.webp",
+          "caption": "CLEAR: kệ hàng, trạm photobooth và cổng vòm \"Tự tin là chính mình\", có đèn LED."
+        },
+        {
+          "src": "assets/img/gallery-posm-sv-03.webp",
+          "caption": "COMFORT: wobbler giảm giá, \"tủ đồ cảm xúc\" chọn hương và kệ quầy có đèn."
+        },
+        {
+          "src": "assets/img/gallery-posm-sv-04.webp",
+          "caption": "DOWNY \"FLYING TO THE MOON\": kệ sản phẩm, poster, standee và bảng tròn cùng một chủ đề."
+        },
+        {
+          "src": "assets/img/gallery-posm-sv-05.webp",
+          "caption": "HEAD & SHOULDERS: cổng vòm trưng bày, hộp \"Before\" và các wobbler \"Sảng khoái -3°C\"."
+        },
+        {
+          "src": "assets/img/gallery-posm-sv-06.webp",
+          "caption": "CHIN-SU: kệ \"World Cup 2026\", shelf talker, wobbler \"Mua 2 tặng 1\" và dán sàn hình bàn chân."
+        },
+        {
+          "src": "assets/img/gallery-posm-sv-07.webp",
+          "caption": "PEPSI: kệ tầng \"Phá tan cái nóng\", poster, dán sàn và shelf strip \"Uống đi mát lạnh nè\"."
+        },
+        {
+          "src": "assets/img/gallery-posm-sv-08.webp",
+          "caption": "VINAMILK: \"Trạm sạc năng lượng\" với standee, mô hình quầy có đèn và hộp trưng bày."
         }
       ]
     }
