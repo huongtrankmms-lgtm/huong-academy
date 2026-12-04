@@ -8,19 +8,19 @@
       "groups": [
         {
           "id": "in-7",
-          "title": "NHÀ IN SỐ 7",
+          "title": "NHÀ IN SỐ 7 · 2025",
           "note": "Học phần Kỹ thuật in: đi qua toàn bộ dây chuyền, từ chế bản, in offset, in kỹ thuật số đến bế, cán màng, ép kim và đóng gói.",
           "photos": [
             {
               "src": "assets/img/gallery-in-7-01.webp",
-              "caption": "Ảnh lưu niệm trước Nhà in Số 7: gần 150 sinh viên tham quan trong hai buổi sáng 28 và 30/10/2025, thuộc môn Kỹ thuật in."
+              "caption": "Ảnh lưu niệm trước Nhà in Số 7: gần 150 sinh viên tham quan, thuộc môn Kỹ thuật in."
             }
           ]
         },
         {
           "id": "trien-lam",
-          "title": "TRIỂN LÃM IN QUỐC TẾ · TRUNG QUỐC",
-          "note": "Năm 2026: cập nhật công nghệ in và bao bì mới tại triển lãm quốc tế ở Trung Quốc.",
+          "title": "TRIỂN LÃM IN QUỐC TẾ · TRUNG QUỐC · 2026",
+          "note": "Cập nhật công nghệ in và bao bì mới tại triển lãm quốc tế ở Trung Quốc.",
           "photos": [
             {
               "src": "assets/img/gallery-trien-lam-01.webp",
@@ -30,8 +30,8 @@
         },
         {
           "id": "fujifilm",
-          "title": "FUJIFILM",
-          "note": "Ngày 11/11/2026: tham quan showroom và giao lưu với đội ngũ Fujifilm về in ảnh và màu sắc.",
+          "title": "FUJIFILM · 2026",
+          "note": "Tham quan showroom và giao lưu với đội ngũ Fujifilm về in ảnh và màu sắc.",
           "photos": [
             {
               "src": "assets/img/gallery-fujifilm-01.webp",
@@ -63,8 +63,8 @@
     },
     {
       "id": "san-pham",
-      "title": "SẢN PHẨM POSM · KHOÁ 2026",
-      "note": "Mô hình POSM sinh viên khoá 2026 (2 lớp) tự thiết kế và làm cho các nhãn hàng.",
+      "title": "SẢN PHẨM POSM · 2026",
+      "note": "Mô hình POSM sinh viên (2 lớp) tự thiết kế và làm cho các nhãn hàng.",
       "groups": [
         {
           "id": "posm-sv",
