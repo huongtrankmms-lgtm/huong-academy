@@ -925,3 +925,4 @@ div.lesson-link.locked { cursor: default; opacity: .75; }
 .trend-card .thumb .trend-play { position: absolute; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: rgba(3, 4, 7, .6); color: var(--lime); border: 2px solid var(--lime); }
 .trend-card .thumb .trend-play svg { width: 24px; height: 24px; }
 .trend-card .body b { text-transform: uppercase; letter-spacing: .03em; }
+#trends { scroll-margin-top: calc(var(--header-h) - 8px); }

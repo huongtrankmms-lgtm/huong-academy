@@ -64,6 +64,7 @@
   /* ---------- header / footer ---------- */
   var NAV = [
     { id: "home", label: "Trang chủ", href: "index.html", sub: "Giới thiệu" },
+    { id: "xu-huong", label: "Xu hướng", href: "index.html#trends", sub: "Video, bài viết xu hướng mới nhất" },
     { id: "diem-danh", label: "Điểm danh", href: "diem-danh/index.html", sub: "Quét QR / nhập mã cuối buổi để mở bài" },
     { id: "courses", label: "Môn học", href: "courses/index.html", sub: "Giới thiệu và bài học của từng môn" },
     { id: "media", label: "Tài liệu", href: "media/index.html", sub: "Tài liệu của các bài đã mở" },
@@ -114,6 +115,8 @@
     host.after(mnav);
 
     var mb = $(".menu-btn", host);
+    // bấm "Xu hướng" khi đang ở Trang chủ: chỉ cuộn xuống, nên tự đóng menu điện thoại
+    mnav.addEventListener("click", function (e) { if (e.target.closest("a") && mnav.classList.contains("open")) mb.click(); });
     mb.addEventListener("click", function () {
       var open = mnav.classList.toggle("open");
       mb.setAttribute("aria-expanded", open ? "true" : "false");

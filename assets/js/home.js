@@ -83,6 +83,8 @@
         var f = H.$("#ha-modal .video-facade"); if (f) f.click();
       };
       sec.hidden = false;
+      // đến từ menu "Xu hướng" (index.html#trends): khu này hiện sau khi tải xong nên tự cuộn tới
+      if (location.hash === "#trends") setTimeout(function () { sec.scrollIntoView({ behavior: "smooth" }); }, 50);
     }).catch(function () { sec.hidden = true; });
   }
 
