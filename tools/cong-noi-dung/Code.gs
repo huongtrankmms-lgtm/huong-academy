@@ -57,7 +57,9 @@ function doGet(e) {
       case 'manual': teacherOnly_(who); return json_(manual_(p.pin, p.mssv, p.ten));
       case 'setopen': teacherOnly_(who); return json_(setOpen_(p.lesson, p.value));
       case 'setstatus': teacherOnly_(who); return json_(setStatus_(p.lesson, p.value));
-      case 'open': teacherOnly_(who); return json_(openPin_(p.lesson, Number(p.minutes) || PIN_MINUTES));
+      case 'open': teacherOnly_(who); return json_(openPin_(p.lesson, Number(p.minutes) || PIN_MINUTES, p.lop));
+      case 'lops': teacherOnly_(who); return json_({ lops: lops_() });
+      case 'setlops': teacherOnly_(who); return json_(setLops_(p.mon, p.list));
       case 'attendance': teacherOnly_(who); return json_(attendance_(p.pin, p.lesson));
       case 'today': teacherOnly_(who); return json_(today_());
       case 'close': teacherOnly_(who); return json_(closePin_(p.lesson));
@@ -67,8 +69,8 @@ function doGet(e) {
       case 'examcheck': return json_(examCheck_(p.pin, who.dev, p.mssv, p.ten));
       case 'lookup': return json_(lookup_(p.mssv, p.code, who.dev));
       case 'tasks': teacherOnly_(who); return json_(tasks_());
-      case 'examopen': teacherOnly_(who); return json_(examOpen_(p.task, Number(p.minutes) || 60));
-      case 'examclose': teacherOnly_(who); return json_(examClose_(p.task));
+      case 'examopen': teacherOnly_(who); return json_(examOpen_(p.task, Number(p.minutes) || 60, p.lop));
+      case 'examclose': teacherOnly_(who); return json_(examClose_(p.task, p.pin));
       case 'subs': teacherOnly_(who); return json_(subs_(p.task));
       case 'grade': teacherOnly_(who); return json_(grade_(p.id, p.diem, p.nx));
       case 'delsub': teacherOnly_(who); return json_(delSub_(p.id));
@@ -179,9 +181,26 @@ function pins_() {
 function savePins_(pins) { PropertiesService.getScriptProperties().setProperty('PINS', JSON.stringify(pins)); }
 function activePins_() {
   var pins = pins_();
-  return Object.keys(pins).map(function (pin) { return { pin: pin, lesson: pins[pin].lesson, exp: pins[pin].exp }; });
+  return Object.keys(pins).map(function (pin) { return { pin: pin, lesson: pins[pin].lesson, exp: pins[pin].exp, lop: pins[pin].lop || '' }; });
 }
-function openPin_(lesson, minutes) {
+/* LỚP HỌC PHẦN: giảng viên tự gõ tên lớp cho từng môn (đổi mỗi học kỳ), lưu ở thuộc tính LOPS = { ma_mon: [tên lớp…] } */
+function cleanLop_(s) { return String(s || '').replace(/[\u0000-\u001f<>=+@"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30); }
+function lops_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('LOPS') || '{}'); } catch (e) { return {}; } }
+function setLops_(mon, list) {
+  mon = mon_(mon);
+  if (!/^[a-z0-9-]{1,30}$/.test(mon)) throw new Error('Mã môn không đúng');
+  var arr = []; try { arr = JSON.parse(list || '[]'); } catch (e) { throw new Error('Danh sách lớp không đúng'); }
+  var seen = {}, out = [];
+  (Array.isArray(arr) ? arr : []).forEach(function (x) { x = cleanLop_(x); if (x && !seen[x.toUpperCase()] && out.length < 30) { seen[x.toUpperCase()] = 1; out.push(x); } });
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var all = lops_();
+    if (out.length) all[mon] = out; else delete all[mon];
+    PropertiesService.getScriptProperties().setProperty('LOPS', JSON.stringify(all));
+    return { ok: true, lops: all };
+  } finally { lock.releaseLock(); }
+}
+function openPin_(lesson, minutes, lop) {
   lesson = String(lesson || '').toLowerCase();
   if (!/^[a-z0-9-]+\/[\w-]+$/.test(lesson)) throw new Error('Mã bài không đúng');
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -191,9 +210,11 @@ function openPin_(lesson, minutes) {
     var pin;
     do { pin = String(Math.floor(100000 + Math.random() * 900000)); } while (pins[pin]);
     var exp = Date.now() + Math.min(Math.max(minutes, 1), 180) * 60 * 1000;
+    lop = cleanLop_(lop);
     pins[pin] = { lesson: lesson, exp: exp, at: Date.now() };
+    if (lop) pins[pin].lop = lop;
     savePins_(pins);
-    return { pin: pin, lesson: lesson, exp: exp };
+    return { pin: pin, lesson: lesson, exp: exp, lop: lop };
   } finally { lock.releaseLock(); }
 }
 function closePin_(lesson) {
@@ -229,6 +250,7 @@ function unlock_(pin, dev, mssv, ten) {
     if (!st) return { ok: false, error: 'MSSV ' + mssv + ' không có trong danh sách lớp. Kiểm tra lại MSSV hoặc báo giảng viên.' };
     ten = st.ten || ten; lop = st.lop || '';
   }
+  if (hit.lop) lop = hit.lop; // lớp cô chọn khi tạo QR
   var pass = hit.lesson + '.' + sign_(hit.lesson, dev);
   // mỗi buổi (mỗi PIN): 1 máy = 1 MSSV, 1 MSSV = 1 máy. Không khóa toàn bộ máy chủ nên cả lớp bấm cùng lúc vẫn nhanh.
   var byDev = 'd:' + pin + ':' + dev, byId = 'm:' + pin + ':' + mssv;
@@ -261,15 +283,17 @@ function manual_(pin, mssv, ten) {
   pin = String(pin || '').replace(/\D/g, '');
   var lesson = '';
   var hit = pins_()[pin];
-  if (hit) lesson = hit.lesson;
+  var pinLop = '';
+  if (hit) { lesson = hit.lesson; pinLop = hit.lop || ''; }
   else {
     var past = attendance_(pin, '').rows; // buổi đã hết giờ: lấy bài từ dòng điểm danh cũ
-    if (past.length) lesson = past[0].lesson;
+    if (past.length) { lesson = past[0].lesson; pinLop = past[0].lop || ''; }
   }
   if (!lesson) throw new Error('Không tìm thấy buổi học có mã ' + pin);
   mssv = cleanId_(mssv); ten = cleanName_(ten);
   var roster = roster_(), lop = '';
   if (roster.count && roster.byId[mssv]) { ten = roster.byId[mssv].ten || ten; lop = roster.byId[mssv].lop || ''; }
+  if (pinLop) lop = pinLop;
   if (mssv.length < 5) throw new Error('MSSV chưa đúng');
   if (ten.length < 2) throw new Error('Nhập họ và tên');
   if (attendance_(pin, '').rows.some(function (r) { return r.mssv === mssv; })) return { ok: true, dup: true, ten: ten };
@@ -746,7 +770,7 @@ function xpins_() {
   return out;
 }
 function saveXpins_(x) { PropertiesService.getScriptProperties().setProperty('XPINS', JSON.stringify(x)); }
-function examOpen_(task, minutes) {
+function examOpen_(task, minutes, lop) {
   task = cleanTask_(task);
   var r = taskById_(task);
   if (!r) { ensureTaskIds_(); r = taskById_(task); }
@@ -755,21 +779,25 @@ function examOpen_(task, minutes) {
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     var x = xpins_(), lessonPins = pins_();
-    Object.keys(x).forEach(function (k) { if (x[k].task === task) delete x[k]; });
+    lop = cleanLop_(lop);
+    // mỗi LỚP một mã riêng: mở cho lớp B không làm mất mã của lớp A đang nộp
+    Object.keys(x).forEach(function (k) { if (x[k].task === task && String(x[k].lop || '') === lop) delete x[k]; });
     var pin;
     do { pin = String(Math.floor(100000 + Math.random() * 900000)); } while (x[pin] || lessonPins[pin]);
     var exp = Date.now() + Math.min(Math.max(minutes, 5), 20160) * 60000; // 5 phút … 14 ngày
     x[pin] = { task: task, exp: exp, at: Date.now() };
+    if (lop) x[pin].lop = lop;
     saveXpins_(x);
-    return { pin: pin, task: task, exp: exp };
+    return { pin: pin, task: task, exp: exp, lop: lop };
   } finally { lock.releaseLock(); }
 }
-function examClose_(task) {
-  task = cleanTask_(task);
+function examClose_(task, pin) {
+  task = cleanTask_(task); pin = String(pin || '').replace(/\D/g, '');
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     var x = xpins_();
-    Object.keys(x).forEach(function (k) { if (x[k].task === task) delete x[k]; });
+    // có pin: chỉ đóng mã của 1 lớp; không có: đóng hết như trước
+    Object.keys(x).forEach(function (k) { if (x[k].task === task && (!pin || k === pin)) delete x[k]; });
     saveXpins_(x);
     return { ok: true };
   } finally { lock.releaseLock(); }
@@ -796,6 +824,7 @@ function examGate_(pin, dev, mssv, ten) {
     if (!st) throw new Error('MSSV ' + mssv + ' không có trong danh sách lớp. Kiểm tra lại MSSV hoặc báo giảng viên.');
     ten = st.ten || ten; lop = st.lop || '';
   }
+  if (hit.lop) lop = hit.lop; // lớp cô chọn khi mở nộp bài
   var late = Math.max(0, Math.ceil((Date.now() - hit.exp) / 60000));
   return { pin: pin, hit: hit, r: r, task: hit.task, dev: dev, mssv: mssv, ten: ten, lop: lop, late: late };
 }
@@ -936,7 +965,11 @@ function tasks_() {
   ensureTaskIds_();
   var rows = full_().tabs.BAI_TAP, x = xpins_(), pub = published_(), byTask = {}, count = {}, qn = {};
   queryRows_('').forEach(function (q) { qn[q.ma_bt] = (qn[q.ma_bt] || 0) + 1; });
-  Object.keys(x).forEach(function (pin) { byTask[x[pin].task] = { pin: pin, exp: x[pin].exp }; });
+  var byTaskAll = {};
+  Object.keys(x).forEach(function (pin) {
+    (byTaskAll[x[pin].task] = byTaskAll[x[pin].task] || []).push({ pin: pin, exp: x[pin].exp, lop: x[pin].lop || '', at: x[pin].at || 0 });
+  });
+  Object.keys(byTaskAll).forEach(function (t) { byTaskAll[t].sort(function (a, b) { return a.at - b.at; }); byTask[t] = byTaskAll[t][byTaskAll[t].length - 1]; });
   subRows_('').forEach(function (s) {
     var t = cleanTask_(s.ma_bt); count[t] = count[t] || {}; count[t][s.mssv] = 1;
   });
@@ -945,7 +978,7 @@ function tasks_() {
     tasks: rows.filter(function (r) { return cleanTask_(r.ma_bt); }).map(function (r) {
       var id = cleanTask_(r.ma_bt), p = byTask[id];
       return { id: id, ma_mon: mon_(r.ma_mon), loai: r.loai || '', tieu_de: r.tieu_de || '', han_nop: r.han_nop || '', nhom: isGroup_(r),
-        pin: p ? p.pin : '', exp: p ? p.exp : 0, count: count[id] ? Object.keys(count[id]).length : 0, published: !!pub[id], queries: qn[id] || 0 };
+        pin: p ? p.pin : '', exp: p ? p.exp : 0, lop: p ? p.lop : '', pins: byTaskAll[id] || [], count: count[id] ? Object.keys(count[id]).length : 0, published: !!pub[id], queries: qn[id] || 0 };
     })
   };
 }

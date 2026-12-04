@@ -45,20 +45,30 @@
         : '<div class="state" style="grid-column:1/-1"><h3>Chưa có tài liệu nào được mở</h3></div>';
       return;
     }
-    grid.innerHTML = list.map(function (it) {
-      var i = items.indexOf(it);
-      if (it.locked) return '<div class="card media-card is-locked" aria-disabled="true"><span class="thumb"><span class="ph" style="font-size:2rem">🔒</span><span class="type tag">Chưa mở</span></span>' +
-        '<span class="body"><b>' + esc(it.title) + "</b><small>" + esc(COURSES[it.course] || it.course) + " · bài chưa mở</small></span></div>";
-      if (TI && it.type === "pdf") return '<div class="card media-card gv-media">' +
-        '<span class="thumb">' + thumb(it) + '<span class="type tag tag-gold">PDF</span></span>' +
-        '<span class="body"><b>' + esc(it.title) + "</b><small>" + esc(COURSES[it.course] || it.course) + "</small></span>" +
+    // GỌN: mỗi môn 1 thư mục, mỗi tài liệu 1 dòng nhỏ (không còn ô ảnh to trống)
+    grid.className = "media-list";
+    function row(it) {
+      var i = items.indexOf(it), ico = '<span class="ml-ico">' + (it.type === "video" ? thumb(it) : (TYPE_ICO[it.type] || I.file)) + "</span>";
+      var typeTag = '<span class="tag tag-gold ml-type">' + esc(TYPES[it.type] || it.type) + "</span>";
+      if (it.locked) return '<div class="ml-row is-locked" aria-disabled="true"><span class="ml-ico">🔒</span><span class="ml-body"><b>' + esc(it.title) + "</b><small>bài chưa mở</small></span></div>";
+      if (TI && it.type === "pdf") return '<div class="ml-row gv-media">' + ico + '<span class="ml-body"><b>' + esc(it.title) + "</b>" + typeTag + "</span>" +
         '<span class="gv-acts"><button class="btn btn-lime btn-sm" type="button" data-i="' + i + '">XEM</button><button class="btn btn-ghost btn-sm" type="button" data-share="' + i + '">CHIA SẺ CHO SV</button></span></div>';
-      return '<button class="card media-card" type="button" data-i="' + i + '">' +
-        '<span class="thumb">' + thumb(it) + '<span class="type tag tag-gold">' + esc(TYPES[it.type] || it.type) + "</span>" + (it.sample ? '<span class="tag tag-sample media-sample">Nội dung mẫu</span>' : "") + "</span>" +
-        '<span class="body"><b>' + esc(it.title) + "</b><small>" + esc(COURSES[it.course] || it.course) + (it.note ? " · " + esc(it.note) : "") + "</small></span></button>";
+      return '<button class="ml-row" type="button" data-i="' + i + '">' + ico + '<span class="ml-body"><b>' + esc(it.title) + "</b>" + typeTag +
+        (it.sample ? '<span class="tag tag-sample">Nội dung mẫu</span>' : "") + (it.note ? "<small>" + esc(it.note) + "</small>" : "") + '</span><span class="ml-go">' + (it.type === "video" ? "▶ XEM" : "XEM") + "</span></button>";
+    }
+    var order = Object.keys(COURSES).filter(function (k) { return k !== "all"; }), groups = {};
+    list.forEach(function (it) { var c = it.course || "khac"; (groups[c] = groups[c] || []).push(it); if (order.indexOf(c) < 0) order.push(c); });
+    var shut = {}; try { shut = JSON.parse(localStorage.getItem("ha.mediaShut") || "{}") || {}; } catch (e) {}
+    grid.innerHTML = order.filter(function (c) { return groups[c]; }).map(function (c) {
+      return '<details class="gv-folder ml-folder" data-mf="' + esc(c) + '"' + (shut[c] ? "" : " open") + '><summary><span class="gv-folder-ic" aria-hidden="true">📁</span><span class="gv-folder-t">' +
+        esc(COURSES[c] || c) + '</span><span class="tag">' + groups[c].length + ' MỤC</span><span class="gv-folder-chev" aria-hidden="true">▾</span></summary><div class="ml-rows">' +
+        groups[c].map(row).join("") + "</div></details>";
     }).join("");
+    H.$all(".ml-folder", grid).forEach(function (d) {
+      d.addEventListener("toggle", function () { shut[d.getAttribute("data-mf")] = !d.open; try { localStorage.setItem("ha.mediaShut", JSON.stringify(shut)); } catch (e) {} });
+    });
     // ảnh thumbnail trên nút: lớp phủ icon chỉ hiện khi ảnh lỗi
-    H.$all(".media-card .thumb", grid).forEach(function (t) { var img = t.querySelector("img"); var ph = t.querySelector(".ph"); if (img && ph) { if (img.complete && !img.naturalWidth) { img.parentNode.removeChild(img); return; } ph.style.display = "none"; img.addEventListener("error", function () { img.remove(); ph.style.display = ""; }); } });
+    H.$all(".ml-ico", grid).forEach(function (t) { var img = t.querySelector("img"); var ph = t.querySelector(".ph"); if (img && ph) { if (img.complete && !img.naturalWidth) { img.parentNode.removeChild(img); return; } ph.style.display = "none"; img.addEventListener("error", function () { img.remove(); ph.style.display = ""; }); } });
   }
 
   function open(it) {
