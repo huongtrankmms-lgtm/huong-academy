@@ -79,7 +79,8 @@
     }
   })();
   // Máy của giảng viên (đã nhập mã giảng viên) thấy thêm mục "Giảng viên"
-  if (store.get("gv")) NAV.push({ id: "giao-vien", label: "Bảng điều khiển", href: "giao-vien/index.html", sub: "Mở bài · trình chiếu · công cụ lớp học" });
+  // Đang bấm SINH VIÊN (xem như sinh viên) thì ẩn mục này, để màn hình chiếu cho lớp không lộ Bảng điều khiển
+  if (store.get("gv") && (store.get("asStudent") !== "1" || PAGE === "giao-vien")) NAV.push({ id: "giao-vien", label: "Bảng điều khiển", href: "giao-vien/index.html", sub: "Mở bài · trình chiếu · công cụ lớp học" });
 
   function renderHeader() {
     var host = document.getElementById("site-header");
