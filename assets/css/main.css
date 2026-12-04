@@ -978,7 +978,7 @@ html[data-page="bai-tap"] #f-course .chip { white-space: normal; text-align: lef
 .gv-all { margin-top: 18px; border: 1px solid var(--line-strong); border-radius: 16px; padding: 4px 16px 16px; }
 .gv-all > summary { cursor: pointer; padding: 12px 0 8px; font-weight: 700; letter-spacing: 0.06em; color: var(--lime); }
 /* Phụ đề tiếng Việt tự làm (video XU HƯỚNG): 1 câu, chữ to, nền tối, nằm dưới khung video; nút PHÓNG TO phóng cả video + phụ đề */
-.modal-box.trend-modal { max-width: min(96vw, calc((100vh - 250px) * 16 / 9 + 34px)); }
+.modal-box.trend-modal { max-width: min(96vw, calc((100vh - 330px) * 16 / 9 + 34px)); }
 .vsub { display: none; }
 .vsub.has { display: flex; min-height: 3.2em; margin-top: 10px; align-items: center; justify-content: center; text-align: center; font-size: clamp(1.2rem, 0.6rem + 1.4vw, 1.9rem); line-height: 1.4; }
 .vsub .vsub-t { display: inline-block; max-width: 100%; padding: .3em .8em; border-radius: 10px; background: #000; color: #fff; font-weight: 600; opacity: 0; transition: opacity .15s; }
