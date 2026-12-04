@@ -11,6 +11,7 @@
       if (!sets.length) {
         if (teacher) { box.innerHTML = '<div class="state soon"><h3>Chưa có bộ câu hỏi nào</h3><p style="margin:0">Thêm câu hỏi vào tab TRO_CHOI của Sheet trò chơi.</p></div>'; return; }
         // sinh viên, chưa có bộ nào mở: chỉ 1 dòng thông báo (cô duyệt 04/12), không nút bảng xếp hạng
+        var row = box.previousElementSibling; if (row && row.classList.contains("btn-row")) row.style.display = "none";
         box.innerHTML = '<div class="state"><h3>GIẢNG VIÊN SẼ MỞ TRÒ CHƠI TRÊN LỚP</h3></div>'; return;
       }
       var order = courses.map(function (c) { return c.id; });
