@@ -43,7 +43,12 @@
       "id": "posm-sv",
       "title": "SẢN PHẨM POSM CỦA SINH VIÊN",
       "note": "Một số sản phẩm POSM sinh viên làm gần đây.",
-      "photos": []
+      "photos": [
+        {
+          "src": "assets/img/gallery-posm-sv-01.webp",
+          "caption": "Góc trưng bày POSM sinh viên tự làm cho các nhãn hàng: kệ lon nước, standee, mô hình quầy kệ."
+        }
+      ]
     }
   ]
 }
