@@ -27,7 +27,7 @@ var ROSTER_TAB = 'DANH_SACH';   // (không bắt buộc) danh sách lớp: mssv 
 var BACKUP_FOLDER = 'HUONG ACADEMY – Sao lưu Sheet';
 var HIDE_RE = /^(không|khong|ẩn|an|no|0|false)$/i;
 var LOCKED_KEEP = ['ma_mon', 'chuong', 'so_bai', 'ma_bai', 'ten_bai', 'hien'];
-// Link XEM THỬ: tab XEM_THU, ô A2 = mã dài. Xóa ô A2 (hoặc xóa tab) là link tắt (chậm nhất 1 phút).
+// Link XEM THỬ: tab XEM_THU, ô A2 = mã dài, ô C2 = hạn dùng (ngày giờ). Hết hạn hoặc xóa ô A2 là link tắt (chậm nhất 1 phút).
 // Người xem thử thấy mọi bài, tài liệu, trò chơi; KHÔNG thấy slide/trình chiếu, đề thi, không nộp/điểm danh/chơi lấy điểm.
 var GUEST_TAB = 'XEM_THU';
 var GUEST_BLOCK_RE = /^(unlock|examcheck|lookup|lbstart|lbq|lbsave)$/;
@@ -106,18 +106,40 @@ function guestToken_() {
   var c = CacheService.getScriptCache(), v = c.get('xemthu');
   if (v == null) {
     v = '';
-    try { var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(GUEST_TAB); if (sh) v = String(sh.getRange('A2').getValue() || '').trim(); } catch (e) {}
+    try {
+      var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(GUEST_TAB);
+      if (sh) {
+        var row = sh.getRange('A2:C2').getValues()[0], han = row[2];
+        // bắt buộc có hạn dùng hợp lệ; thiếu hạn hoặc đã quá hạn = tắt
+        if (han instanceof Date && !isNaN(han.getTime()) && han.getTime() > Date.now()) v = String(row[0] || '').trim() + '|' + han.getTime();
+      }
+    } catch (e) {}
     c.put('xemthu', v, 60);
   }
   return v;
 }
-function guestOk_(x) { var t = guestToken_(); return t.length >= 20 && String(x).trim() === t; }
+function guestOk_(x) {
+  var t = guestToken_(), i = t.lastIndexOf('|');
+  if (i < 20 || Number(t.slice(i + 1)) <= Date.now()) return false;
+  return String(x).trim() === t.slice(0, i);
+}
+/* Đặt hạn link XEM THỬ = 7 ngày kể từ lúc chạy (ô C2). Không đổi mã. */
+function giaHanXemThu7Ngay() {
+  var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(GUEST_TAB);
+  if (!sh) throw new Error('Chưa có tab XEM_THU: chạy taoLinkXemThu trước');
+  var han = new Date(Date.now() + 7 * 864e5);
+  sh.getRange('C1').setValue('het_han');
+  sh.getRange('C2').setValue(han).setNumberFormat('dd/MM/yyyy HH:mm');
+  CacheService.getScriptCache().remove('xemthu');
+  console.log('Link xem thử dùng tới: ' + han);
+}
 /* Chạy 1 lần trong trình soạn Apps Script: tạo tab XEM_THU + mã mới, in link xem thử ra Nhật ký. */
 function taoLinkXemThu() {
   var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName(GUEST_TAB) || ss.insertSheet(GUEST_TAB);
   var t = Utilities.getUuid().replace(/-/g, '').slice(0, 24);
   sh.getRange('A1:B2').setValues([['ma_xem_thu', 'ghi_chu'], [t, 'Link xem thử cho lãnh đạo Khoa. XÓA ô A2 là link tắt.']]);
   CacheService.getScriptCache().remove('xemthu');
+  giaHanXemThu7Ngay();
   console.log('https://huongtrankmms-lgtm.github.io/huong-academy/?xem=' + t);
 }
 function gvDevs_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('GV_DEVS') || '{}'); } catch (e) { return {}; } }
