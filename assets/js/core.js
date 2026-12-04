@@ -79,7 +79,7 @@
     }
   })();
   // Máy của giảng viên (đã nhập mã giảng viên) thấy thêm mục "Giảng viên"
-  if (store.get("gv")) NAV.push({ id: "giao-vien", label: "Giảng viên", href: "giao-vien/index.html", sub: "Mở bài · trình chiếu · công cụ lớp học" });
+  if (store.get("gv")) NAV.push({ id: "giao-vien", label: "Bảng điều khiển", href: "giao-vien/index.html", sub: "Mở bài · trình chiếu · công cụ lớp học" });
 
   function renderHeader() {
     var host = document.getElementById("site-header");
