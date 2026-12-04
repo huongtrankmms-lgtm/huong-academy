@@ -1025,3 +1025,11 @@ html.ha-back { scroll-behavior: auto; }
 button.gv-qtag { background: transparent; cursor: pointer; }
 .gv-hours[hidden] { display: none; }
 .nb-q textarea { background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 1rem; }
+
+/* ===== Bảng điều khiển: THÔNG BÁO CHO LỚP ===== */
+.gv-notice { padding: 18px; margin-bottom: 18px; }
+.gv-notice textarea { width: 100%; min-height: 72px; margin: 10px 0 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: #0d1222; color: #fff; font: 500 1.08rem/1.5 var(--font-body); resize: vertical; }
+.gv-notice-tpl { gap: 8px; }
+.gv-notice-out { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(212,255,36,0.10); border: 1px solid var(--lime); font-size: 1.02rem; }
+.gv-notice-msg { display: block; margin: 8px 0 10px; padding: 10px 12px; border-radius: 10px; background: rgba(3,4,7,0.6); white-space: normal; }
+.notice a { font-weight: 700; color: var(--lime); white-space: nowrap; }

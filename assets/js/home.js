@@ -48,7 +48,8 @@
       box.className = "container notice-box";
       box.setAttribute("role", "status");
       box.innerHTML = list.map(function (n) {
-        return '<p class="notice">📣 ' + (n.ngay ? "<b>" + esc(n.ngay) + "</b> · " : "") + H.rich(n.noi_dung) + "</p>";
+        var lk = /^https:\/\//i.test(String(n.link || "").trim()) ? ' <a href="' + esc(String(n.link).trim()) + '" target="_blank" rel="noopener">XEM →</a>' : "";
+        return '<p class="notice">📣 ' + (n.ngay ? "<b>" + esc(n.ngay) + "</b> · " : "") + H.rich(n.noi_dung) + lk + "</p>";
       }).join("");
       var sec = H.$("#courses");
       sec.insertBefore(box, sec.firstChild);
@@ -56,7 +57,7 @@
   }
 
   // Khu XU HƯỚNG: 4 mục mới nhất (tab TAI_LIEU, ma_mon = xu-huong) + nút XEM TẤT CẢ sang trang xu-huong/
-  var TREND_HOME = 4;
+  var TREND_HOME = 10; // trang chủ: 5 video một hàng trên laptop, nhiều hơn thì kéo ngang
   function renderTrends() {
     var sec = H.$("#trends"), row = H.$("#trend-row"), more = H.$("#trend-more");
     if (!sec || !row || !window.HA_TRENDS) return;
