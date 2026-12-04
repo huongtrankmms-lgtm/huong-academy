@@ -79,7 +79,7 @@
   function gate(op, extra, opt) { return window.HA_SHEET.fetchGate(op, extra, 3, opt || { timeout: 30000 }); }
 
   /* ---------- 4) lưu sẵn mọi thứ trên máy giảng viên ---------- */
-  var PAGES = ["index.html", "404.html", "courses/index.html", "courses/course.html", "courses/lesson.html", "media/index.html",
+  var PAGES = ["index.html", "404.html", "courses/index.html", "courses/course.html", "courses/lesson.html", "media/index.html", "xu-huong/index.html",
     "diem-danh/index.html", "bai-tap/index.html", "bai-tap/nop.html", "games/index.html", "games/play.html", "games/vong-quay.html",
     "games/dua-vit.html", "games/bang-xep-hang.html", "games/chuyen-doi.html", "timer/index.html", "giao-vien/index.html", "present/index.html"];
   var ST = "ha.offState";

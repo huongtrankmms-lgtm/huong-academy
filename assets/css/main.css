@@ -926,3 +926,9 @@ div.lesson-link.locked { cursor: default; opacity: .75; }
 .trend-card .thumb .trend-play svg { width: 24px; height: 24px; }
 .trend-card .body b { text-transform: uppercase; letter-spacing: .03em; }
 #trends { scroll-margin-top: calc(var(--header-h) - 8px); }
+.trend-more { margin-top: 18px; }
+.trend-more:empty { display: none; }
+.trend-card .thumb .trend-dur { position: absolute; right: 10px; bottom: 10px; background: rgba(3, 4, 7, .78); color: #fff; font: 700 .82rem/1 var(--font-head); letter-spacing: .04em; padding: 6px 8px; border-radius: 8px; }
+.trend-card .trend-meta:empty { display: none; }
+.trend-card .trend-meta { display: block; margin-bottom: 6px; }
+.trend-card .trend-topic { color: var(--lime); font: 700 .78rem/1 var(--font-head); letter-spacing: .12em; text-transform: uppercase; }

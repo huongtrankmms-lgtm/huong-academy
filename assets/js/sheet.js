@@ -280,7 +280,7 @@
       if (!url) return;
       if (/^xu[\s_-]*h(ư|u)(ớ|o)ng$/.test(cid)) {
         if (!/^(không|khong|ẩn|no)$/i.test(String(r.hien || "").trim()))
-          trends.push({ type: typeOf(r.loai, url) === "video" ? "video" : "link", title: r.tieu_de || "", url: url, note: r.ghi_chu || "" });
+          trends.push({ type: typeOf(r.loai, url) === "video" ? "video" : "link", title: r.tieu_de || "", url: url, note: r.ghi_chu || "", topic: r.chu_de || "", duration: String(r.thoi_luong || "").trim().replace(/^(\d{1,2}:\d{2}):00$/, "$1").replace(/^0(\d:)/, "$1") });
         return;
       }
       var kind = typeOf(r.loai, url), title = r.tieu_de || "Tài liệu", note = r.ghi_chu || "";
