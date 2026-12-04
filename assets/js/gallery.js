@@ -76,11 +76,13 @@
     load().then(function (albums) {
       var all = flat(albums);
       if (!all.length) return;
-      // lấy lần lượt từ mỗi album để dải ảnh có đủ các chuyến
-      var pick = [], k = 0;
-      while (pick.length < Math.min(STRIP, all.length)) {
-        albums.forEach(function (a) { if (a.photos[k] && pick.length < STRIP) pick.push(flat([a])[k]); });
-        k++;
+      // theo thứ tự sự kiện (thứ tự album trong gallery.json): mỗi album 2 ảnh đầu, còn chỗ thì lấy thêm theo thứ tự
+      var PER = 2, pick = [], rest = [];
+      albums.forEach(function (a) { flat([a]).forEach(function (p, k) { (k < PER ? pick : rest).push(p); }); });
+      pick = pick.slice(0, STRIP);
+      if (pick.length < STRIP) {
+        var want = pick.concat(rest.slice(0, STRIP - pick.length)).map(function (p) { return p.src; });
+        pick = all.filter(function (p) { return want.indexOf(p.src) >= 0; });
       }
       var row = H.$("#gallery-strip", sec);
       row.innerHTML = pick.map(tile).join("");

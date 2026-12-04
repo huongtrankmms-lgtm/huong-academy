@@ -44,6 +44,17 @@
       ]
     },
     {
+      "id": "trien-lam",
+      "title": "TRIỂN LÃM IN QUỐC TẾ",
+      "note": "Cập nhật công nghệ in và bao bì mới tại triển lãm quốc tế.",
+      "photos": [
+        {
+          "src": "assets/img/gallery-trien-lam-01.webp",
+          "caption": "Giữa các gian máy in của Heidelberg, Konica Minolta và Esko tại triển lãm."
+        }
+      ]
+    },
+    {
       "id": "posm-sv",
       "title": "SẢN PHẨM POSM CỦA SINH VIÊN",
       "note": "Một số sản phẩm POSM sinh viên làm gần đây.",
@@ -55,17 +66,6 @@
         {
           "src": "assets/img/gallery-posm-sv-01.webp",
           "caption": "Góc trưng bày POSM sinh viên tự làm cho các nhãn hàng: kệ lon nước, standee, mô hình quầy kệ."
-        }
-      ]
-    },
-    {
-      "id": "trien-lam",
-      "title": "TRIỂN LÃM IN QUỐC TẾ",
-      "note": "Cập nhật công nghệ in và bao bì mới tại triển lãm quốc tế.",
-      "photos": [
-        {
-          "src": "assets/img/gallery-trien-lam-01.webp",
-          "caption": "Giữa các gian máy in của Heidelberg, Konica Minolta và Esko tại triển lãm."
         }
       ]
     }
