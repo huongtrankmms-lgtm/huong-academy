@@ -168,6 +168,7 @@
         '<span class="eyebrow">Cuối buổi học</span><h2>TẠO <span class="hl">QR ĐIỂM DANH</span></h2>' +
         '<p class="muted" style="margin:0 0 14px">Chọn bài vừa dạy rồi bấm nút: mã QR + PIN hiện to trên màn hình.</p>' +
         '<label class="gv-field"><span>Bài vừa dạy</span><select id="gv-pick" disabled><option>Đang tải danh sách bài…</option></select></label>' +
+        '<label class="gv-field gv-lop-field"><span>Lớp</span><select id="gv-lop"><option value="">Đang tải lớp…</option></select></label>' +
         '<label class="gv-field"><span>Mã dùng trong (ngắn hơn = khó gửi mã cho bạn vắng)</span><select id="gv-min"><option value="2">2 phút</option><option value="3">3 phút</option><option value="5">5 phút</option><option value="10">10 phút</option></select></label>' +
         '<button class="btn btn-lime gv-qr-go" type="button" id="gv-qr-go" disabled>📱 TẠO QR CUỐI BUỔI</button>' +
         '<p style="margin:12px 0 0;text-align:center"><a href="' + esc(H.url("diem-danh/index.html")) + '">Xem ai đã có mặt hôm nay →</a></p>' +
@@ -220,6 +221,7 @@
     document.getElementById("gv-dash-reload").addEventListener("click", function () { loadState(); loadTasks(); loadToday(); loadGames(); });
     document.getElementById("gv-game-reload").addEventListener("click", loadGames);
     loadState();
+    loadLops();
     loadTasks();
     loadToday();
     loadGames();
@@ -253,12 +255,12 @@
       var groups = {}, order = [];
       sets.forEach(function (x) { if (!groups[x.course]) { groups[x.course] = []; order.push(x.course); } groups[x.course].push(x); });
       box.innerHTML = order.map(function (cid) {
-        return '<div class="course-block"><h2>' + esc(cname(cid)) + '</h2><ul class="gv-lessons">' + groups[cid].map(function (x) {
+        return folderOpen("game", cid, cname(cid), groups[cid].length + " BỘ") + '<ul class="gv-lessons">' + groups[cid].map(function (x) {
           return '<li><span class="gv-no">🎮</span><span class="gv-t">' + esc(x.title) + ' <small class="muted">· ' + x.questions.length + ' câu</small></span><span class="gv-act">' +
             '<span class="st-switch game-switch" role="group" aria-label="Cho sinh viên chơi bộ ' + esc(x.title) + '" data-bo="' + esc(x.id) + '">' +
             '<button type="button" data-on="1" aria-pressed="' + !!x.open + '">🔓 Mở cho SV</button><button type="button" data-on="0" aria-pressed="' + !x.open + '">🔒 Khóa</button></span>' +
             '<a class="btn btn-ghost btn-sm" href="' + esc(H.url("games/play.html?bo=" + encodeURIComponent(x.id))) + '">XEM / CHIẾU</a></span></li>';
-        }).join("") + "</ul></div>";
+        }).join("") + "</ul></details>";
       }).join("");
     }).catch(function () { setTile("games", "?"); H.showError(box, "Không tải được danh sách trò chơi.", loadGames); });
   }
@@ -314,11 +316,65 @@
     if (minSel) { minSel.value = H.store.get("gvMinutes", "5"); minSel.onchange = function () { H.store.set("gvMinutes", minSel.value); }; }
     sel.disabled = !html; go.disabled = !html || !GATE;
     if (!GATE) go.textContent = "CHƯA BẬT CỔNG NỘI DUNG";
-    sel.onchange = function () { H.store.set("gvLast", sel.value); };
+    var lopSel = document.getElementById("gv-lop");
+    function fillLop() { if (!lopSel) return; var cid = (sel.value || "").split("/")[0]; lopSel.innerHTML = lopOptions(cid); lopSel.onchange = function () { setLop(cid, lopSel.value); drawLessons(); }; }
+    fillLop();
+    sel.onchange = function () { H.store.set("gvLast", sel.value); fillLop(); };
     go.onclick = function () {
       var key = sel.value; H.store.set("gvLast", key);
       var p = pins[key];
       if (p && p.exp > Date.now()) showPin(key); else openPin(key, go);
+    };
+  }
+  /* THƯ MỤC THEO MÔN (dùng chung cho Điểm danh & Mở bài, Trình chiếu, Game, Bài tập):
+     mỗi môn 1 thư mục đóng/mở riêng để không bấm nhầm bài của môn khác; nhớ thư mục nào cô đang mở */
+  var folders = null;
+  function folderOpen(kind, cid, title, tag) {
+    if (!folders) { try { folders = JSON.parse(H.store.get("gvFolders") || "{}") || {}; } catch (e) { folders = {}; } }
+    var k = kind + ":" + cid, last = (H.store.get("gvLast") || "").toLowerCase();
+    var isOpen = folders[k] != null ? folders[k] : last.indexOf(String(cid).toLowerCase() + "/") === 0;
+    return '<details class="gv-folder" data-folder="' + esc(k) + '"' + (isOpen ? " open" : "") + '><summary><span class="gv-folder-ic" aria-hidden="true">📁</span><span class="gv-folder-t">' +
+      esc(title) + "</span>" + (tag ? '<span class="tag">' + esc(tag) + "</span>" : "") + '<span class="gv-folder-chev" aria-hidden="true">▾</span></summary>';
+  }
+  document.addEventListener("toggle", function (e) {
+    var d = e.target;
+    if (!d || !d.classList || !d.classList.contains("gv-folder") || !folders) return;
+    folders[d.getAttribute("data-folder")] = d.open; H.store.set("gvFolders", JSON.stringify(folders));
+  }, true);
+  /* LỚP HỌC PHẦN: cô tự gõ tên lớp của từng môn (đổi mỗi học kỳ). Chọn lớp trước khi tạo QR / mở nộp bài. */
+  var lops = {}, lopsLoaded = false;
+  function lopsOf(cid) { return lops[String(cid || "").toLowerCase()] || []; }
+  function curLop(cid) { var v = H.store.get("gvLop:" + String(cid).toLowerCase(), ""), l = lopsOf(cid); return l.indexOf(v) >= 0 ? v : (l.length === 1 ? l[0] : ""); }
+  function setLop(cid, v) { H.store.set("gvLop:" + String(cid).toLowerCase(), v); }
+  function lopOptions(cid) {
+    var l = lopsOf(cid), cur = curLop(cid);
+    if (!l.length) return '<option value="">Chưa có lớp nào (bấm SỬA DANH SÁCH LỚP)</option>';
+    return (cur ? "" : '<option value="">— Chọn lớp —</option>') + l.map(function (x) { return '<option value="' + esc(x) + '"' + (x === cur ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("");
+  }
+  function lopBar(cid) {
+    if (!GATE) return "";
+    return '<div class="gv-lopbar"><label><span>LỚP ĐANG DẠY</span><select data-lopsel="' + esc(cid) + '">' + lopOptions(cid) + "</select></label>" +
+      '<button type="button" class="btn btn-ghost btn-sm" data-lopedit="' + esc(cid) + '">✏️ SỬA DANH SÁCH LỚP</button></div>';
+  }
+  function loadLops() {
+    if (!GATE) return Promise.resolve();
+    return gate("lops").then(function (d) { lops = (d && d.lops) || {}; lopsLoaded = true; }).catch(function () { lopsLoaded = true; })
+      .then(function () { if (state) drawLessons(); });
+  }
+  function editLops(cid) {
+    var c = state && state.courses.filter(function (x) { return x.id === cid; })[0];
+    var m = H.modal("Lớp của môn " + (c ? c.title : cid),
+      '<p style="margin:0 0 10px">Gõ <b>mỗi dòng 1 lớp</b> (ví dụ DH22TK1). Học kỳ mới thì xóa lớp cũ, gõ lớp mới rồi bấm LƯU.</p>' +
+      '<textarea id="gv-lop-text" rows="6" style="width:100%;font-size:1.1rem">' + esc(lopsOf(cid).join("\n")) + "</textarea>" +
+      '<div class="btn-row" style="margin-top:12px"><button type="button" class="btn btn-lime" id="gv-lop-save">LƯU DANH SÁCH LỚP</button></div>');
+    var box = document.getElementById("gv-lop-text"), btn = document.getElementById("gv-lop-save");
+    box.focus();
+    btn.onclick = function () {
+      var list = box.value.split(/\n+/).map(function (x) { return x.replace(/\s+/g, " ").trim(); }).filter(Boolean);
+      btn.disabled = true; btn.textContent = "ĐANG LƯU…";
+      gate("setlops", "&mon=" + encodeURIComponent(cid) + "&list=" + encodeURIComponent(JSON.stringify(list))).then(function (d) {
+        lops = d.lops || lops; H.closeModal(); drawLessons(); H.toast("Đã lưu " + list.length + " lớp", "ok");
+      }).catch(function (e) { btn.disabled = false; btn.textContent = "LƯU DANH SÁCH LỚP"; H.toast("Chưa lưu được: " + e.message, "err"); });
     };
   }
   function drawLessons() {
@@ -330,18 +386,18 @@
     box.innerHTML = lessonRows().map(function (g) {
       if (!g.all.length) return "";
       var n = g.all.filter(function (l) { return statusOf(g.c.id, l).all; }).length;
-      return '<div class="course-block"><h2>' + esc(g.c.title) + ' <span class="tag">' + n + "/" + g.all.length + " bài mở cả lớp</span></h2><ul class=\"gv-lessons\">" +
+      return folderOpen("bai", g.c.id, g.c.title, g.all.length + " BÀI · " + n + " MỞ CẢ LỚP") + lopBar(g.c.id) + '<ul class="gv-lessons">' +
         g.all.map(function (l) {
           var st = statusOf(g.c.id, l), key = (g.c.id + "/" + l.id).toLowerCase(), act;
           act = st.all ? '<span class="tag tag-lime">Mở cả lớp</span>' : '<span class="lock-tag">Chỉ bạn đã điểm danh</span>';
           if (GATE) act += '<button class="btn btn-ghost btn-sm" data-toggle="' + esc(key) + '" data-to="' + (st.all ? "Không" : "Có") + '">' + (st.all ? "🔒 KHÓA LẠI" : "🔓 MỞ CẢ LỚP") + "</button>";
           if (GATE) {
-            if (st.pin && st.pin.exp > Date.now()) act += '<span class="gv-pin">PIN ' + esc(st.pin.pin) + '</span><button class="btn btn-lime btn-sm" data-show="' + esc(key) + '">CHIẾU LẠI MÃ</button>';
+            if (st.pin && st.pin.exp > Date.now()) act += '<span class="gv-pin">' + (st.pin.lop ? "LỚP " + esc(st.pin.lop) + " · " : "") + "PIN " + esc(st.pin.pin) + '</span><button class="btn btn-lime btn-sm" data-show="' + esc(key) + '">CHIẾU LẠI MÃ</button>';
             else act += '<button class="btn btn-lime btn-sm" data-open="' + esc(key) + '">QR CUỐI BUỔI</button>';
             act += '<button class="btn btn-ghost btn-sm" data-list="' + esc(key) + '">ĐIỂM DANH</button>';
           }
           return '<li><span class="gv-no">' + esc(l.number || "") + '</span><span class="gv-t">' + esc(l.title) + '</span><span class="gv-act">' + act + "</span></li>";
-        }).join("") + "</ul></div>";
+        }).join("") + "</ul></details>";
     }).join("") || '<div class="state"><h3>Chưa có bài học</h3></div>';
   }
   function titleOf(key) {
@@ -362,7 +418,7 @@
     var pin = pins[key]; if (!pin) return;
     var el = document.createElement("div"), timer = null, poll = null;
     el.className = "pin-show"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Mã QR điểm danh cuối buổi");
-    el.innerHTML = '<div class="ps-title">' + esc(titleOf(key)) + '</div>' +
+    el.innerHTML = '<div class="ps-title">' + (pin.lop ? '<span class="ps-lop">LỚP ' + esc(pin.lop) + "</span> " : "") + esc(titleOf(key)) + '</div>' +
       '<div class="ps-row"><div class="ps-qr">' + qrSVG(lessonLink(key, pin.pin)) + '</div>' +
       '<div><div class="ps-help">Quét QR bằng camera điện thoại<br>hoặc vào web → menu <b>Điểm danh</b>, gõ mã</div><div class="ps-pin">' + esc(pin.pin.slice(0, 3) + " " + pin.pin.slice(3)) + "</div>" +
       '<div class="ps-help">Còn <b class="ps-left">…</b> · Đã điểm danh: <b class="ps-count">0</b></div></div></div>' +
@@ -412,7 +468,8 @@
       rows.forEach(function (r) { if (!groups[r.pin]) { groups[r.pin] = []; order.push(r.pin); } groups[r.pin].push(r); });
       body.innerHTML = order.length ? order.reverse().map(function (pinNo) {
         var g = groups[pinNo], d0 = new Date(g[0].t);
-        return '<div class="gv-sess"><h3 style="margin-top:18px">Buổi ' + d0.toLocaleDateString("vi-VN") + " · " + hm(g[0].t) + " · " + g.length + ' bạn</h3>' +
+        var sLop = g.filter(function (r) { return r.lop; }).map(function (r) { return r.lop; })[0] || "";
+        return '<div class="gv-sess"><h3 style="margin-top:18px">' + (sLop ? "LỚP " + esc(sLop) + " · " : "") + "Buổi " + d0.toLocaleDateString("vi-VN") + " · " + hm(g[0].t) + " · " + g.length + ' bạn</h3>' +
           '<span class="btn-row"><button class="btn btn-ghost btn-sm" data-man="' + esc(pinNo) + '">+ ĐIỂM DANH TAY</button><button class="btn btn-ghost btn-sm" data-csv="' + esc(pinNo) + '">TẢI EXCEL (CSV)</button></span></div>' +
           '<table class="gv-table"><thead><tr><th>#</th><th>MSSV</th><th>Họ và tên</th><th>Lớp</th><th>Giờ</th></tr></thead><tbody>' +
           g.map(function (r, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc(r.mssv) + "</td><td>" + esc(r.ten) + (r.may === "GV" ? ' <small class="muted">(tay)</small>' : "") + "</td><td>" + esc(r.lop || "") + "</td><td>" + hm(r.t) + "</td></tr>"; }).join("") + "</tbody></table>";
@@ -453,9 +510,11 @@
     }).catch(function (e) { H.toast("Chưa lưu được: " + e.message, "err"); drawLessons(); });
   }
   function openPin(key, btn) {
+    var cid = key.split("/")[0], lop = curLop(cid);
+    if (lopsOf(cid).length && !lop) { H.toast("Cô chọn LỚP trước rồi bấm lại nhé", "err"); var ls = document.querySelector('[data-lopsel="' + cid + '"]') || document.getElementById("gv-lop"); if (ls) { ls.scrollIntoView({ block: "center" }); ls.focus(); } return; }
     btn.disabled = true; btn.textContent = "ĐANG MỞ…";
     var mins = (document.getElementById("gv-min") || {}).value || H.store.get("gvMinutes", "5");
-    gate("open", "&lesson=" + encodeURIComponent(key) + "&minutes=" + encodeURIComponent(mins)).then(function (d) {
+    gate("open", "&lesson=" + encodeURIComponent(key) + "&minutes=" + encodeURIComponent(mins) + (lop ? "&lop=" + encodeURIComponent(lop) : "")).then(function (d) {
       pins[key] = d; drawLessons(); showPin(key);
     }).catch(function (e) { H.toast("Không mở được: " + e.message, "err"); drawLessons(); });
   }
@@ -492,14 +551,30 @@
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
     if (!t) { H.toast("Không thấy bài này trong danh sách nộp bài.", "err"); return; }
     if (m[1] === "cham") { showSubs(id); return; }
-    if (t.pin && t.exp > Date.now()) showExam(id); else examOpen(id, {});
+    var live = openPinsOf(t).filter(function (p) { return p.exp > Date.now(); });
+    if (live.length === 1 && !lopsOf(t.ma_mon).length) showExam(id, live[0].pin); else examOpen(id, {});
   }
   function taskOf(id) { return (tasks || []).filter(function (t) { return t.id === id; })[0]; }
+  /* các mã nộp bài đang mở của 1 bài (mỗi lớp 1 mã). Cổng cũ chỉ trả 1 mã: vẫn dùng được */
+  function openPinsOf(t) {
+    var list = t.pins && t.pins.length ? t.pins : (t.pin ? [{ pin: t.pin, exp: t.exp, lop: t.lop || "" }] : []);
+    return list.filter(function (p) { return p.pin && p.exp > Date.now() - 600000; });
+  }
+  /* Hỏi "Mở nộp bài cho LỚP nào?" (môn chưa có lớp thì mở luôn như trước) */
+  function pickLop(cid, title, done) {
+    var l = lopsOf(cid);
+    if (!l.length) { done(""); return; }
+    var m = H.modal("Mở nộp bài cho lớp nào?", '<p style="margin:0 0 12px">' + esc(title) + '</p><div class="btn-row gv-lop-pick">' +
+      l.map(function (x) { return '<button type="button" class="btn btn-lime" data-pick="' + esc(x) + '">LỚP ' + esc(x) + "</button>"; }).join("") + "</div>" +
+      '<p style="margin:14px 0 0"><button type="button" class="btn btn-ghost btn-sm" data-pickedit>✏️ SỬA DANH SÁCH LỚP</button></p>');
+    H.$all("[data-pick]", m).forEach(function (b) { b.onclick = function () { var v = b.getAttribute("data-pick"); setLop(cid, v); H.closeModal(); done(v); }; });
+    m.querySelector("[data-pickedit]").onclick = function () { editLops(cid); };
+  }
   function drawTasks() {
     var box = document.getElementById("gv-tasks");
     if (!box || !tasks) return;
     H.done(box);
-    setTile("subs", String(tasks.filter(function (t) { return t.pin && t.exp > Date.now(); }).length));
+    setTile("subs", String(tasks.filter(function (t) { return openPinsOf(t).some(function (p) { return p.exp > Date.now(); }); }).length));
     if (!tasks.length) { box.innerHTML = '<div class="state"><h3>Chưa có bài tập hay bài thi</h3><p style="margin:0">Thêm dòng vào tab BAI_TAP của Sheet (ma_mon, loai, tieu_de…), rồi bấm Tải lại.</p></div>'; return; }
     // Cùng cách chia như trang Bài tập & Thi: MÔN → nhóm · quá trình cá nhân · giữa kỳ · cuối kỳ
     var KINDS = [["Nhóm", "Bài tập nhóm"], ["Cá nhân", "Bài tập quá trình cá nhân"], ["Giữa kỳ", "Thi giữa kỳ"], ["Cuối kỳ", "Thi cuối kỳ"]];
@@ -509,41 +584,57 @@
     var known = ((state && state.courses) || COURSE_LIST || []).map(function (c) { return c.id; });
     order.sort(function (x, y) { var a = known.indexOf(x), b = known.indexOf(y); return (a < 0 ? 99 : a) - (b < 0 ? 99 : b); });
     function row(t) {
-        var open = t.pin && t.exp > Date.now() - 600000, act = "";
-        if (open) act += '<span class="gv-pin">PIN ' + esc(t.pin) + "</span>" + '<small class="muted">' + (t.exp > Date.now() ? "đến " + dt(t.exp) : "đang ân hạn") + "</small>" +
-          '<button class="btn btn-lime btn-sm" data-xshow="' + esc(t.id) + '">CHIẾU MÃ</button><button class="btn btn-ghost btn-sm" data-xcopy="' + esc(t.id) + '">SAO CHÉP LINK</button><button class="btn btn-ghost btn-sm" data-xclose="' + esc(t.id) + '">ĐÓNG NỘP</button>';
-        else act += '<button class="btn btn-lime btn-sm" data-xopen="' + esc(t.id) + '">MỞ NỘP BÀI</button>';
+        var ops = openPinsOf(t), act = "";
+        ops.forEach(function (p) {
+          var a = ' data-xpin="' + esc(p.pin) + '"';
+          act += '<span class="gv-pin">' + (p.lop ? "LỚP " + esc(p.lop) + " · " : "") + "PIN " + esc(p.pin) + "</span>" + '<small class="muted">' + (p.exp > Date.now() ? "đến " + dt(p.exp) : "đang ân hạn") + "</small>" +
+            '<button class="btn btn-lime btn-sm" data-xshow="' + esc(t.id) + '"' + a + '>CHIẾU MÃ</button><button class="btn btn-ghost btn-sm" data-xcopy="' + esc(t.id) + '"' + a + '>SAO CHÉP LINK</button><button class="btn btn-ghost btn-sm" data-xclose="' + esc(t.id) + '"' + a + ">ĐÓNG NỘP</button>";
+        });
+        if (!ops.length || lopsOf(t.ma_mon).length > ops.length) act += '<button class="btn btn-lime btn-sm" data-xopen="' + esc(t.id) + '">' + (ops.length ? "MỞ NỘP CHO LỚP KHÁC" : "MỞ NỘP BÀI") + "</button>";
         act += '<button class="btn btn-ghost btn-sm" data-xsubs="' + esc(t.id) + '">BÀI NỘP (' + t.count + ")</button>";
         act += t.published ? '<span class="tag tag-lime">Đã công bố điểm</span>' : "";
         act += t.queries ? '<button class="gv-qtag" data-xsubs="' + esc(t.id) + '">THẮC MẮC (' + t.queries + ")</button>" : "";
         return '<li><span class="gv-t">' + esc(t.tieu_de) +
           (t.han_nop ? ' <small class="muted">· hạn ' + esc(t.han_nop) + "</small>" : "") + '</span><span class="gv-act">' + act + "</span></li>";
     }
-    var live = tasks.filter(function (t) { return t.pin && t.exp > Date.now() - 600000; });
+    var live = tasks.filter(function (t) { return openPinsOf(t).length; });
     var head = (live.length ? '<h3 class="gv-kind">ĐANG MỞ NỘP (' + live.length + ')</h3><ul class="gv-lessons">' + live.map(function (t) {
         return row(t).replace('<span class="gv-t">', '<span class="gv-t"><small class="muted">' + esc(courseName(t.ma_mon)) + "</small><br>");
       }).join("") + "</ul>" : '<p class="gv-task-hint">Chưa có bài nào đang mở nộp.</p>') +
       '<p class="gv-task-hint">Cách dễ nhất: vào <a href="' + H.url("bai-tap/index.html") + '">BÀI TẬP &amp; THI</a>, xem đề rồi bấm <b>CHIA SẺ CHO SINH VIÊN</b>.</p>';
-    box.innerHTML = head + '<details class="gv-all"><summary>DANH SÁCH TẤT CẢ BÀI (' + tasks.length + ")</summary>" + order.map(function (cid) {
-      return '<div class="course-block gv-task-course"><h2>' + esc(courseName(cid)) + "</h2>" + KINDS.map(function (k) {
+    var allOpen = !!box.querySelector("details.gv-all[open]"); // vẽ lại thì vẫn giữ danh sách đang mở
+    box.innerHTML = head + '<details class="gv-all"' + (allOpen ? " open" : "") + '><summary>DANH SÁCH TẤT CẢ BÀI (' + tasks.length + ")</summary>" + order.map(function (cid) {
+      return folderOpen("bt", cid, courseName(cid), groups[cid].length + " BÀI") + '<div class="gv-task-course gv-folder-in">' + KINDS.map(function (k) {
         var sub = groups[cid].filter(function (t) { return kindOf(t) === k[0]; });
         if (!sub.length) return "";
         return '<h3 class="gv-kind">' + esc(k[1]) + " (" + sub.length + ')</h3><ul class="gv-lessons">' + sub.map(row).join("") + "</ul>";
-      }).join("") + "</div>";
+      }).join("") + "</div></details>";
     }).join("") + "</details>";
   }
   function examOpen(id, btn) {
+    var t0 = taskOf(id) || { ma_mon: "", tieu_de: id };
+    pickLop(t0.ma_mon, t0.tieu_de, function (lop) { examOpenLop(id, btn, lop); });
+  }
+  function examOpenLop(id, btn, lop) {
     var mins = (document.getElementById("gv-dur") || {}).value || H.store.get("gvDur", "60");
     btn.disabled = true; btn.textContent = "ĐANG MỞ…";
-    gate("examopen", "&task=" + encodeURIComponent(id) + "&minutes=" + encodeURIComponent(mins)).then(function (d) {
-      var t = taskOf(id); if (t) { t.pin = d.pin; t.exp = d.exp; }
-      drawTasks(); showExam(id);
+    gate("examopen", "&task=" + encodeURIComponent(id) + "&minutes=" + encodeURIComponent(mins) + (lop ? "&lop=" + encodeURIComponent(lop) : "")).then(function (d) {
+      var t = taskOf(id);
+      if (t) {
+        t.pin = d.pin; t.exp = d.exp; t.lop = d.lop || lop || "";
+        t.pins = (t.pins || []).filter(function (p) { return (p.lop || "") !== (d.lop || lop || ""); }).concat([{ pin: d.pin, exp: d.exp, lop: d.lop || lop || "" }]);
+      }
+      drawTasks(); showExam(id, d.pin);
     }).catch(function (e) { H.toast("Không mở được: " + e.message, "err"); drawTasks(); });
   }
-  function examClose(id) {
+  function examClose(id, pinNo) {
     if (!window.confirm("Đóng nộp bài? Sinh viên sẽ không nộp thêm được bằng mã này.")) return;
-    gate("examclose", "&task=" + encodeURIComponent(id)).then(function () {
-      var t = taskOf(id); if (t) { t.pin = ""; t.exp = 0; }
+    gate("examclose", "&task=" + encodeURIComponent(id) + (pinNo ? "&pin=" + encodeURIComponent(pinNo) : "")).then(function () {
+      var t = taskOf(id);
+      if (t) {
+        t.pins = (t.pins || []).filter(function (p) { return pinNo && p.pin !== pinNo; });
+        if (!pinNo || t.pin === pinNo) { var lastP = t.pins[t.pins.length - 1]; t.pin = lastP ? lastP.pin : ""; t.exp = lastP ? lastP.exp : 0; t.lop = lastP ? lastP.lop : ""; }
+      }
       drawTasks(); H.toast("Đã đóng nộp bài.", "ok");
     }).catch(function (e) { H.toast("Chưa đóng được: " + e.message, "err"); });
   }
@@ -555,12 +646,15 @@
       H.toast("Đã sao chép link nộp bài. Dán vào nhóm lớp để sinh viên mở trên laptop.", "ok");
     }, function () { window.prompt("Sao chép link nộp bài này:", link); });
   }
-  function showExam(id) {
-    var t = taskOf(id); if (!t || !t.pin) return;
+  function showExam(id, pinNo) {
+    var t0 = taskOf(id); if (!t0) return;
+    var ops = openPinsOf(t0), p0 = ops.filter(function (p) { return p.pin === pinNo; })[0] || ops[ops.length - 1];
+    if (!p0) return;
+    var t = { id: t0.id, tieu_de: t0.tieu_de, count: t0.count, pin: p0.pin, exp: p0.exp, lop: p0.lop || "" };
     var link = examLink(t);
     var el = document.createElement("div"), timer = null, poll = null;
     el.className = "pin-show"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Mã nộp bài");
-    el.innerHTML = '<div class="ps-title">NỘP BÀI · ' + esc(t.tieu_de) + "</div>" +
+    el.innerHTML = '<div class="ps-title">' + (t.lop ? '<span class="ps-lop">LỚP ' + esc(t.lop) + "</span> " : "") + "NỘP BÀI · " + esc(t.tieu_de) + "</div>" +
       '<div class="ps-row"><div class="ps-qr">' + qrSVG(link) + "</div>" +
       '<div><div class="ps-help">Vào web → <b>Bài tập &amp; Thi</b> → <b>Nộp bài</b><br>gõ mã PIN</div><div class="ps-pin">' + esc(t.pin.slice(0, 3) + " " + t.pin.slice(3)) + "</div>" +
       '<div class="ps-help"><span class="ps-left">…</span> · Đã nộp: <b class="ps-count">' + t.count + "</b></div></div></div>" +
@@ -591,7 +685,7 @@
     el.querySelector("[data-x]").addEventListener("click", bye);
     el.querySelector("[data-hide]").addEventListener("click", function (e) { var h = names.classList.toggle("is-hidden"); e.target.textContent = h ? "HIỆN TÊN" : "ẨN TÊN"; });
     el.querySelector("[data-fs]").addEventListener("click", function () { try { el.requestFullscreen(); } catch (e) {} });
-    el.querySelector("[data-end]").addEventListener("click", function () { bye(); examClose(id); });
+    el.querySelector("[data-end]").addEventListener("click", function () { bye(); examClose(id, t.pin); });
     el.querySelector("[data-copylink]").addEventListener("click", function () { copyLink(link); });
   }
   /* Danh sách bài nộp: mở file, chấm điểm, nhận xét (tự lưu), xuất Excel, công bố điểm */
@@ -697,9 +791,9 @@
     var b = e.target.closest("[data-xopen],[data-xshow],[data-xclose],[data-xsubs],[data-xcopy]");
     if (!b || !root.contains(b)) return;
     if (b.dataset.xopen) examOpen(b.dataset.xopen, b);
-    else if (b.dataset.xshow) showExam(b.dataset.xshow);
-    else if (b.dataset.xcopy) { var tc = taskOf(b.dataset.xcopy); if (tc && tc.pin) copyLink(examLink(tc)); }
-    else if (b.dataset.xclose) examClose(b.dataset.xclose);
+    else if (b.dataset.xshow) showExam(b.dataset.xshow, b.dataset.xpin);
+    else if (b.dataset.xcopy) { var tc = taskOf(b.dataset.xcopy); if (tc) copyLink(examLink({ pin: b.dataset.xpin || tc.pin })); }
+    else if (b.dataset.xclose) examClose(b.dataset.xclose, b.dataset.xpin);
     else if (b.dataset.xsubs) showSubs(b.dataset.xsubs);
   });
 
@@ -726,19 +820,26 @@
       Object.keys(groups).forEach(function (c) { groups[c].sort(function (a, b) { return a.localeCompare(b, "vi", { numeric: true }); }); });
       dbox.innerHTML = Object.keys(groups).map(function (course) {
         var c = state && state.courses.filter(function (x) { return x.id === course; })[0];
-        return '<div class="course-block"><h2>' + esc(c ? c.title : course) + '</h2><div class="set-list">' +
+        return folderOpen("chieu", course, c ? c.title : course, groups[course].length + " BÀI") + '<div class="set-list gv-folder-in">' +
           groups[course].map(function (id) {
             var L = state && state.lessons[course + "/" + id];
             var t = L ? (L.number ? "Bài " + L.number + " – " : "") + L.title : id;
             return '<a class="card set-card tilt" href="' + esc(H.url("present/index.html?course=" + encodeURIComponent(course) + "&id=" + encodeURIComponent(id))) + '"><h3>' + esc(t) + '</h3><div class="meta"><span>' + (decks[course + "/" + id].slides || "") + ' slide</span></div><span class="go">▶ Trình chiếu</span></a>';
-          }).join("") + "</div></div>";
+          }).join("") + "</div></details>";
       }).join("") || '<div class="state"><h3>Chưa có bản trình chiếu</h3></div>';
     }).catch(function () {
       setTile("open", "?");
       H.showError(box, "Không tải được trạng thái các bài.", loadState);
     });
   }
+  document.addEventListener("change", function (e) {
+    var s2 = e.target.closest && e.target.closest("[data-lopsel]");
+    if (!s2 || !root.contains(s2)) return;
+    setLop(s2.getAttribute("data-lopsel"), s2.value); drawLessons();
+  });
   document.addEventListener("click", function (e) {
+    var le = e.target.closest("[data-lopedit]");
+    if (le && root.contains(le)) { editLops(le.getAttribute("data-lopedit")); return; }
     var b = e.target.closest("[data-open],[data-close],[data-show],[data-list],[data-toggle]");
     if (!b || !root.contains(b)) return;
     if (b.dataset.toggle) toggleOpen(b.dataset.toggle, b.dataset.to, b);

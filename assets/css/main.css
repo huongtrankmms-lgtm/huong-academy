@@ -1075,3 +1075,38 @@ button.gv-qtag { background: transparent; cursor: pointer; }
 @media (min-width: 1300px) and (max-width: 1599px) { .site-header:has(.role-switch) .nav a { font-size: 0.96rem; padding: 10px 7px; letter-spacing: 0.02em; } }
 @media (min-width: 1300px) and (max-width: 1399px) { .site-header:has(.role-switch) .nav a { font-size: 0.9rem; padding: 10px 6px; letter-spacing: 0.01em; } }
 @media (min-width: 1600px) and (max-width: 1759px) { .site-header:has(.role-switch) .nav a { font-size: 1.04rem; padding: 10px 9px; } }
+/* Góc giảng viên · ĐIỂM DANH & MỞ BÀI: mỗi môn một thư mục đóng/mở */
+.gv-folder { border: 1px solid var(--line-strong); border-radius: 18px; background: var(--surface); margin: 0 0 14px; }
+.gv-folder > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 18px 20px; }
+.gv-folder > summary::-webkit-details-marker { display: none; }
+.gv-folder-ic { font-size: 1.6rem; line-height: 1; }
+.gv-folder-t { flex: 1 1 260px; font-weight: 700; font-size: clamp(1.1rem, 2.6vw, 1.4rem); letter-spacing: 0.05em; text-transform: uppercase; }
+.gv-folder-chev { font-size: 1.3rem; color: var(--lime); transition: transform .2s; }
+.gv-folder[open] > summary { border-bottom: 1px solid var(--line); }
+.gv-folder[open] .gv-folder-chev { transform: rotate(180deg); }
+.gv-folder > .gv-lessons, .gv-folder > .gv-folder-in { padding: 14px; margin: 0; }
+.gv-folder > .gv-task-course { margin-top: 0; }
+/* LỚP HỌC PHẦN: thanh chọn lớp trong thư mục môn + nhãn lớp trên màn chiếu mã */
+.gv-lopbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 14px 0; }
+.gv-lopbar label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--lime); }
+.gv-lopbar select { font: 700 1.1rem var(--font-body); letter-spacing: 0.04em; min-width: 220px; padding: 10px 12px; border-radius: 12px; background: var(--bg, #030407); color: var(--text, #fff); border: 1px solid var(--lime); }
+.pin-show .ps-lop { display: inline-block; background: #030407; color: #D4FF24; padding: 2px 14px; border-radius: 10px; margin-right: 6px; }
+.gv-lop-pick .btn { font-size: 1.1rem; }
+/* TÀI LIỆU gọn: mỗi môn 1 thư mục, mỗi tài liệu 1 dòng nhỏ */
+.media-list { display: block; }
+.ml-rows { display: grid; gap: 8px; padding: 12px; }
+.ml-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+button.ml-row:hover { border-color: var(--lime); }
+.ml-row.is-locked { opacity: .62; cursor: not-allowed; }
+.ml-ico { flex: none; position: relative; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; overflow: hidden; background: var(--aura-2, #16306b); color: var(--blue-2); }
+.ml-ico svg { width: 24px; height: 24px; }
+.ml-ico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ml-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.ml-body b { font-weight: 600; font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.ml-body small { flex-basis: 100%; color: var(--faint); font-size: 0.95rem; }
+.ml-type { font-size: 0.8rem; }
+.ml-go { flex: none; font-weight: 700; letter-spacing: 0.06em; color: var(--lime); }
+.ml-row.gv-media { cursor: default; }
+.ml-row .gv-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; }
+.ml-row .gv-acts .btn { flex: none; }
+@media (max-width: 640px) { .ml-row.gv-media { flex-wrap: wrap; } .ml-row .gv-acts { width: 100%; } .ml-row .gv-acts .btn { flex: 1; } }
