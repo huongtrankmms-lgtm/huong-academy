@@ -130,6 +130,7 @@ function giaHanXemThu7Ngay() {
   var han = new Date(Date.now() + 7 * 864e5);
   sh.getRange('C1').setValue('het_han');
   sh.getRange('C2').setValue(han).setNumberFormat('dd/MM/yyyy HH:mm');
+  sh.getRange('D1:D2').setValues([['het_han_gio_VN'], ['Tự tắt lúc ' + Utilities.formatDate(han, 'Asia/Ho_Chi_Minh', 'HH:mm dd/MM/yyyy') + ' (giờ Việt Nam)']]);
   CacheService.getScriptCache().remove('xemthu');
   console.log('Link xem thử dùng tới: ' + han);
 }
