@@ -69,13 +69,18 @@
     }).catch(function () { sec.hidden = true; });
   }
 
-  function render(home, courses) {
-    renderHero(home.hero || {});
-    renderNotices();
-    renderTrends();
+  // Phần đầu trang (ảnh lớn, ô chức năng, hướng dẫn) hiện ngay khi có home.json,
+  // không chờ cổng Apps Script (2–5 giây). Danh sách môn học điền vào sau.
+  function renderCourses(courses) {
     courseEl.innerHTML = courses.length ? courses.map(H.courseCard).join("") :
       '<div class="state"><h3>Chưa có lớp học nào</h3><p>Giảng viên thêm môn trong file content/courses.json.</p></div>';
     H.done(courseEl);
+    H.reveal(document);
+  }
+  function renderTop(home) {
+    renderHero(home.hero || {});
+    renderNotices();
+    renderTrends();
     modEl.innerHTML = (home.modules || []).map(function (m, i) {
       return '<a class="card tile-card tilt reveal" style="transition-delay:' + (i * 80) + 'ms" href="' + esc(H.resolve(m.href)) + '">' +
         '<div class="tile tile-' + (i % 3 + 1) + '"><span class="tile-icon">' + (I[m.icon] || I.book) + "</span>" +
@@ -91,12 +96,16 @@
 
   function load() {
     H.showLoading(courseEl, "Đang tải danh sách lớp học…");
-    Promise.all([H.loadJSON("content/home.json"), H.getCourses()])
-      .then(function (r) { render(r[0], r[1]); })
+    var homeP = H.loadJSON("content/home.json"), top = false;
+    homeP.then(function (home) { renderTop(home); top = true; }, function () {});
+    Promise.all([homeP, H.getCourses()])
+      .then(function (r) { if (!top) { renderTop(r[0]); top = true; } renderCourses(r[1]); })
       .catch(function (e) {
-        heroEl.innerHTML = '<div class="lms-top"><h1 class="lms-title">HUONG ACADEMY</h1><span class="pill-lms">PERSONAL LMS</span></div>';
+        if (!top) {
+          heroEl.innerHTML = '<div class="lms-top"><h1 class="lms-title">HUONG ACADEMY</h1><span class="pill-lms">PERSONAL LMS</span></div>';
+          modEl.innerHTML = ""; howEl.innerHTML = "";
+        }
         H.showError(courseEl, e.message, load);
-        modEl.innerHTML = ""; howEl.innerHTML = "";
       });
   }
   load();
