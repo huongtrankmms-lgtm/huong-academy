@@ -5,7 +5,7 @@
   var root = H.$("#bt-root"), jump = H.$("#bt-jump"), fCourse = H.$("#f-course");
   var KINDS = [
     { k: "nhom", title: "Bài tập nhóm", tag: "Nhóm" },
-    { k: "ca-nhan", title: "Bài tập cá nhân", tag: "Cá nhân" },
+    { k: "ca-nhan", title: "Bài tập quá trình cá nhân", tag: "Cá nhân" },
     { k: "giua-ky", title: "Thi giữa kỳ", tag: "Giữa kỳ" },
     { k: "cuoi-ky", title: "Thi cuối kỳ", tag: "Cuối kỳ" }
   ];
@@ -29,15 +29,18 @@
     return '<span class="tag">Hạn: ' + esc(due) + "</span>";
   }
 
+  var grouped = false;
   function card(it) {
     var c = names[it.course] || it.course;
+    var eb = grouped ? "" : esc(c) + " · ";
     var kind = KINDS.filter(function (x) { return x.k === it.kind; })[0] || KINDS[0];
     if (it.locked) {
       // thẻ gọn: 1 dòng, không chiếm chỗ
       return '<article class="task bt-card bt-locked">' +
-        '<span class="eyebrow">' + esc(c) + " · " + esc(kind.tag) + "</span>" +
-        '<p class="bt-lock-line">🔒 <b>' + esc(it.title) + "</b> · <span class=\"muted\">Chưa mở</span>" +
-        (it.id && H.config.contentGateUrl ? ' · <a class="bt-pinlink" href="' + H.url("bai-tap/nop.html?bt=" + encodeURIComponent(it.id)) + '">Có mã PIN? Vào nộp bài →</a>' : "") + "</p>" +
+        (grouped ? "" : '<span class="eyebrow">' + eb + esc(kind.tag) + "</span>") +
+        '<p class="bt-lock-line">🔒 <b>' + esc(it.title) + '</b><span class="bt-lock-sub"><span class="muted">Chưa mở</span>' +
+        (it.id && grouped ? ' · <a class="bt-pinlink" href="' + H.url("giao-vien/index.html#chia-se=" + encodeURIComponent(it.id)) + '">CHIA SẺ CHO SINH VIÊN →</a>' : "") +
+        (it.id && H.config.contentGateUrl && !grouped ? ' · <a class="bt-pinlink" href="' + H.url("bai-tap/nop.html?bt=" + encodeURIComponent(it.id)) + '">Có mã PIN? Vào nộp bài →</a>' : "") + "</span></p>" +
         "</article>";
     }
     var meta = [];
@@ -46,31 +49,45 @@
     var lesson = it.lesson && it.lesson.id ? '<a class="bt-lesson" href="' + H.url("courses/lesson.html?course=" + encodeURIComponent(it.course) + "&id=" + encodeURIComponent(it.lesson.id)) + '">Xem Bài ' + esc(it.lesson.number || "") + " →</a>" : "";
     var btns = [];
     if (it.brief) btns.push('<a class="btn btn-ghost btn-sm" href="' + esc(H.resolve(it.brief)) + '" target="_blank" rel="noopener">Xem đề ↗</a>');
-    if (it.submit) btns.push('<a class="btn btn-gold btn-sm" href="' + esc(H.resolve(it.submit)) + '" target="_blank" rel="noopener">Nộp bài ↗</a>');
+    if (grouped) { /* Giảng viên: không hiện nút nộp của sinh viên */ }
+    else if (it.submit) btns.push('<a class="btn btn-gold btn-sm" href="' + esc(H.resolve(it.submit)) + '" target="_blank" rel="noopener">Nộp bài ↗</a>');
     else if (it.id && H.config.contentGateUrl) btns.push('<a class="btn btn-lime btn-sm" href="' + H.url("bai-tap/nop.html?bt=" + encodeURIComponent(it.id)) + '">NỘP BÀI</a>');
     return '<article class="task bt-card">' +
-      '<span class="eyebrow">' + esc(c) + " · " + esc(kind.tag) + "</span>" +
+      (grouped ? "" : '<span class="eyebrow">' + eb + esc(kind.tag) + "</span>") +
       "<h3>" + esc(it.title) + "</h3>" +
       (meta.length ? '<div class="bt-meta">' + meta.join("") + "</div>" : "") +
       (it.steps && it.steps.length ? "<ol>" + it.steps.map(function (s) { return "<li>" + H.rich(s) + "</li>"; }).join("") + "</ol>" : "") +
       (it.deliverable ? '<p class="bt-deliv"><b class="gold">Sản phẩm:</b> ' + H.rich(it.deliverable) + "</p>" : "") +
-      '<div class="bt-foot">' + (btns.length ? btns.join("") : '<small class="muted">Đề và mã nộp bài giảng viên đưa trên lớp.</small>') + lesson + "</div>" +
+      (grouped ? '<div class="bt-foot">' + (it.id ? '<a class="btn btn-lime btn-sm" href="' + H.url("giao-vien/index.html#chia-se=" + encodeURIComponent(it.id)) + '">CHIA SẺ CHO SINH VIÊN</a>' +
+        '<a class="btn btn-ghost btn-sm" href="' + H.url("giao-vien/index.html#cham=" + encodeURIComponent(it.id)) + '">BÀI NỘP &amp; CHẤM ĐIỂM</a>' : "") + lesson + "</div>" :
+      '<div class="bt-foot">' + (btns.length ? btns.join("") : '<small class="muted">Đề và mã nộp bài giảng viên đưa trên lớp.</small>') + lesson + "</div>") +
       "</article>";
   }
 
+  // Giảng viên: chia theo MÔN, trong mỗi môn chia 4 mục: nhóm · quá trình cá nhân · giữa kỳ · cuối kỳ
+  function courseBlock(c, list) {
+    var mine = list.filter(function (it) { return it.course === c.id; });
+    return '<section class="bt-course" id="mon-' + esc(c.id) + '">' +
+      '<header class="bt-course-head"><h2>' + esc(c.title) + '</h2><span class="bt-count">' + mine.length + " BÀI</span></header>" +
+      KINDS.map(function (k) {
+        var sub = mine.filter(function (it) { return it.kind === k.k; });
+        return '<div class="bt-group" id="bt-' + esc(c.id) + "-" + k.k + '">' +
+          '<h3 class="bt-kind">' + esc(k.title) + ' <span class="bt-count">' + sub.length + "</span></h3>" +
+          (sub.length ? '<div class="bt-list">' + sub.map(card).join("") + "</div>"
+            : '<p class="bt-none">Chưa có bài. Giảng viên sẽ cập nhật khi đến lịch.</p>') +
+          "</div>";
+      }).join("") + "</section>";
+  }
+
   function draw() {
-    var list = items.filter(function (it) { return state.course === "all" || it.course === state.course; });
-    jump.innerHTML = KINDS.map(function (k) {
-      var n = list.filter(function (it) { return it.kind === k.k; }).length;
-      return '<a class="chip" href="#bt-' + k.k + '">' + esc(k.title) + " (" + n + ")</a>";
-    }).join("");
-    root.innerHTML = KINDS.map(function (k) {
-      var sub = list.filter(function (it) { return it.kind === k.k; });
-      return '<section class="bt-group" id="bt-' + k.k + '"><h2>' + esc(k.title) + "</h2>" +
-        (sub.length ? '<div class="bt-list">' + sub.map(card).join("") + "</div>"
-          : '<div class="state bt-empty"><p style="margin:0">Chưa có ' + esc(k.title.toLowerCase()) + (state.course === "all" ? "" : " cho môn này") + ". Giảng viên sẽ cập nhật khi đến lịch.</p></div>") +
-        "</section>";
-    }).join("");
+    var show = courses.filter(function (c) { return state.course === "all" || c.id === state.course; });
+    if (show.length === 1) {
+      jump.innerHTML = KINDS.map(function (k) {
+        var n = items.filter(function (it) { return it.course === show[0].id && it.kind === k.k; }).length;
+        return '<a class="chip" href="#bt-' + esc(show[0].id) + "-" + k.k + '">' + esc(k.title) + " (" + n + ")</a>";
+      }).join("");
+    } else jump.innerHTML = ""; // "Tất cả môn": các nút môn ở trên đã đủ, không lặp lại
+    root.innerHTML = show.map(function (c) { return courseBlock(c, items); }).join("");
   }
 
   function chips() {
@@ -110,9 +127,7 @@
   function load() {
     H.showLoading(root, "Đang tải bài tập…");
     Promise.all([H.getCourses(), H.loadJSON("content/assignments.json")]).then(function (r) {
-      var have = {};
-      (r[1].items || []).forEach(function (it) { have[it.course] = true; });
-      courses = r[0].filter(function (c) { return have[c.id]; });
+      courses = r[0].slice(); // đủ 3 môn, kể cả môn chưa có bài
       r[0].forEach(function (c) { names[c.id] = c.title; });
       items = (r[1].items || []).filter(function (it) { return names[it.course]; });
       var TI = window.HA_SHEET && window.HA_SHEET.teacherInfo && window.HA_SHEET.teacherInfo();
@@ -120,6 +135,11 @@
       var hb = document.querySelector(".page-hero .btn-row");
       if (hb) hb.innerHTML = '<a class="btn btn-lime" href="' + H.url("giao-vien/index.html#gv-tasks") + '">MỞ NỘP BÀI &amp; CHẤM ĐIỂM</a>';
       chips();
+      grouped = true;
+      var note = document.createElement("div");
+      note.className = "bt-gv-note";
+      note.innerHTML = "<b>BẠN ĐANG XEM NHƯ GIẢNG VIÊN.</b> Xem đề bài, rồi bấm <b>CHIA SẺ CHO SINH VIÊN</b> để hiện mã QR, mã PIN và link nộp bài. Sinh viên chỉ thấy đề và nút NỘP BÀI.";
+      root.parentNode.insertBefore(note, fCourse.closest(".filters") || root);
       if (!items.length) { root.innerHTML = '<div class="state"><h3>Chưa có bài tập</h3><p style="margin:0">Giảng viên sẽ đưa bài tập và lịch thi lên khi đến lịch.</p></div>'; jump.innerHTML = ""; return; }
       draw();
       if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
