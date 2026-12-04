@@ -440,6 +440,7 @@
         var rq = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
         if (rq) { try { var pr = rq.call(wrap); if (pr && pr.catch) pr.catch(function () { wrap.classList.add("vfs-on"); syncBtn(); }); } catch (e) { wrap.classList.add("vfs-on"); } }
         else wrap.classList.add("vfs-on"); /* iPhone: phóng to bằng cách phủ kín màn hình */
+        setTimeout(function () { if (!isFs()) { wrap.classList.add("vfs-on"); syncBtn(); } }, 700); /* trình duyệt không cho toàn màn hình: phủ kín trang */
       }
       setTimeout(syncBtn, 50);
     });
