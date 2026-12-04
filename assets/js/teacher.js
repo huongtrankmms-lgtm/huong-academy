@@ -464,6 +464,7 @@
         else act += '<button class="btn btn-lime btn-sm" data-xopen="' + esc(t.id) + '">MỞ NỘP BÀI</button>';
         act += '<button class="btn btn-ghost btn-sm" data-xsubs="' + esc(t.id) + '">BÀI NỘP (' + t.count + ")</button>";
         act += t.published ? '<span class="tag tag-lime">Đã công bố điểm</span>' : "";
+        act += t.queries ? '<button class="gv-qtag" data-xsubs="' + esc(t.id) + '">THẮC MẮC (' + t.queries + ")</button>" : "";
         return '<li><span class="gv-t">' + esc(t.tieu_de) +
           (t.han_nop ? ' <small class="muted">· hạn ' + esc(t.han_nop) + "</small>" : "") + '</span><span class="gv-act">' + act + "</span></li>";
     }
@@ -554,20 +555,26 @@
       function cur() { return rows.filter(function (r) { return latest[r.mssv] === r.id; }); }
       acts.innerHTML = (d.folder ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(d.folder) + '">THƯ MỤC DRIVE</a>' : "") +
         '<button class="btn btn-ghost btn-sm" data-xls>TẢI EXCEL</button>' +
+        '<label class="gv-hours"' + (d.published ? " hidden" : "") + '>Hạn thắc mắc <select data-hours><option value="48">48 giờ</option><option value="24">24 giờ</option></select></label>' +
         '<button class="btn btn-' + (d.published ? "ghost" : "lime") + ' btn-sm" data-pub>' + (d.published ? "ẨN ĐIỂM" : "CÔNG BỐ ĐIỂM") + "</button>";
+      var queries = d.queries || [], asked = {};
+      queries.forEach(function (q) { asked[q.mssv] = q; });
       function draw() {
         var list = showOld ? rows : cur(), old = rows.length - cur().length;
         var graded = cur().filter(function (r) { return r.diem !== ""; }).length;
         body.innerHTML = '<p class="muted" style="margin:0 0 12px">' + cur().length + " bạn đã nộp · đã chấm " + graded + "/" + cur().length +
-          (d.published ? ' · <b class="gold">điểm đang công bố</b>' : " · điểm chưa công bố") +
+          (d.published ? ' · <b class="gold">điểm đang công bố</b>' + (d.win ? (d.win.closed ? " · <b>ĐIỂM ĐÃ CHỐT</b>" : " · hạn thắc mắc đến " + esc(dt(d.win.until))) : "") : " · điểm chưa công bố") +
           (old ? ' · <button type="button" class="pin-notme" data-old>' + (showOld ? "Ẩn" : "Hiện") + " " + old + " lần nộp cũ</button>" : "") + "</p>" +
+          (queries.length ? '<div class="gv-queries"><h4>Thắc mắc điểm (' + queries.length + ')</h4><ul>' + queries.map(function (q) {
+            return "<li><b>" + esc(q.ten) + "</b> · " + esc(q.mssv) + ' <small class="muted">· ' + esc(dt(q.t)) + (q.diem !== "" ? " · điểm lúc gửi " + esc(q.diem) : "") + "</small><br>" + esc(q.ly_do) + "</li>";
+          }).join("") + '</ul><small class="muted">Sửa điểm ngay trong bảng dưới nếu cần (mọi lần sửa đều được ghi lại). Thắc mắc lưu ở tab THAC_MAC của Sheet.</small></div>' : "") +
           (list.length ? '<div class="gv-scroll"><table class="gv-table gv-grade"><thead><tr><th>#</th><th>Sinh viên</th><th>Bài nộp</th><th>Lúc nộp</th><th>Điểm</th><th>Nhận xét</th><th></th></tr></thead><tbody>' +
           list.map(function (r, i) {
             var files = r.ids.map(function (fid, j) { return '<a target="_blank" rel="noopener" href="https://drive.google.com/file/d/' + encodeURIComponent(fid) + '/view">' + esc(r.files[j] || "file " + (j + 1)) + "</a>"; });
             if (r.link) files.push('<a target="_blank" rel="noopener" href="' + esc(/^https:\/\//.test(r.link) ? r.link : "#") + '">🔗 Link bài làm</a>');
             var isOld = latest[r.mssv] !== r.id;
             return '<tr' + (isOld ? ' class="is-old"' : "") + "><td>" + (i + 1) + "</td><td><b>" + esc(r.ten) + "</b><br><small>" + esc(r.mssv) + (r.lop ? " · " + esc(r.lop) : "") + "</small>" +
-              (r.members ? '<br><small class="muted">Nhóm: ' + esc(r.members) + "</small>" : "") + "</td>" +
+              (r.members ? '<br><small class="muted">Nhóm: ' + esc(r.members) + "</small>" : "") + (asked[r.mssv] ? '<br><span class="gv-qtag">THẮC MẮC</span>' : "") + "</td>" +
               '<td class="gv-files">' + files.join("<br>") + "</td>" +
               "<td>" + esc(dt(r.t)) + (r.lan > 1 ? "<br><small>lần " + r.lan + (isOld ? " (cũ)" : "") + "</small>" : "") + (/muộn/i.test(r.late) ? '<br><span class="lock-tag">' + esc(r.late) + "</span>" : "") + "</td>" +
               '<td><input class="gv-score" data-id="' + esc(r.id) + '" data-f="diem" inputmode="decimal" maxlength="5" value="' + esc(r.diem) + '" aria-label="Điểm của ' + esc(r.ten) + '"></td>' +
@@ -613,10 +620,12 @@
       });
       acts.querySelector("[data-pub]").addEventListener("click", function (e) {
         var on = !d.published, btn = e.target;
-        if (on && !window.confirm("Công bố điểm? Mỗi sinh viên xem được ĐIỂM CỦA MÌNH bằng MSSV + mã biên nhận (không thấy điểm bạn khác).")) return;
+        var hours = (acts.querySelector("[data-hours]") || {}).value || "48";
+        if (on && !window.confirm("Công bố điểm? Mỗi sinh viên chỉ xem được ĐIỂM CỦA MÌNH bằng MSSV + mã biên nhận. Sinh viên được gửi thắc mắc trong " + hours + " giờ, sau đó điểm được chốt.")) return;
         btn.disabled = true;
-        gate("publish", "&task=" + encodeURIComponent(id) + "&on=" + (on ? 1 : 0)).then(function (x) {
-          d.published = x.published; var tt = taskOf(id); if (tt) tt.published = x.published;
+        gate("publish", "&task=" + encodeURIComponent(id) + "&on=" + (on ? 1 : 0) + "&hours=" + hours).then(function (x) {
+          d.published = x.published; d.win = x.win || null; var tt = taskOf(id); if (tt) tt.published = x.published;
+          var hl = acts.querySelector(".gv-hours"); if (hl) hl.hidden = !!x.published;
           btn.disabled = false; btn.textContent = x.published ? "ẨN ĐIỂM" : "CÔNG BỐ ĐIỂM"; btn.className = "btn btn-" + (x.published ? "ghost" : "lime") + " btn-sm";
           draw(); drawTasks(); H.toast(x.published ? "Đã công bố điểm." : "Đã ẩn điểm.", "ok");
         }).catch(function (e2) { btn.disabled = false; H.toast("Chưa lưu được: " + e2.message, "err"); });

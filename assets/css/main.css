@@ -1010,3 +1010,16 @@ html.ha-back { scroll-behavior: auto; }
 .ha-back .reveal { opacity: 1; transform: none; transition: none; }
 /* thẻ môn học: đoạn mô tả to hơn, sáng hơn một chút cho dễ đọc */
 .course-card .body p { font-size: 1.2rem; line-height: 1.6; color: #c9d0e2; }
+/* Thắc mắc điểm (04/12/2026) */
+.nb-rule { margin: 8px 0 14px; padding: 12px 14px; border: 1px solid var(--lime); border-radius: 12px; background: rgba(212,255,36,0.07); font-size: 1.02rem; line-height: 1.5; }
+.nb-final { display: inline-block; margin: 10px 0 4px; padding: 6px 14px; border-radius: 999px; background: var(--lime); color: #030407; font-weight: 800; letter-spacing: 0.08em; }
+.nb-q { margin-top: 10px; text-align: left; }
+.nb-q textarea { width: 100%; }
+.nb-q-sent { margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--line-strong); text-align: left; }
+.gv-queries { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--lime); border-radius: 14px; background: rgba(212,255,36,0.06); }
+.gv-queries h4 { margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--lime); }
+.gv-queries li { margin-bottom: 8px; }
+.gv-qtag { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--lime); color: var(--lime); font-size: .85rem; font-weight: 700; }
+.gv-hours { display: inline-flex; align-items: center; gap: 6px; font-size: .95rem; }
+.gv-hours select { min-height: 36px; border-radius: 10px; }
+button.gv-qtag { background: transparent; cursor: pointer; }

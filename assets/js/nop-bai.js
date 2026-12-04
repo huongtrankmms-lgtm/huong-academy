@@ -17,7 +17,7 @@
     var d = new Date(t);
     return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + " ngày " + d.toLocaleDateString("vi-VN");
   }
-  var ERR = /PIN|MSSV|họ và tên|quá nhiều|danh sách lớp|file|link|thiết bị|nộp|đóng|MB|cam kết|PDF/i;
+  var ERR = /PIN|MSSV|họ và tên|quá nhiều|danh sách lớp|file|link|thiết bị|nộp|đóng|MB|cam kết|PDF|thắc mắc|lý do|chốt|công bố/i;
   function nice(e) { return e && ERR.test(e.message) ? e.message : "Không kết nối được. Kiểm tra mạng rồi bấm lại."; }
 
   if (!S || !S.gate) {
@@ -229,12 +229,24 @@
     try { box.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
   }
 
+  /* ---------- Thắc mắc điểm: trong hạn 24/48 giờ sau khi công bố, mỗi bạn 1 lần ---------- */
+  function queryBox(d) {
+    var w = d.win; if (!w || d.diem === "") return "";
+    if (w.closed) return '<p class="nb-final">ĐIỂM ĐÃ CHỐT</p>' + (d.query ? '<p class="muted">Em đã gửi thắc mắc lúc ' + esc(when(d.query.t)) + ".</p>" : "");
+    var until = '<p class="muted">Hạn thắc mắc: đến <b>' + esc(when(w.until)) + "</b>. Sau đó điểm được chốt.</p>";
+    if (d.query) return until + '<div class="nb-q-sent"><b>ĐÃ GỬI THẮC MẮC</b> lúc ' + esc(when(d.query.t)) + '<p class="nb-nx">' + esc(d.query.ly_do) + "</p><small class=\"muted\">Giảng viên sẽ xem và trả lời trên lớp hoặc sửa điểm tại đây.</small></div>";
+    return until + '<div class="nb-q"><label class="gv-field"><span>THẮC MẮC ĐIỂM (nếu có)</span>' +
+      '<textarea name="q-why" rows="3" maxlength="1000" placeholder="Ghi rõ phần nào, vì sao em nghĩ điểm chưa đúng."></textarea></label>' +
+      '<p class="gv-err nb-q-err" role="alert" hidden></p><button type="button" class="btn btn-ghost btn-sm" data-q>GỬI THẮC MẮC</button></div>';
+  }
+
   /* ---------- Xem điểm ---------- */
   function drawLook() {
     var r = receipts(), mssv = ls("ha.mssv") || "";
     look.id = "xem-diem";
     look.innerHTML = "<h2>XEM ĐIỂM</h2>" +
       '<p class="muted">Nhập MSSV và mã biên nhận nhận được khi nộp bài. Điểm chỉ hiện khi giảng viên đã công bố.</p>' +
+      '<p class="nb-rule"><b>LƯU Ý:</b> Điểm chỉ xem tại đây. Thắc mắc về điểm gửi qua form bên dưới, trong 24–48 giờ sau khi công bố (mỗi bạn 1 lần). Không giải quyết qua tin nhắn. Hết hạn thì điểm được chốt.</p>' +
       (r.length ? '<div class="nb-rc">' + r.slice(0, 6).map(function (x) {
         return '<button type="button" class="chip" data-rc="' + esc(x.code) + '" data-ms="' + esc(x.mssv || "") + '">' + esc(x.code) + " · " + esc(String(x.title || "").slice(0, 40)) + "</button>";
       }).join("") + "</div>" : "") +
@@ -255,8 +267,20 @@
         btn.disabled = false; btn.textContent = "XEM ĐIỂM";
         if (!d.ok) { err.textContent = d.error || "Không tìm thấy"; err.hidden = false; return; }
         out.innerHTML = '<div class="nb-score"><p class="nb-title-sm">' + esc(d.tieu_de) + '</p><p class="muted">Nộp lúc ' + esc(when(d.t)) + " · " + esc(d.late) + "</p>" +
-          (d.published ? (d.diem !== "" ? '<div class="nb-code">' + esc(d.diem) + "</div>" : "<p><b>Bài này chưa có điểm.</b></p>") + (d.nx ? '<p class="nb-nx">' + esc(d.nx) + "</p>" : "")
+          (d.published ? (d.diem !== "" ? '<div class="nb-code">' + esc(d.diem) + "</div>" : "<p><b>Bài này chưa có điểm.</b></p>") + (d.nx ? '<p class="nb-nx">' + esc(d.nx) + "</p>" : "") + queryBox(d)
             : "<p><b>Giảng viên chưa công bố điểm bài này.</b></p>") + "</div>";
+        var qb = out.querySelector("[data-q]");
+        if (qb) qb.addEventListener("click", function () {
+          var why = out.querySelector("[name=q-why]").value.trim(), qe = out.querySelector(".nb-q-err");
+          qe.hidden = true;
+          if (why.length < 10) { qe.textContent = "Ghi rõ lý do thắc mắc (ít nhất 10 ký tự)."; qe.hidden = false; return; }
+          if (!window.confirm("Gửi thắc mắc? Mỗi bạn chỉ gửi được 1 lần cho bài này.")) return;
+          qb.disabled = true; qb.textContent = "ĐANG GỬI…";
+          S.postGate({ op: "query", mssv: id, code: code, ly_do: why }, { timeout: 60000 }).then(function (x) {
+            if (!x.ok) { qb.disabled = false; qb.textContent = "GỬI THẮC MẮC"; qe.textContent = x.error || "Chưa gửi được"; qe.hidden = false; return; }
+            go();
+          }).catch(function (e) { qb.disabled = false; qb.textContent = "GỬI THẮC MẮC"; qe.textContent = nice(e); qe.hidden = false; });
+        });
       }).catch(function (e) { btn.disabled = false; btn.textContent = "XEM ĐIỂM"; err.textContent = nice(e); err.hidden = false; });
     }
     btn.addEventListener("click", go);
