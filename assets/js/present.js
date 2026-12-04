@@ -197,6 +197,7 @@
         '<span class="pv-count"></span>' +
         '<button class="pv-ic" data-act="next" title="Tới (→)" aria-label="Tới">' + ico("r") + "</button>" +
         '<button class="pv-ic" data-act="black" title="Màn đen (B)" aria-label="Màn đen">' + ico("b") + "</button>" +
+        '<button class="pv-ic" data-act="timer" title="Bấm giờ trên slide (T)" aria-label="Bấm giờ">' + ico("t") + "</button>" +
         '<button class="pv-ic" data-act="full" title="Toàn màn hình (F)" aria-label="Toàn màn hình">' + ico("f") + "</button>" +
         '<button class="pv-ic" data-act="help" title="Phím tắt (?)" aria-label="Phím tắt">?</button>' +
       "</div>" +
@@ -208,6 +209,7 @@
         "<dt>W hoặc ,</dt><dd>Màn trắng</dd>" +
         "<dt>Số + Enter</dt><dd>Nhảy tới slide số đó</dd>" +
         "<dt>Home / End</dt><dd>Slide đầu / cuối</dd>" +
+        "<dt>T</dt><dd>Bấm giờ: đồng hồ nằm ở góc slide</dd>" +
       '</dl><button class="pv-btn" data-act="help">ĐÃ HIỂU</button></div></div>' +
       '<div class="pv-jump" hidden></div>';
     stage = root.querySelector(".pv-stage");
@@ -228,13 +230,14 @@
     document.addEventListener("mousemove", showHud);
     window.addEventListener("resize", fit);
     document.addEventListener("fullscreenchange", fit);
-    fit(); showHud();
+    fit(); showHud(); TM.restore();
   }
 
   function ico(n) {
     var p = { x: '<path d="M6 6l12 12M18 6L6 18"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>',
       b: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15h18"/>',
-      f: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>' }[n];
+      f: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+      t: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>' }[n];
     return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>";
   }
 
@@ -360,6 +363,7 @@
     else if (a === "prev") prev();
     else if (a === "full") toggleFull();
     else if (a === "black") curtain("black");
+    else if (a === "timer") TM.pick();
     else if (a === "help") { var h = root.querySelector(".pv-help"); h.hidden = !h.hidden; }
   }
 
@@ -371,6 +375,7 @@
   function onKey(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var k = e.key;
+    if (TM.keys(e)) return;
     var help = root.querySelector(".pv-help");
     if (help && !help.hidden && (k === "Escape" || k === "?" || k === "Enter")) { help.hidden = true; e.preventDefault(); return; }
     if (/^[0-9]$/.test(k)) {
@@ -394,10 +399,119 @@
       case "b": case "B": case ".": curtain("black"); break;
       case "w": case "W": case ",": curtain("white"); break;
       case "?": case "h": case "H": act("help"); break;
+      case "t": case "T": TM.pick(); break;
       default: return;
     }
     e.preventDefault();
   }
+
+  /* ---------- đồng hồ bấm giờ nằm trên slide ----------
+     Nút đồng hồ trên thanh điều khiển (hoặc phím T): chọn hoạt động + số phút.
+     Đồng hồ hiện ở góc phải trên, không che slide, vẫn hiện khi bật màn đen.
+     Chạy hoàn toàn trên máy (không cần mạng). */
+  var TM = (function () {
+    var ACTS = ["LÀM CÁ NHÂN", "LÀM NHÓM", "THẢO LUẬN", "NGHỈ GIẢI LAO"];
+    var MINS = [1, 3, 5, 10, 15, 20, 30];
+    var PREF = "ha.pv.tm", RUN = "ha.pv.tmrun";
+    var box = null, panel = null, tick = null;
+    var st = null; // { label, end (ms), left (ms khi tạm dừng), total, paused }
+    function pref() { try { return JSON.parse(store(PREF) || "{}"); } catch (e) { return {}; } }
+    function save() { try { sessionStorage.setItem(RUN, st ? JSON.stringify(st) : ""); } catch (e) {} }
+    function left() { return !st ? 0 : st.paused ? st.left : Math.max(0, st.end - Date.now()); }
+    function fmt(ms) { var t = Math.ceil(ms / 1000), m = Math.floor(t / 60), x = t % 60; return m + ":" + (x < 10 ? "0" : "") + x; }
+
+    function pick() {
+      if (panel) { closePick(); return; }
+      var p = pref(), label = p.label != null ? p.label : "LÀM NHÓM", min = p.min || 10;
+      panel = document.createElement("div");
+      panel.className = "pv-help pv-tm-pick";
+      panel.innerHTML = '<div class="pv-card" role="dialog" aria-label="Bấm giờ">' +
+        "<h2>BẤM GIỜ TRÊN SLIDE</h2>" +
+        '<p class="pv-tm-h">HOẠT ĐỘNG</p><div class="pv-tm-row" data-g="a">' +
+          ACTS.concat([""]).map(function (a) { return '<button type="button" class="pv-chip' + (a === label ? " on" : "") + '" data-v="' + esc(a) + '">' + (a || "KHÔNG CHỮ") + "</button>"; }).join("") +
+        "</div>" +
+        '<input class="pv-tm-own" type="text" maxlength="28" placeholder="Hoặc gõ chữ khác, ví dụ: THUYẾT TRÌNH" value="' + (ACTS.indexOf(label) < 0 && label ? esc(label) : "") + '">' +
+        '<p class="pv-tm-h">SỐ PHÚT</p><div class="pv-tm-row" data-g="m">' +
+          MINS.map(function (m) { return '<button type="button" class="pv-chip' + (m === min ? " on" : "") + '" data-v="' + m + '">' + m + "</button>"; }).join("") +
+        "</div>" +
+        '<button class="pv-btn" type="button" data-go>BẮT ĐẦU</button>' +
+        '<button class="pv-link pv-tm-x" type="button" data-x>ĐÓNG</button>' +
+      "</div>";
+      root.appendChild(panel);
+      var own = panel.querySelector(".pv-tm-own");
+      panel.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var b = e.target.closest("button"); if (!b) { if (e.target === panel) closePick(); return; }
+        if (b.hasAttribute("data-x")) { closePick(); return; }
+        if (b.hasAttribute("data-go")) { go(); return; }
+        var g = b.parentNode.getAttribute("data-g"); if (!g) return;
+        b.parentNode.querySelectorAll(".pv-chip").forEach(function (c) { c.classList.toggle("on", c === b); });
+        if (g === "a") own.value = "";
+      });
+      own.addEventListener("input", function () { if (own.value.trim()) panel.querySelectorAll('[data-g="a"] .pv-chip').forEach(function (c) { c.classList.remove("on"); }); });
+      own.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go(); } });
+      try { panel.querySelector("[data-go]").focus(); } catch (e) {}
+      function go() {
+        var a = panel.querySelector('[data-g="a"] .on'), m = panel.querySelector('[data-g="m"] .on');
+        var lab = own.value.trim() ? own.value.trim().toUpperCase() : (a ? a.getAttribute("data-v") : "");
+        var mm = m ? parseInt(m.getAttribute("data-v"), 10) : 10;
+        try { store(PREF, JSON.stringify({ label: lab, min: mm })); } catch (e) {}
+        closePick();
+        start(lab, mm * 60000);
+      }
+    }
+    function closePick() { if (panel) { panel.remove(); panel = null; } }
+
+    function start(label, ms) {
+      st = { label: label, end: Date.now() + ms, left: ms, total: ms, paused: false };
+      save(); draw();
+    }
+    function draw() {
+      if (!st) { if (box) { box.remove(); box = null; } clearInterval(tick); tick = null; return; }
+      if (!box) {
+        box = document.createElement("div");
+        box.className = "pv-tm";
+        box.setAttribute("role", "timer");
+        box.innerHTML = '<div class="pv-tm-lab"></div><div class="pv-tm-num"></div><div class="pv-tm-bar"><i></i></div>' +
+          '<div class="pv-tm-ctl"><button type="button" data-t="pause"></button><button type="button" data-t="plus">+1 PHÚT</button><button type="button" data-t="off">TẮT</button></div>';
+        box.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var b = e.target.closest("button"); if (!b) return;
+          var t = b.getAttribute("data-t");
+          if (t === "off") { st = null; }
+          else if (t === "plus") { if (st.paused || left() === 0) { st.left = left() + 60000; st.end = Date.now() + st.left; } else st.end += 60000; st.total += 60000; }
+          else if (t === "pause" && left() > 0) { if (st.paused) { st.paused = false; st.end = Date.now() + st.left; } else { st.left = left(); st.paused = true; } }
+          save(); b.blur(); draw();
+        });
+        root.appendChild(box);
+      }
+      if (!tick) tick = setInterval(paint, 250);
+      paint();
+    }
+    function paint() {
+      if (!st || !box) return;
+      var l = left(), done = l <= 0;
+      box.querySelector(".pv-tm-lab").textContent = done ? "HẾT GIỜ" : st.label;
+      box.querySelector(".pv-tm-lab").hidden = !done && !st.label;
+      box.querySelector(".pv-tm-num").textContent = fmt(l);
+      box.querySelector(".pv-tm-bar i").style.width = (st.total ? Math.max(0, Math.min(100, l / st.total * 100)) : 0) + "%";
+      box.querySelector('[data-t="pause"]').textContent = st.paused ? "TIẾP TỤC" : "TẠM DỪNG";
+      box.querySelector('[data-t="pause"]').hidden = done;
+      box.classList.toggle("pv-tm-low", !done && l <= 60000);
+      box.classList.toggle("pv-tm-done", done);
+      box.classList.toggle("pv-tm-paused", !!st.paused);
+    }
+    function restore() {
+      try { var r = JSON.parse(sessionStorage.getItem(RUN) || "null"); if (r && r.total) { st = r; draw(); } } catch (e) {}
+    }
+    // Khi bảng chọn đang mở: phím chỉ dành cho bảng (Esc để đóng), không lật slide.
+    function keys(e) {
+      if (!panel) return false;
+      if (e.key === "Escape" || ((e.key === "t" || e.key === "T") && e.target.tagName !== "INPUT")) { closePick(); e.preventDefault(); }
+      return true;
+    }
+    return { pick: pick, restore: restore, keys: keys };
+  })();
 
   /* ---------- khởi động ---------- */
   if (!course || !id) { fatal("THIẾU THÔNG TIN BÀI", "Đường dẫn trình chiếu chưa có mã môn và mã bài."); return; }
