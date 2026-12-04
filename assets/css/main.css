@@ -1036,3 +1036,42 @@ button.gv-qtag { background: transparent; cursor: pointer; }
 /* Timer: hàng nhạc vui (nhạc vào game + nhạc nền) */
 .timer-music { margin-top: 12px; }
 #opt-jingle.is-on { background: var(--panel); color: var(--lime); border: 1px solid var(--lime); box-shadow: none; }
+
+/* ---------- CHỮ NHỎ TO HƠN TOÀN WEB + MENU TO HƠN (04/12/2026, cô yêu cầu: "chữ xanh và text nhỏ quá") ----------
+   Chỉ tăng cỡ chữ và độ sáng chữ phụ; không đổi nội dung, màu chủ đạo hay bố cục. Bản cũ: git + /mnt/project-files/site/sao-luu-2026-12-04-chu-to/ */
+/* thẻ môn học: nhãn xanh PRINTING/PACKAGING/POSM to + sáng hơn; "7 BÀI · 15 TUẦN", "VÀO LỚP", mô tả to hơn */
+.course-card .code { font-size: 1.08rem; font-weight: 800; letter-spacing: 0.12em; color: #8fb6ff; }
+.course-card h3 { font-size: 1.3rem; }
+.course-card .body p { font-size: 1.32rem; color: #d3d9ea; }
+.course-card .meta { font-size: 1.14rem; font-weight: 700; gap: 20px; color: #b7c0d6; }
+.card .arrow { font-size: 1.15rem; }
+/* ô chức năng ở Trang chủ ("Quét QR cuối buổi, mở bài." …) */
+.tile-foot p { font-size: 1.25rem; color: #c9d0e2; }
+/* chữ phụ dưới tiêu đề thẻ (nguồn · năm, ghi chú tài liệu, bài học) */
+.media-card .body small, .lesson-link .l-body small, .resource .r-body small { font-size: 1.05rem; color: var(--muted); }
+.tag, .chip, .set-card .meta span { font-size: 1rem; }
+.lesson-link .lock-tag, .lesson-link .prog-tag, .resource.is-locked .lock-tag, .media-card.is-locked .lock-tag, .gv-grade .lock-tag, .set-card.is-locked .lock-tag { font-size: 0.95rem; }
+.eyebrow { font-size: 1.02rem; }
+.breadcrumb { font-size: 1.05rem; }
+.site-footer { font-size: 1.05rem; }
+.brand-text small { font-size: 0.74rem; }
+.mobile-nav a { font-size: 1.22rem; }
+.mobile-nav a span { font-size: 1rem; color: var(--muted); }
+/* thẻ XU HƯỚNG trên laptop (5 thẻ một hàng): chữ to hơn */
+@media (min-width: 960px) {
+  .trend-card .body b { font-size: 1.08rem; }
+  .trend-card .body small { font-size: 1.1rem; line-height: 1.45; }
+  .trend-card .trend-topic { font-size: .9rem; }
+  .trend-card .thumb .trend-dur { font-size: .9rem; }
+  .trend-card .tag { font-size: .86rem; }
+}
+/* menu trên cùng: to hơn ở mọi cỡ màn hình, vẫn 1 hàng (kể cả máy giảng viên có nút SINH VIÊN | GIẢNG VIÊN) */
+@media (min-width: 960px) { .nav a { font-size: 0.88rem; padding: 10px 9px; letter-spacing: 0.03em; } }
+@media (min-width: 960px) and (max-width: 1180px) { .nav a { font-size: 0.8rem; padding: 9px 6px; letter-spacing: 0.01em; } }
+@media (min-width: 1300px) { .nav a { font-size: 1.02rem; padding: 10px 11px; letter-spacing: 0.04em; } }
+@media (min-width: 1600px) { .nav a { font-size: 1.12rem; padding: 11px 14px; } }
+@media (min-width: 960px) and (max-width: 1180px) { .site-header:has(.role-switch) .nav a { font-size: 0.74rem; padding: 9px 5px; letter-spacing: 0; } }
+@media (min-width: 1181px) and (max-width: 1299px) { .site-header:has(.role-switch) .nav a { font-size: 0.84rem; padding: 9px 6px; letter-spacing: 0.01em; } }
+@media (min-width: 1300px) and (max-width: 1599px) { .site-header:has(.role-switch) .nav a { font-size: 0.96rem; padding: 10px 7px; letter-spacing: 0.02em; } }
+@media (min-width: 1300px) and (max-width: 1399px) { .site-header:has(.role-switch) .nav a { font-size: 0.9rem; padding: 10px 6px; letter-spacing: 0.01em; } }
+@media (min-width: 1600px) and (max-width: 1759px) { .site-header:has(.role-switch) .nav a { font-size: 1.04rem; padding: 10px 9px; } }
