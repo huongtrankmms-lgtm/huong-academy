@@ -17,6 +17,11 @@
   var TABS = ["MON_HOC", "BAI_HOC", "TAI_LIEU"];
   var CACHE_KEY = "ha.sheetCache";
   var CACHE_MS = 60 * 1000; // trong 1 phút dùng lại bản đã tải để chuyển trang nhanh
+  // Bấm nút QUAY LẠI của trình duyệt: hiện ngay bản đã tải trong 10 phút (không chờ cổng 2–5 giây),
+  // tắt hiệu ứng hiện dần để trang về tức thì. Tải trang bình thường vẫn lấy bản mới sau 1 phút.
+  var BACK = (function () { try { var n = performance.getEntriesByType("navigation")[0]; return !!n && n.type === "back_forward"; } catch (e) { return false; } })();
+  var CACHE_BACK_MS = 10 * 60 * 1000;
+  if (BACK) { try { document.documentElement.classList.add("ha-back"); } catch (e) {} }
 
   /* ---------- đọc CSV (chuẩn RFC 4180: ô có dấu phẩy, xuống dòng, ngoặc kép) ---------- */
   function parseCSV(text) {
@@ -341,7 +346,7 @@
     if (dataPromise) return dataPromise;
     try {
       var cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-      if (cached && cached.id === cacheId() && Date.now() - cached.at < CACHE_MS) { if (cached.ti) teacherInfo = cached.ti; dataPromise = Promise.resolve(build(cached.tabs)); return dataPromise; }
+      if (cached && cached.id === cacheId() && Date.now() - cached.at < (BACK ? CACHE_BACK_MS : CACHE_MS)) { if (cached.ti) teacherInfo = cached.ti; dataPromise = Promise.resolve(build(cached.tabs)); return dataPromise; }
       var failAt = Number(sessionStorage.getItem(CACHE_KEY + ".fail") || 0);
       if (Date.now() - failAt < CACHE_MS) { dataPromise = Promise.resolve(null); return dataPromise; }
     } catch (e) {}

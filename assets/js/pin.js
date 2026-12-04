@@ -8,7 +8,7 @@
   "use strict";
   var H = window.HA, esc = H.esc;
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  var ERR = /không đúng|hết giờ|hết 5 phút|quá nhiều|MSSV|họ và tên|điểm danh|danh sách lớp/i;
+  var ERR = /không đúng|hết giờ|hết 5 phút|quá nhiều|MSSV|họ và tên|điểm danh|danh sách lớp|xem thử/i;
 
   function render(box, opt) {
     opt = opt || {};

@@ -932,3 +932,23 @@ div.lesson-link.locked { cursor: default; opacity: .75; }
 .trend-card .trend-meta:empty { display: none; }
 .trend-card .trend-meta { display: block; margin-bottom: 6px; }
 .trend-card .trend-topic { color: var(--lime); font: 700 .78rem/1 var(--font-head); letter-spacing: .12em; text-transform: uppercase; }
+
+/* ---------- MÀN HÌNH LỚN TRÀN RỘNG + MENU CHỮ TO (04/12/2026, cô duyệt) ----------
+   Chỉ thêm, không đổi màu/thứ tự. Màn hình rộng: nội dung trải gần hết bề ngang (lề 3–4%).
+   Menu trên cùng: chữ to hơn, vẫn 1 hàng ở laptop 1366px (kể cả máy giảng viên có nút SINH VIÊN | GIẢNG VIÊN). */
+@media (min-width: 1280px) { :root { --max: 2200px; --gutter: clamp(32px, 3.6vw, 80px); } }
+@media (min-width: 960px) { .nav a { font-size: 0.82rem; padding: 10px 10px; letter-spacing: 0.04em; } }
+@media (min-width: 960px) and (max-width: 1180px) { .nav a { font-size: 0.78rem; padding: 9px 7px; letter-spacing: 0.02em; } }
+@media (min-width: 1300px) { .nav a { font-size: 0.9rem; padding: 10px 12px; letter-spacing: 0.05em; } .nav { gap: 4px; } }
+@media (min-width: 1600px) { .nav a { font-size: 1rem; padding: 11px 15px; } .brand-text b { font-size: 1.15rem; } .role-switch button { font-size: .82rem; padding: 10px 14px; } }
+/* máy giảng viên (có nút SINH VIÊN | GIẢNG VIÊN + mục BẢNG ĐIỀU KHIỂN): bớt khoảng cách để menu vẫn 1 hàng */
+@media (min-width: 960px) and (max-width: 1180px) { .site-header:has(.role-switch) .nav a { font-size: 0.7rem; padding: 9px 6px; letter-spacing: 0.01em; } .site-header:has(.role-switch) .nav { margin-left: 4px; gap: 0; } }
+@media (min-width: 1181px) and (max-width: 1299px) { .site-header:has(.role-switch) .nav a { font-size: 0.76rem; padding: 9px 7px; letter-spacing: 0.02em; } .site-header:has(.role-switch) .nav { gap: 0; } }
+@media (min-width: 1300px) and (max-width: 1599px) { .site-header:has(.role-switch) .nav a { font-size: 0.84rem; padding: 10px 8px; letter-spacing: 0.03em; } .site-header:has(.role-switch) .nav { gap: 2px; } }
+
+/* ---------- NÚT QUAY LẠI MƯỢT + CHỮ MÔ TẢ MÔN TO HƠN (04/12/2026, cô yêu cầu) ---------- */
+/* về trang trước: không chạy lại hiệu ứng hiện dần, không cuộn trượt */
+html.ha-back { scroll-behavior: auto; }
+.ha-back .reveal { opacity: 1; transform: none; transition: none; }
+/* thẻ môn học: đoạn mô tả to hơn, sáng hơn một chút cho dễ đọc */
+.course-card .body p { font-size: 1.2rem; line-height: 1.6; color: #c9d0e2; }
