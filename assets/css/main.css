@@ -1033,3 +1033,6 @@ button.gv-qtag { background: transparent; cursor: pointer; }
 .gv-notice-out { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(212,255,36,0.10); border: 1px solid var(--lime); font-size: 1.02rem; }
 .gv-notice-msg { display: block; margin: 8px 0 10px; padding: 10px 12px; border-radius: 10px; background: rgba(3,4,7,0.6); white-space: normal; }
 .notice a { font-weight: 700; color: var(--lime); white-space: nowrap; }
+/* Timer: hàng nhạc vui (nhạc vào game + nhạc nền) */
+.timer-music { margin-top: 12px; }
+#opt-jingle.is-on { background: var(--panel); color: var(--lime); border: 1px solid var(--lime); box-shadow: none; }

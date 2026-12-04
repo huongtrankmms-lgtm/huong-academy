@@ -46,8 +46,158 @@
       var t = ctx.currentTime + 0.05;
       for (var r = 0; r < 3; r++) { bell(t + r * 1.1, 880); bell(t + r * 1.1 + 0.22, 1174.66); }
     }
-    return { unlock: unlock, chime: chime };
+    return { unlock: unlock, chime: chime, ctx: function () { if (!ctx) unlock(); return ctx; } };
   })();
+
+  /* ---------- nhạc vui (tự tạo bằng Web Audio: không cần file, không bản quyền, chạy cả khi mất mạng) ----------
+     - Nhạc vào game: đoạn kèn hiệu ~5 giây để báo cả lớp "chơi game nào!".
+     - Nhạc nền khi đếm giờ: vòng nhạc sôi động, 10 giây cuối nhanh dần.
+     Mặc định TẮT; Giảng viên tự bật. */
+  var Music = (function () {
+    var bus = null, timer = null, step = 0, nextT = 0, fast = false, playing = false;
+    var jingleBus = null, jingleEnd = 0;
+    function ac() { return Sound.ctx(); }
+    function out() {
+      var c = ac(); if (!c) return null;
+      if (!bus) { bus = c.createGain(); bus.gain.value = 0.55; bus.connect(c.destination); }
+      return bus;
+    }
+    function note(dest, t, freq, dur, type, vol) {
+      var c = ac(), o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.02);
+    }
+    function kick(dest, t, vol) {
+      var c = ac(), o = c.createOscillator(), g = c.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.14);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.2);
+    }
+    var noiseBuf = null;
+    function hat(dest, t, vol, len) {
+      var c = ac();
+      if (!noiseBuf) {
+        noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.3), c.sampleRate);
+        var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = 7000;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + (len || 0.05));
+      s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + (len || 0.05) + 0.02);
+    }
+    function hz(n) { return 440 * Math.pow(2, (n - 69) / 12); } // số MIDI → tần số
+
+    /* Vòng nhạc nền: 4 nhịp × 4 hợp âm (C – Am – F – G), mỗi nhịp 8 nốt móc kép */
+    var CHORDS = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]];
+    var BASS = [36, 33, 29, 31];
+    var MEL = [ // 8 nốt mỗi hợp âm (0 = nghỉ)
+      [72, 0, 76, 79, 0, 76, 74, 72], [69, 0, 72, 76, 0, 74, 72, 69],
+      [65, 69, 72, 0, 74, 72, 69, 0], [67, 71, 74, 79, 77, 74, 71, 67]];
+    function playStep(t, i, sl) {
+      var d = out(), bar = Math.floor(i / 8) % 4, k = i % 8;
+      if (k % 2 === 0) kick(d, t, k === 0 ? 0.55 : 0.4);
+      hat(d, t + sl / 2, 0.06);
+      if (k % 4 === 2) hat(d, t, 0.09, 0.12);
+      note(d, t, hz(BASS[bar] + (k % 2 ? 12 : 0)), sl * 0.9, "triangle", 0.28);
+      if (k === 0 || k === 3 || k === 6) CHORDS[bar].forEach(function (n) { note(d, t, hz(n), sl * 1.6, "sawtooth", 0.022); });
+      var m = MEL[bar][k]; if (m) note(d, t, hz(m), sl * 0.85, "square", 0.045);
+    }
+    function schedule() {
+      var c = ac(); if (!c || !playing) return;
+      var sl = 60 / (fast ? 168 : 132) / 2; // độ dài 1 nốt móc đơn
+      var ahead = document.hidden ? 1.5 : 0.25;
+      while (nextT < c.currentTime + ahead) { playStep(nextT, step, sl); nextT += sl; step++; }
+    }
+    function startLoop() {
+      var c = ac(); if (!c || playing) return;
+      if (c.state === "suspended") c.resume();
+      out().gain.cancelScheduledValues(c.currentTime); out().gain.setValueAtTime(0.55, c.currentTime);
+      playing = true; step = 0; nextT = c.currentTime + 0.08; schedule();
+      timer = setInterval(schedule, 40);
+    }
+    function stopLoop() {
+      if (!playing) return;
+      playing = false; clearInterval(timer); timer = null; fast = false;
+      var c = ac(), old = bus; bus = null; // các nốt đã hẹn trước tắt dần nhanh
+      old.gain.setValueAtTime(old.gain.value, c.currentTime);
+      old.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.15);
+      setTimeout(function () { try { old.disconnect(); } catch (e) {} }, 400);
+    }
+    function setFast(on) { fast = !!on; }
+
+    /* Nhạc vào game: trống dồn + kèn đi lên + hợp âm kết */
+    function jingle() {
+      var c = ac(); if (!c) return 0;
+      if (c.state === "suspended") c.resume();
+      stopJingle();
+      var d = c.createGain(); d.gain.value = 0.6; d.connect(c.destination); jingleBus = d;
+      var t = c.currentTime + 0.06, i;
+      for (i = 0; i < 16; i++) { // trống dồn nhanh dần
+        var tt = t + i * (0.11 - i * 0.003);
+        hat(d, tt, 0.05 + i * 0.012, 0.07); if (i % 4 === 0) kick(d, tt, 0.5);
+      }
+      t += 1.55;
+      var up = [60, 64, 67, 72, 76, 79, 84]; // đi lên rộn ràng
+      up.forEach(function (n, k) {
+        note(d, t + k * 0.09, hz(n), 0.22, "square", 0.07);
+        note(d, t + k * 0.09, hz(n - 12), 0.22, "triangle", 0.18);
+      });
+      t += up.length * 0.09 + 0.05;
+      var fan = [[67, 0.16], [67, 0.16], [67, 0.16], [72, 0.6], [0, 0.12], [69, 0.16], [71, 0.16], [72, 1.1]];
+      fan.forEach(function (f) {
+        if (f[0]) {
+          note(d, t, hz(f[0]), f[1] * 0.95, "square", 0.08);
+          note(d, t, hz(f[0] + 4), f[1] * 0.95, "sawtooth", 0.03);
+          note(d, t, hz(f[0] - 24), f[1] * 0.95, "triangle", 0.25);
+          kick(d, t, 0.45); hat(d, t, 0.12, 0.1);
+        }
+        t += f[1];
+      });
+      [48, 60, 64, 67, 72].forEach(function (n) { note(d, t - 1.1, hz(n), 1.6, "sawtooth", 0.035); });
+      hat(d, t - 1.1, 0.2, 1.2); // chũm chọe
+      jingleEnd = t + 0.6;
+      return (jingleEnd - c.currentTime) * 1000;
+    }
+    function stopJingle() {
+      if (!jingleBus) return;
+      var c = ac(), old = jingleBus; jingleBus = null;
+      old.gain.setValueAtTime(old.gain.value, c.currentTime);
+      old.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.12);
+      setTimeout(function () { try { old.disconnect(); } catch (e) {} }, 300);
+    }
+    return { start: startLoop, stop: stopLoop, fast: setFast, isOn: function () { return playing; }, jingle: jingle, stopJingle: stopJingle, jingleOn: function () { return !!jingleBus; } };
+  })();
+
+  var musicOn = H.store.get("timer.music", "off") === "on"; // mặc định tắt
+  var musicBox = $("#opt-music");
+  musicBox.checked = musicOn;
+  function syncMusic() {
+    var c = mode === "classroom" ? cr : mode === "countup" ? cu : cd;
+    if (musicOn && c && c.state === "running") {
+      Music.fast(c.kind === "down" && c.remaining() <= 10000);
+      Music.start();
+    } else Music.stop();
+  }
+  musicBox.addEventListener("change", function () {
+    Sound.unlock();
+    musicOn = musicBox.checked;
+    H.store.set("timer.music", musicOn ? "on" : "off");
+    H.toast(musicOn ? "Đã bật nhạc nền: nhạc chạy khi đồng hồ đếm ngược." : "Đã tắt nhạc nền.", "ok");
+    syncMusic();
+  });
+  var jingleBtn = $("#opt-jingle"), jingleT = null;
+  function drawJingle(on) { jingleBtn.innerHTML = (on ? "■ Dừng nhạc" : "♫ Nhạc vào game"); jingleBtn.classList.toggle("is-on", on); }
+  drawJingle(false);
+  jingleBtn.addEventListener("click", function () {
+    Sound.unlock();
+    clearTimeout(jingleT);
+    if (Music.jingleOn()) { Music.stopJingle(); drawJingle(false); return; }
+    var ms = Music.jingle(); drawJingle(true);
+    jingleT = setTimeout(function () { Music.stopJingle(); drawJingle(false); }, ms);
+  });
 
   var soundOn = H.store.get("timer.sound", "on") !== "off";
   var soundBox = $("#opt-sound");
@@ -86,6 +236,7 @@
   var STATUS = { idle: "Sẵn sàng", running: "Đang chạy", paused: "Tạm dừng", done: "Hết giờ!" };
 
   function finish(panel) {
+    Music.stop();
     if (soundOn) Sound.chime();
     var fl = $("#flash");
     fl.classList.remove("on"); void fl.offsetWidth; fl.classList.add("on");
@@ -294,6 +445,7 @@
     if (cd.state === "running" && cd.remaining() <= 0) { cd.acc = cd.duration; cd.state = "done"; finish(cdPanel); drawCd(); }
     if (cr.state === "running" && cr.remaining() <= 0) { cr.acc = cr.duration; cr.state = "done"; finish(crStage); releaseWake(); drawCr(); }
     if (mode === "countdown") drawCd(); else if (mode === "countup") drawCu(); else drawCr();
+    if (musicOn || Music.isOn()) syncMusic();
     var active = mode === "countdown" ? cd : mode === "classroom" ? cr : cu;
     document.title = active.state === "running" ? (active.kind === "down" ? fmt(active.remaining(), true) : fmt(active.elapsed(), false)) + " · Timer" :
       active.state === "done" ? "⏰ Hết giờ! · Timer" : baseTitle;
