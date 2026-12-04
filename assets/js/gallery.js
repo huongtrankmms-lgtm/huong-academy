@@ -10,7 +10,14 @@
     return fetch(H.resolve("content/gallery.json"), { cache: "no-cache" }).then(function (r) {
       if (!r.ok) throw new Error(r.status); return r.json();
     }).then(function (d) {
-      return (d && d.albums || []).filter(function (a) { return a && a.photos && a.photos.length; });
+      // album có nhóm (groups): gộp ảnh các nhóm, mỗi ảnh nhớ tên nhóm; nhóm chưa có ảnh thì bỏ
+      return (d && d.albums || []).map(function (a) {
+        if (!a || !a.groups) return a;
+        var gs = a.groups.filter(function (g) { return g && g.photos && g.photos.length; });
+        var ps = [];
+        gs.forEach(function (g) { g.photos.forEach(function (p) { ps.push({ src: p.src, thumb: p.thumb, caption: p.caption, group: g.title }); }); });
+        return { id: a.id, title: a.title, note: a.note, groups: gs, photos: ps };
+      }).filter(function (a) { return a && a.photos && a.photos.length; });
     });
   }
   function thumbOf(p) { return p.thumb || String(p.src).replace(/\.(webp|jpe?g|png)$/i, "-t.$1"); }
@@ -66,7 +73,7 @@
   }
   function flat(albums) {
     var out = [];
-    albums.forEach(function (a) { a.photos.forEach(function (p) { out.push({ src: p.src, thumb: p.thumb, caption: p.caption, album: a.title }); }); });
+    albums.forEach(function (a) { a.photos.forEach(function (p) { out.push({ src: p.src, thumb: p.thumb, caption: p.caption, album: a.title + (p.group ? " · " + p.group : "") }); }); });
     return out;
   }
 
@@ -78,7 +85,10 @@
       if (!all.length) return;
       // theo thứ tự sự kiện (thứ tự album trong gallery.json): mỗi album 2 ảnh đầu, còn chỗ thì lấy thêm theo thứ tự
       var PER = 2, pick = [], rest = [];
-      albums.forEach(function (a) { flat([a]).forEach(function (p, k) { (k < PER ? pick : rest).push(p); }); });
+      albums.forEach(function (a) {
+        var seen = {};
+        flat([a]).forEach(function (p) { var k = seen[p.album] = (seen[p.album] || 0) + 1; (k <= PER ? pick : rest).push(p); });
+      });
       pick = pick.slice(0, STRIP);
       if (pick.length < STRIP) {
         var want = pick.concat(rest.slice(0, STRIP - pick.length)).map(function (p) { return p.src; });
@@ -105,7 +115,12 @@
       page.innerHTML = chips + albums.map(function (a, n) {
         return '<section class="ga-album" id="ga-' + esc(a.id) + '"><h2>' + esc(a.title) + ' <span class="ga-n">' + a.photos.length + " ảnh</span></h2>" +
           (a.note ? '<p class="ga-note">' + esc(a.note) + "</p>" : "") +
-          '<div class="ga-grid" data-a="' + n + '">' + a.photos.map(tile).join("") + "</div></section>";
+          (a.groups ? a.groups.map(function (g) {
+            var start = a.photos.indexOf(a.photos.filter(function (p) { return p.group === g.title; })[0]);
+            return '<h3 class="ga-sub">' + esc(g.title) + ' <span class="ga-n">' + g.photos.length + " ảnh</span></h3>" +
+              (g.note ? '<p class="ga-note">' + esc(g.note) + "</p>" : "") +
+              '<div class="ga-grid" data-a="' + n + '">' + g.photos.map(function (p, i) { return tile(p, start + i); }).join("") + "</div>";
+          }).join("") : '<div class="ga-grid" data-a="' + n + '">' + a.photos.map(tile).join("") + "</div>") + "</section>";
       }).join("");
       H.$all(".ga-grid", page).forEach(function (g) { bind(g, flat([albums[+g.dataset.a]])); });
     }).catch(function () {

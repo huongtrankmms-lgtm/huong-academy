@@ -1152,3 +1152,5 @@ button.ml-row:hover { border-color: var(--lime); }
 .ga-prev { left: 12px; } .ga-next { right: 12px; }
 .ga-nav[hidden] { display: none; }
 @media (max-width: 600px) { .ga-nav { width: 46px; height: 46px; font-size: 1.8rem; } .ga-fig { inset: 60px 6px 12px; } }
+.ga-sub { font-size: clamp(1.15rem, 2vw, 1.4rem); text-transform: uppercase; letter-spacing: .04em; color: var(--lime); margin: 26px 0 6px; }
+.ga-sub .ga-n { color: var(--text-2); }

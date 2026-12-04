@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Thêm ảnh vào THƯ VIỆN ẢNH.
 Cách dùng:  python3 tools/gallery/them-anh.py <album-id> <ảnh1> [ảnh2 ...]
-  album-id: in-7 | fujifilm | posm-sv (hoặc id mới; album mới thì thêm --ten "TÊN ALBUM")
+  album-id (id nhóm): in-7 | fujifilm | trien-lam | posm-sv (lớp 1) | posm-sv-2 (lớp 2)
+  (id mới: thêm --ten "TÊN ALBUM" → tạo album riêng ở cuối)
 Mỗi ảnh: xoay đúng chiều, BỎ thông tin ẩn (vị trí GPS, máy chụp), thu nhỏ:
   ảnh lớn  assets/img/gallery-<album>-NN.webp   (cạnh dài 1600px)
   ảnh nhỏ  assets/img/gallery-<album>-NN-t.webp (cạnh dài 560px)
@@ -24,7 +25,8 @@ def main(argv):
     if len(argv) < 2: sys.exit(__doc__)
     aid, files = argv[0], argv[1:]
     data = json.load(open(GJ, encoding="utf-8"))
-    alb = next((a for a in data["albums"] if a["id"] == aid), None)
+    every = [g for a in data["albums"] for g in ([a] + a.get("groups", []))]
+    alb = next((a for a in every if a["id"] == aid and "groups" not in a), None)
     if not alb:
         if not name: sys.exit("Album mới: thêm --ten \"TÊN ALBUM\"")
         alb = {"id": aid, "title": name.upper(), "note": "", "photos": []}; data["albums"].append(alb)
