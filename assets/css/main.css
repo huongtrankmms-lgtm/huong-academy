@@ -977,3 +977,8 @@ html[data-page="bai-tap"] #f-course .chip { white-space: normal; text-align: lef
 .gv-task-hint a { color: var(--lime); font-weight: 700; }
 .gv-all { margin-top: 18px; border: 1px solid var(--line-strong); border-radius: 16px; padding: 4px 16px 16px; }
 .gv-all > summary { cursor: pointer; padding: 12px 0 8px; font-weight: 700; letter-spacing: 0.06em; color: var(--lime); }
+/* Phụ đề tiếng Việt tự làm (video XU HƯỚNG): 1 câu, chữ to, nền tối, nằm dưới khung video */
+.vsub { min-height: 3.6em; margin-top: 8px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 1.12rem; line-height: 1.45; }
+.vsub .vsub-t { display: inline-block; max-width: 100%; padding: 8px 16px; border-radius: 10px; background: #000; color: #fff; font-weight: 600; opacity: 0; transition: opacity .15s; }
+.vsub.on .vsub-t { opacity: 1; }
+@media (max-width: 600px) { .vsub { font-size: 1rem; min-height: 4.4em; } }
