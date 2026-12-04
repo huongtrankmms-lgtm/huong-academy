@@ -274,9 +274,15 @@
       var tk = task(r.nhiem_vu); if (tk) L.task = tk;
       lessons[cid + "/" + lid] = L;
     });
+    var trends = []; // tab TAI_LIEU, cột ma_mon = "xu-huong": khu XU HƯỚNG ở Trang chủ (video YouTube hoặc link bài viết)
     tlRows.forEach(function (r) {
       var cid = slug(r.ma_mon), url = (r.link || "").trim();
       if (!url) return;
+      if (/^xu[\s_-]*h(ư|u)(ớ|o)ng$/.test(cid)) {
+        if (!/^(không|khong|ẩn|no)$/i.test(String(r.hien || "").trim()))
+          trends.push({ type: typeOf(r.loai, url) === "video" ? "video" : "link", title: r.tieu_de || "", url: url, note: r.ghi_chu || "" });
+        return;
+      }
       var kind = typeOf(r.loai, url), title = r.tieu_de || "Tài liệu", note = r.ghi_chu || "";
       // Tài liệu thuộc bài chưa mở (cột so_bai, ghi chú "Bài N", hoặc là slide của bài khóa): hiện 🔒 Chưa mở, không xem/tải.
       // (Máy sinh viên vốn không nhận các dòng này từ cổng; máy giảng viên nhận đủ nhưng cũng thấy khóa như sinh viên.)
@@ -323,7 +329,7 @@
     courses.forEach(function (c) {
       c.lessons = detail[c.id].chapters.reduce(function (n, ch) { return n + ch.lessons.length; }, 0);
     });
-    return { courses: courses, detail: detail, lessons: lessons, media: media, assignments: assignments, notices: (t.THONG_BAO || []).filter(function (r) { return r && r.noi_dung; }) };
+    return { courses: courses, detail: detail, lessons: lessons, media: media, assignments: assignments, notices: (t.THONG_BAO || []).filter(function (r) { return r && r.noi_dung; }), trends: trends.reverse() };
   }
 
   var dataPromise = null;

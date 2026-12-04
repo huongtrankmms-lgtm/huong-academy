@@ -916,3 +916,12 @@ div.lesson-link.locked { cursor: default; opacity: .75; }
 @media (max-width: 520px) { .st-switch button { padding: 8px 8px; letter-spacing: 0.01em; font-size: 0.76rem; } }
 .pin-show .ps-link { max-width: 1100px; overflow-wrap: anywhere; }
 .pin-show .ps-url { font-size: clamp(1.1rem, 2.4vw, 1.8rem); color: #1558C9; user-select: all; }
+
+/* Khu XU HƯỚNG ở Trang chủ: hàng thẻ trượt ngang (điện thoại vuốt, máy tính thấy 3 thẻ) */
+.trend-row { display: grid; grid-auto-flow: column; grid-auto-columns: min(80%, 340px); gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 14px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--blue-2) transparent; }
+.trend-row > .trend-card { scroll-snap-align: start; }
+@media (min-width: 960px) { .trend-row { grid-auto-columns: calc((100% - 36px) / 3); } }
+.trend-card { text-decoration: none; }
+.trend-card .thumb .trend-play { position: absolute; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: rgba(3, 4, 7, .6); color: var(--lime); border: 2px solid var(--lime); }
+.trend-card .thumb .trend-play svg { width: 24px; height: 24px; }
+.trend-card .body b { text-transform: uppercase; letter-spacing: .03em; }

@@ -55,9 +55,41 @@
     }).catch(function () {});
   }
 
+  // Khu XU HƯỚNG: các dòng tab TAI_LIEU có ma_mon = xu-huong (video YouTube hoặc link bài viết). Dòng mới nhất (cuối Sheet) hiện đầu tiên.
+  function renderTrends() {
+    var sec = H.$("#trends"), row = H.$("#trend-row");
+    if (!sec || !row || !window.HA_SHEET || !window.HA_SHEET.load) return;
+    window.HA_SHEET.load().then(function (d) {
+      var list = (d && d.trends || []).filter(function (t) { return t.type === "link" || H.youtubeId(t.url); });
+      if (!list.length) { sec.hidden = true; return; }
+      row.innerHTML = list.map(function (t, i) {
+        if (t.type === "video") {
+          var id = H.youtubeId(t.url);
+          return '<button class="card media-card trend-card" type="button" data-t="' + i + '">' +
+            '<span class="thumb"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg"><span class="trend-play">' + I.play + '</span><span class="type tag tag-gold">Video</span></span>' +
+            '<span class="body"><b>' + esc(t.title) + "</b>" + (t.note ? "<small>" + esc(t.note) + "</small>" : "") + "</span></button>";
+        }
+        var host = ""; try { host = new URL(t.url).hostname.replace(/^www\./, ""); } catch (e) {}
+        return '<a class="card media-card trend-card" href="' + esc(t.url) + '" target="_blank" rel="noopener">' +
+          '<span class="thumb"><span class="ph">' + I.book + '</span><span class="type tag tag-gold">Bài viết</span></span>' +
+          '<span class="body"><b>' + esc(t.title) + "</b><small>" + esc(t.note || host) + (t.note && host ? " · " + esc(host) : "") + " ↗</small></span></a>";
+      }).join("");
+      H.$all(".trend-card .thumb img", row).forEach(function (img) { img.addEventListener("error", function () { img.remove(); }); });
+      row.onclick = function (e) {
+        var b = e.target.closest("[data-t]"); if (!b) return;
+        var t = list[+b.dataset.t];
+        H.modal(t.title, H.videoHTML({ title: t.title, youtube: t.url, source: t.note || "YouTube", vi: true }));
+        H.bindVideos(H.$("#ha-modal"));
+        var f = H.$("#ha-modal .video-facade"); if (f) f.click();
+      };
+      sec.hidden = false;
+    }).catch(function () { sec.hidden = true; });
+  }
+
   function render(home, courses) {
     renderHero(home.hero || {});
     renderNotices();
+    renderTrends();
     courseEl.innerHTML = courses.length ? courses.map(H.courseCard).join("") :
       '<div class="state"><h3>Chưa có lớp học nào</h3><p>Giảng viên thêm môn trong file content/courses.json.</p></div>';
     H.done(courseEl);

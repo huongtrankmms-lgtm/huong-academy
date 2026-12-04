@@ -370,7 +370,7 @@
     if (!id) {
       return '<div class="inline-error" role="alert">' + I.alert + "<span>Link video “" + esc(v.title || "") + "” không đúng định dạng YouTube. Giảng viên kiểm tra lại link trong file nội dung.</span></div>";
     }
-    return '<div class="video" data-yt="' + id + '" data-title="' + esc(v.title || "") + '">' +
+    return '<div class="video" data-yt="' + id + '" data-title="' + esc(v.title || "") + '"' + (v.vi ? ' data-vi="1"' : "") + '>' +
       (v.sample ? '<span class="tag tag-sample video-sample">Nội dung mẫu</span>' : "") +
       '<button class="video-facade" type="button" aria-label="Phát video: ' + esc(v.title || "") + '">' +
         '<img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg">' +
@@ -395,7 +395,11 @@
         Music.pauseForMedia();
         var id = box.getAttribute("data-yt");
         var f = document.createElement("iframe");
-        f.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1&modestbranding=1";
+        var vi = box.getAttribute("data-vi") === "1";
+        // video XU HƯỚNG: bật phụ đề, ưu tiên tiếng Việt; nếu video chỉ có phụ đề tiếng Anh thì nhờ YouTube tự dịch sang tiếng Việt
+        f.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1&modestbranding=1" +
+          (vi ? "&cc_load_policy=1&cc_lang_pref=vi&hl=vi&enablejsapi=1&origin=" + encodeURIComponent(location.origin) : "");
+        if (vi) viCaptions(f);
         f.title = box.getAttribute("data-title") || "Video YouTube";
         f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
         f.allowFullscreen = true;
@@ -404,6 +408,19 @@
         box.appendChild(f);
       });
     });
+  }
+
+  // Gửi lệnh cho trình phát YouTube: phụ đề tiếng Việt (tự dịch). Gửi vài lần vì trình phát cần thời gian khởi động.
+  function viCaptions(f) {
+    var n = 0, cmd = function (func, args) {
+      try { f.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: args || [] }), "*"); } catch (e) {}
+    };
+    var t = setInterval(function () {
+      if (!f.isConnected || ++n > 10) { clearInterval(t); return; }
+      try { f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"); } catch (e) {}
+      cmd("loadModule", ["captions"]);
+      cmd("setOption", ["captions", "track", { languageCode: "en", translationLanguage: { languageCode: "vi", languageName: "Vietnamese" } }]);
+    }, 1500);
   }
 
   /* ---------- PDF: file trong repo hoặc Google Drive ---------- */
