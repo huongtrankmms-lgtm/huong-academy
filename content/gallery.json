@@ -18,6 +18,17 @@
           ]
         },
         {
+          "id": "trien-lam",
+          "title": "TRIỂN LÃM IN QUỐC TẾ · TRUNG QUỐC",
+          "note": "Năm 2026: cập nhật công nghệ in và bao bì mới tại triển lãm quốc tế ở Trung Quốc.",
+          "photos": [
+            {
+              "src": "assets/img/gallery-trien-lam-01.webp",
+              "caption": "Giữa các gian máy in của Heidelberg, Konica Minolta và Esko tại triển lãm."
+            }
+          ]
+        },
+        {
           "id": "fujifilm",
           "title": "FUJIFILM",
           "note": "Ngày 11/11/2026: tham quan showroom và giao lưu với đội ngũ Fujifilm về in ảnh và màu sắc.",
@@ -47,17 +58,6 @@
               "caption": "Nhân viên Fujifilm giới thiệu các mẫu in nghệ thuật và giải thưởng in sáng tạo."
             }
           ]
-        },
-        {
-          "id": "trien-lam",
-          "title": "TRIỂN LÃM IN QUỐC TẾ · TRUNG QUỐC",
-          "note": "Năm 2026: cập nhật công nghệ in và bao bì mới tại triển lãm quốc tế ở Trung Quốc.",
-          "photos": [
-            {
-              "src": "assets/img/gallery-trien-lam-01.webp",
-              "caption": "Giữa các gian máy in của Heidelberg, Konica Minolta và Esko tại triển lãm."
-            }
-          ]
         }
       ]
     },
@@ -76,24 +76,8 @@
               "caption": "CLEAR: kệ hàng, trạm photobooth và cổng vòm \"Tự tin là chính mình\", có đèn LED."
             },
             {
-              "src": "assets/img/gallery-posm-sv-02.webp",
-              "caption": "COMFORT: wobbler giảm giá, \"tủ đồ cảm xúc\" chọn hương và kệ quầy có đèn."
-            },
-            {
               "src": "assets/img/gallery-posm-sv-03.webp",
               "caption": "DOWNY \"FLYING TO THE MOON\": kệ sản phẩm, poster, standee và bảng tròn cùng một chủ đề."
-            },
-            {
-              "src": "assets/img/gallery-posm-sv-04.webp",
-              "caption": "HEAD & SHOULDERS: cổng vòm trưng bày, hộp \"Before\" và các wobbler \"Sảng khoái -3°C\"."
-            },
-            {
-              "src": "assets/img/gallery-posm-sv-05.webp",
-              "caption": "CHIN-SU: kệ \"World Cup 2026\", shelf talker, wobbler \"Mua 2 tặng 1\" và dán sàn hình bàn chân."
-            },
-            {
-              "src": "assets/img/gallery-posm-sv-06.webp",
-              "caption": "PEPSI: kệ tầng \"Phá tan cái nóng\", poster, dán sàn và shelf strip \"Uống đi mát lạnh nè\"."
             },
             {
               "src": "assets/img/gallery-posm-sv-07.webp",
