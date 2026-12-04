@@ -49,6 +49,10 @@
       "note": "Một số sản phẩm POSM sinh viên làm gần đây.",
       "photos": [
         {
+          "src": "assets/img/gallery-posm-sv-02.webp",
+          "caption": "Mô hình POSM cho Downy: kệ trưng bày tại quầy và kiosk giữa lối đi."
+        },
+        {
           "src": "assets/img/gallery-posm-sv-01.webp",
           "caption": "Góc trưng bày POSM sinh viên tự làm cho các nhãn hàng: kệ lon nước, standee, mô hình quầy kệ."
         }
