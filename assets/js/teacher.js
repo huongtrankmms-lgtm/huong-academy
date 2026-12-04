@@ -673,8 +673,17 @@
         var on = !d.published, btn = e.target;
         var hours = (acts.querySelector("[data-hours]") || {}).value || "48";
         if (on && !window.confirm("Công bố điểm? Mỗi sinh viên chỉ xem được ĐIỂM CỦA MÌNH bằng MSSV + mã biên nhận. Sinh viên được gửi thắc mắc trong " + hours + " giờ, sau đó điểm được chốt.")) return;
+        // Công bố: tự đăng thông báo "Đã có điểm" lên trang chủ + chép sẵn tin cho nhóm Zalo
+        var ann = "Đã có điểm " + (t.tieu_de || id) + ". Xem điểm bằng MSSV + mã biên nhận. Thắc mắc gửi qua form trong " + hours + " giờ, không nhắn tin riêng.";
+        var annLink = STUDENT_URL + "bai-tap/nop.html#xem-diem", copied = Promise.resolve(false);
+        if (on && window.HA_ANNOUNCE) { var zt = window.HA_ANNOUNCE.zaloText(ann, annLink); copied = (navigator.clipboard ? navigator.clipboard.writeText(zt).then(function () { return true; }, function () { return false; }) : Promise.resolve(false)); }
         btn.disabled = true;
         gate("publish", "&task=" + encodeURIComponent(id) + "&on=" + (on ? 1 : 0) + "&hours=" + hours).then(function (x) {
+          if (on && x.published && window.HA_ANNOUNCE) {
+            window.HA_ANNOUNCE.add(ann, annLink).then(function () {
+              return copied.then(function (ok) { H.toast("Đã đăng thông báo \"Đã có điểm\" lên trang chủ." + (ok ? " Tin nhắn cho nhóm Zalo đã được chép, chỉ cần dán." : ""), "ok"); });
+            }, function (e3) { H.toast("Đã công bố điểm nhưng chưa đăng được thông báo: " + e3.message, "err"); });
+          }
           d.published = x.published; d.win = x.win || null; var tt = taskOf(id); if (tt) tt.published = x.published;
           var hl = acts.querySelector(".gv-hours"); if (hl) hl.hidden = !!x.published;
           btn.disabled = false; btn.textContent = x.published ? "ẨN ĐIỂM" : "CÔNG BỐ ĐIỂM"; btn.className = "btn btn-" + (x.published ? "ghost" : "lime") + " btn-sm";
