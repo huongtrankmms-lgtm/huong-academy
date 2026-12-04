@@ -451,7 +451,7 @@
       var tick = setInterval(function () {
         if (!f.isConnected) { clearInterval(tick); window.removeEventListener("message", onMsg); bar.remove(); return; }
         var now = state === 1 ? cur + (Date.now() - at) / 1000 * rate : cur, s = "";
-        if (!ad) for (var k = 0; k < cues.length; k++) { if (now >= cues[k][0] && now < cues[k][1]) { s = cues[k][2]; break; } }
+        if (!ad && at && state >= 1 && state <= 3) for /* quảng cáo: YouTube không báo giờ, nên không hiện phụ đề */ (var k = 0; k < cues.length; k++) { if (now >= cues[k][0] && now < cues[k][1]) { s = cues[k][2]; break; } }
         if (s !== shown) { shown = s; txt.textContent = s; bar.classList.toggle("on", !!s); }
       }, 200);
     }).catch(function () {});
