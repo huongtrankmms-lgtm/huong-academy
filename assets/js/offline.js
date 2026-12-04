@@ -79,7 +79,7 @@
   function gate(op, extra, opt) { return window.HA_SHEET.fetchGate(op, extra, 3, opt || { timeout: 30000 }); }
 
   /* ---------- 4) lưu sẵn mọi thứ trên máy giảng viên ---------- */
-  var PAGES = ["index.html", "404.html", "courses/index.html", "courses/course.html", "courses/lesson.html", "media/index.html", "xu-huong/index.html",
+  var PAGES = ["index.html", "404.html", "courses/index.html", "courses/course.html", "courses/lesson.html", "media/index.html", "xu-huong/index.html", "thu-vien-anh/index.html",
     "diem-danh/index.html", "bai-tap/index.html", "bai-tap/nop.html", "games/index.html", "games/play.html", "games/vong-quay.html",
     "games/dua-vit.html", "games/bang-xep-hang.html", "games/chuyen-doi.html", "timer/index.html", "giao-vien/index.html", "present/index.html"];
   var ST = "ha.offState";
@@ -125,7 +125,7 @@
       }).then(function () {
         step(0.4);
         ["content/courses.json", "content/home.json", "content/media.json", "content/games.json", "content/assignments.json",
-          "content/printing.json", "content/packaging.json", "content/posm.json", "assets/audio/timer-end.mp3", "assets/audio/bg-music.mp3",
+          "content/printing.json", "content/packaging.json", "content/posm.json", "content/gallery.json", "assets/audio/timer-end.mp3", "assets/audio/bg-music.mp3",
           "favicon.ico", "manifest.webmanifest"].forEach(function (p) { add(BASE + p); });
         // tải file JS/CSS/JSON rồi tìm thêm ảnh, nhạc bên trong
         var more = [];

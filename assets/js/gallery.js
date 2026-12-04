@@ -1,0 +1,113 @@
+/* THƯ VIỆN ẢNH: dải ảnh nhỏ ở Trang chủ (#gallery) + trang thu-vien-anh/ (tất cả album).
+   Dữ liệu: content/gallery.json. Album chưa có ảnh thì không hiện; không có ảnh nào thì cả khu ẩn.
+   Bấm ảnh → xem to toàn màn hình, nút ‹ › hoặc vuốt để qua ảnh khác, phím ← → Esc. */
+(function () {
+  "use strict";
+  var H = window.HA, I = H.icons, esc = H.esc;
+  var STRIP = 8; // số ảnh ở Trang chủ
+
+  function load() {
+    return fetch(H.resolve("content/gallery.json"), { cache: "no-cache" }).then(function (r) {
+      if (!r.ok) throw new Error(r.status); return r.json();
+    }).then(function (d) {
+      return (d && d.albums || []).filter(function (a) { return a && a.photos && a.photos.length; });
+    });
+  }
+  function thumbOf(p) { return p.thumb || String(p.src).replace(/\.(webp|jpe?g|png)$/i, "-t.$1"); }
+  function tile(p, i) {
+    return '<button class="ga-tile" type="button" data-i="' + i + '" aria-label="Xem ảnh lớn' + (p.caption ? ": " + esc(p.caption) : "") + '">' +
+      '<img loading="lazy" decoding="async" src="' + esc(H.resolve(thumbOf(p))) + '" alt="' + esc(p.caption || "") + '"></button>';
+  }
+
+  /* ---- xem ảnh lớn ---- */
+  var box, list = [], cur = 0, tx = null;
+  function build() {
+    box = document.createElement("div");
+    box.className = "ga-box"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Xem ảnh");
+    box.innerHTML = '<div class="ga-top"><span class="ga-count"></span><button class="icon-btn ga-x" type="button" aria-label="Đóng">' + I.close + "</button></div>" +
+      '<button class="ga-nav ga-prev" type="button" aria-label="Ảnh trước">‹</button>' +
+      '<figure class="ga-fig"><img alt=""><figcaption></figcaption></figure>' +
+      '<button class="ga-nav ga-next" type="button" aria-label="Ảnh sau">›</button>';
+    document.body.appendChild(box);
+    box.querySelector(".ga-x").onclick = close;
+    box.querySelector(".ga-prev").onclick = function () { show(cur - 1); };
+    box.querySelector(".ga-next").onclick = function () { show(cur + 1); };
+    box.addEventListener("click", function (e) { if (e.target === box || e.target.classList.contains("ga-fig")) close(); });
+    box.addEventListener("touchstart", function (e) { tx = e.touches[0].clientX; }, { passive: true });
+    box.addEventListener("touchend", function (e) {
+      if (tx === null) return; var dx = e.changedTouches[0].clientX - tx; tx = null;
+      if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1));
+    });
+    document.addEventListener("keydown", function (e) {
+      if (!box.classList.contains("open")) return;
+      if (e.key === "Escape") close(); else if (e.key === "ArrowLeft") show(cur - 1); else if (e.key === "ArrowRight") show(cur + 1);
+    });
+  }
+  function show(i) {
+    cur = (i + list.length) % list.length;
+    var p = list[cur], img = box.querySelector(".ga-fig img");
+    img.src = H.resolve(p.src); img.alt = p.caption || "";
+    box.querySelector("figcaption").textContent = p.caption || "";
+    box.querySelector(".ga-count").textContent = (p.album ? p.album + " · " : "") + (cur + 1) + " / " + list.length;
+    var many = list.length > 1;
+    box.querySelector(".ga-prev").hidden = !many; box.querySelector(".ga-next").hidden = !many;
+    // tải trước ảnh kế tiếp cho mượt
+    if (many) { var n = new Image(); n.src = H.resolve(list[(cur + 1) % list.length].src); }
+  }
+  function open(photos, i) {
+    if (!box) build();
+    list = photos; show(i);
+    box.classList.add("open"); document.body.style.overflow = "hidden";
+    box.querySelector(".ga-x").focus();
+  }
+  function close() { box.classList.remove("open"); document.body.style.overflow = ""; }
+  function bind(host, photos) {
+    host.addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (b) open(photos, +b.dataset.i); });
+  }
+  function flat(albums) {
+    var out = [];
+    albums.forEach(function (a) { a.photos.forEach(function (p) { out.push({ src: p.src, thumb: p.thumb, caption: p.caption, album: a.title }); }); });
+    return out;
+  }
+
+  /* ---- Trang chủ: dải ảnh nhỏ ---- */
+  var sec = H.$("#gallery");
+  if (sec) {
+    load().then(function (albums) {
+      var all = flat(albums);
+      if (!all.length) return;
+      // lấy lần lượt từ mỗi album để dải ảnh có đủ các chuyến
+      var pick = [], k = 0;
+      while (pick.length < Math.min(STRIP, all.length)) {
+        albums.forEach(function (a) { if (a.photos[k] && pick.length < STRIP) pick.push(flat([a])[k]); });
+        k++;
+      }
+      var row = H.$("#gallery-strip", sec);
+      row.innerHTML = pick.map(tile).join("");
+      bind(row, pick);
+      H.$("#gallery-more", sec).innerHTML = '<a class="btn btn-lime" href="' + H.url("thu-vien-anh/index.html") + '">XEM THƯ VIỆN ẢNH (' + all.length + ")" + I.arrow + "</a>";
+      sec.hidden = false;
+    }).catch(function () {});
+  }
+
+  /* ---- trang thu-vien-anh/ ---- */
+  var page = H.$("#gallery-page");
+  if (page) {
+    H.showLoading(page, "Đang tải ảnh…");
+    load().then(function (albums) {
+      H.done(page);
+      if (!albums.length) { page.innerHTML = '<div class="state"><h3>CHƯA CÓ ẢNH</h3><p>Ảnh sẽ được cập nhật sau.</p></div>'; return; }
+      var chips = albums.length > 1 ? '<div class="chip-scroll ga-jump">' + albums.map(function (a) {
+        return '<a class="chip" href="#ga-' + esc(a.id) + '">' + esc(a.title) + " (" + a.photos.length + ")</a>";
+      }).join("") + "</div>" : "";
+      page.innerHTML = chips + albums.map(function (a, n) {
+        return '<section class="ga-album" id="ga-' + esc(a.id) + '"><h2>' + esc(a.title) + ' <span class="ga-n">' + a.photos.length + " ảnh</span></h2>" +
+          (a.note ? '<p class="ga-note">' + esc(a.note) + "</p>" : "") +
+          '<div class="ga-grid" data-a="' + n + '">' + a.photos.map(tile).join("") + "</div></section>";
+      }).join("");
+      H.$all(".ga-grid", page).forEach(function (g) { bind(g, flat([albums[+g.dataset.a]])); });
+    }).catch(function () {
+      H.showError(page, "Không tải được thư viện ảnh. Kiểm tra mạng rồi tải lại trang.");
+    });
+  }
+})();

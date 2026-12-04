@@ -1,0 +1,23 @@
+{
+  "_huong_dan": "Thư viện ảnh. Ảnh nằm ở assets/img/gallery-<album>-NN.webp (ảnh lớn) và -NN-t.webp (ảnh nhỏ). Album chưa có ảnh thì tự ẩn. Thêm album: chép một khối { } mới. Không ghi tên sinh viên nếu chưa được đồng ý.",
+  "albums": [
+    {
+      "id": "in-7",
+      "title": "THAM QUAN IN 7",
+      "note": "Chuyến tham quan công ty in.",
+      "photos": []
+    },
+    {
+      "id": "fujifilm",
+      "title": "THAM QUAN FUJIFILM",
+      "note": "Chuyến tham quan Fujifilm.",
+      "photos": []
+    },
+    {
+      "id": "posm-sv",
+      "title": "SẢN PHẨM POSM CỦA SINH VIÊN",
+      "note": "Một số sản phẩm POSM sinh viên làm gần đây.",
+      "photos": []
+    }
+  ]
+}
