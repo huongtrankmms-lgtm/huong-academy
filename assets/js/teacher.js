@@ -102,6 +102,48 @@
   function dashTile(id, target, label) {
     return '<a class="gv-dt" href="#' + target + '" id="gv-dt-' + id + '"><b class="gv-dt-n">…</b><span>' + esc(label) + "</span></a>";
   }
+  /* ---------- THÔNG BÁO CHO LỚP: lưu vào tab THONG_BAO (cổng: op notice) + chép tin cho Zalo ---------- */
+  var NOTICE_TPL = [
+    ["Đổi lịch học", "ĐỔI LỊCH HỌC: "],
+    ["Lịch thi", "LỊCH THI: "],
+    ["Đã có điểm", "ĐÃ CÓ ĐIỂM: "]
+  ];
+  function zaloText(text, link) { return "[HUONG ACADEMY] " + text + "\nXem: " + (link || STUDENT_URL); }
+  function copyText(t) {
+    try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return false; }); } catch (e) {}
+    return Promise.resolve(false);
+  }
+  // Dùng chung cho phần khác (vd. CÔNG BỐ ĐIỂM): HA_ANNOUNCE.add("Đã có điểm …", link?) → Promise
+  function addAnnouncement(text, link) {
+    return gate("notice", "&text=" + encodeURIComponent(text) + (link ? "&link=" + encodeURIComponent(link) : ""));
+  }
+  window.HA_ANNOUNCE = { add: addAnnouncement, zaloText: zaloText };
+  function bindNotice() {
+    var ta = document.getElementById("gv-notice-text"), go = document.getElementById("gv-notice-go"), out = document.getElementById("gv-notice-out");
+    if (!ta) return;
+    H.$all("[data-tpl]", root).forEach(function (b) {
+      b.addEventListener("click", function () { var t = NOTICE_TPL[Number(b.dataset.tpl)][1]; if (ta.value.indexOf(t) !== 0) ta.value = t + ta.value; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
+    });
+    go.addEventListener("click", function () {
+      var text = ta.value.replace(/\s+/g, " ").trim();
+      if (!text) { H.toast("Cô gõ nội dung thông báo trước nhé", "err"); ta.focus(); return; }
+      var msg = zaloText(text);
+      var copied = copyText(msg); // chép ngay lúc bấm (trình duyệt chỉ cho chép khi vừa bấm)
+      go.disabled = true; go.textContent = "ĐANG ĐĂNG…";
+      addAnnouncement(text).then(function () {
+        ta.value = "";
+        if (window.HA_SHEET) window.HA_SHEET.clearCache();
+        return copied.then(function (ok) {
+          out.hidden = false;
+          out.innerHTML = "✅ Đã đăng lên Trang chủ. " + (ok ? "<b>Tin Zalo đã được chép</b>: mở nhóm lớp, nhấn giữ ô chat → Dán." : "Chép tin này dán vào nhóm Zalo:") +
+            '<span class="gv-notice-msg">' + esc(msg).replace(/\n/g, "<br>") + '</span><button type="button" class="btn btn-ghost btn-sm" id="gv-notice-copy">CHÉP LẠI TIN ZALO</button>';
+          document.getElementById("gv-notice-copy").onclick = function () { copyText(msg).then(function (k) { if (k) H.toast("Đã chép tin Zalo"); else window.prompt("Sao chép tin này:", msg); }); };
+          H.toast("Đã đăng thông báo", "ok");
+        });
+      }).catch(function (e) { H.toast("Chưa đăng được: " + e.message, "err"); })
+        .then(function () { go.disabled = false; go.textContent = "📣 ĐĂNG THÔNG BÁO"; });
+    });
+  }
   function setTile(id, text) { var b = document.getElementById("gv-dt-" + id); if (b) b.querySelector(".gv-dt-n").textContent = text; }
 
   function render() {
@@ -111,6 +153,14 @@
           dashTile("today", "gv-qr-box", "có mặt hôm nay") + dashTile("open", "gv-lessons", "bài mở cả lớp") +
           dashTile("games", "gv-games-box", "bộ game đang mở") + dashTile("subs", "gv-tasks", "bài đang mở nộp") +
         "</div></div>" +
+      '<div class="gv-notice card" id="gv-notice-box"><span class="eyebrow">Thông báo cho lớp</span>' +
+        '<p class="muted" style="margin:6px 0 10px">Gõ 1 dòng rồi bấm ĐĂNG: thông báo hiện ở đầu Trang chủ của sinh viên, và tin nhắn cho nhóm Zalo được chép sẵn, cô chỉ cần dán vào nhóm lớp.</p>' +
+        '<div class="btn-row gv-notice-tpl">' + NOTICE_TPL.map(function (t, i) { return '<button type="button" class="btn btn-ghost btn-sm" data-tpl="' + i + '">' + esc(t[0]) + "</button>"; }).join("") + "</div>" +
+        '<textarea id="gv-notice-text" rows="2" maxlength="300" placeholder="Ví dụ: Thứ 5 tuần này nghỉ, học bù sáng thứ 7 phòng A305"></textarea>' +
+        '<div class="btn-row"><button type="button" class="btn btn-lime" id="gv-notice-go">📣 ĐĂNG THÔNG BÁO</button>' +
+        '<a class="btn btn-ghost" target="_blank" rel="noopener" href="' + esc(LINKS[0].href) + '">SỬA / ẨN TRONG SHEET</a></div>' +
+        '<p class="gv-notice-out" id="gv-notice-out" hidden></p>' +
+      "</div>" +
       '<div class="gv-edit card"><span class="eyebrow">Sửa nội dung</span><div class="gv-edit-row">' +
         EDIT.map(function (e) { return '<a class="gv-edit-btn" target="_blank" rel="noopener" href="' + esc(e.href) + '"><span aria-hidden="true">' + e.icon + "</span>" + esc(e.label) + "</a>"; }).join("") +
       "</div></div>" +
@@ -166,6 +216,7 @@
     var dur = document.getElementById("gv-dur");
     dur.value = H.store.get("gvDur", "60"); dur.onchange = function () { H.store.set("gvDur", dur.value); };
     document.getElementById("gv-task-reload").addEventListener("click", loadTasks);
+    bindNotice();
     document.getElementById("gv-dash-reload").addEventListener("click", function () { loadState(); loadTasks(); loadToday(); loadGames(); });
     document.getElementById("gv-game-reload").addEventListener("click", loadGames);
     loadState();

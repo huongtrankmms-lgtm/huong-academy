@@ -72,6 +72,7 @@ function doGet(e) {
       case 'subs': teacherOnly_(who); return json_(subs_(p.task));
       case 'grade': teacherOnly_(who); return json_(grade_(p.id, p.diem, p.nx));
       case 'delsub': teacherOnly_(who); return json_(delSub_(p.id));
+      case 'notice': teacherOnly_(who); return json_(addNotice_(p.text, p.link));
       case 'publish': teacherOnly_(who); return json_(publish_(p.task, p.on, p.hours));
     }
     return json_({ error: 'op?' });
@@ -451,11 +452,31 @@ function taskOpen_(who, f, r) {
   return !!key && can_(who, f, key);
 }
 
-// Tab THONG_BAO (không bắt buộc): noi_dung | ngay | hien. Ghi "Không" ở cột hien để tắt một dòng.
+// Tab THONG_BAO (không bắt buộc): noi_dung | ngay | hien | link. Ghi "Không" ở cột hien để tắt một dòng.
+// Dòng trên cùng = mới nhất (Bảng điều khiển chèn thông báo mới vào ngay dưới dòng tiêu đề).
 function notices_(rows) {
   return (rows || []).filter(function (r) {
     return String(r.noi_dung || '').trim() && !/^(không|khong|no)$/i.test(String(r.hien || '').trim());
-  }).slice(0, 3).map(function (r) { return { noi_dung: r.noi_dung, ngay: r.ngay || '' }; });
+  }).slice(0, 3).map(function (r) { return { noi_dung: r.noi_dung, ngay: r.ngay || '', link: /^https:\/\//i.test(String(r.link || '').trim()) ? String(r.link).trim() : '' }; });
+}
+/* Bảng điều khiển: giảng viên gõ 1 dòng → thêm thông báo lên ĐẦU tab THONG_BAO (chỉ giảng viên gọi được) */
+function addNotice_(text, link) {
+  text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  link = String(link || '').trim();
+  if (!text) throw new Error('Chưa có nội dung thông báo');
+  if (link && !/^https:\/\/[^\s"<>]+$/i.test(link)) link = '';
+  if (/^[=+\-@]/.test(text)) text = "'" + text; // không để Sheet hiểu là công thức
+  var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName('THONG_BAO');
+  if (!sh) { sh = ss.insertSheet('THONG_BAO'); sh.getRange(1, 1, 1, 4).setValues([['ngay', 'noi_dung', 'hien', 'link']]); }
+  var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  ['ngay', 'noi_dung', 'hien', 'link'].forEach(function (h) { if (head.indexOf(h) < 0) { head.push(h); sh.getRange(1, head.length).setValue(h); } });
+  var ngay = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy');
+  var row = head.map(function (h) { return h === 'ngay' ? "'" + ngay : h === 'noi_dung' ? text : h === 'hien' ? 'Có' : h === 'link' ? link : ''; });
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { sh.insertRowBefore(2); sh.getRange(2, 1, 1, row.length).setValues([row]); SpreadsheetApp.flush(); }
+  finally { lock.releaseLock(); }
+  clearCache_('full');
+  return { ok: true, ngay: ngay, noi_dung: text.replace(/^'/, ''), link: link };
 }
 
 function contentFor_(who) {

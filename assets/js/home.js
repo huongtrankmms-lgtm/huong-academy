@@ -48,7 +48,8 @@
       box.className = "container notice-box";
       box.setAttribute("role", "status");
       box.innerHTML = list.map(function (n) {
-        return '<p class="notice">📣 ' + (n.ngay ? "<b>" + esc(n.ngay) + "</b> · " : "") + H.rich(n.noi_dung) + "</p>";
+        var lk = /^https:\/\//i.test(String(n.link || "").trim()) ? ' <a href="' + esc(String(n.link).trim()) + '" target="_blank" rel="noopener">XEM →</a>' : "";
+        return '<p class="notice">📣 ' + (n.ngay ? "<b>" + esc(n.ngay) + "</b> · " : "") + H.rich(n.noi_dung) + lk + "</p>";
       }).join("");
       var sec = H.$("#courses");
       sec.insertBefore(box, sec.firstChild);
