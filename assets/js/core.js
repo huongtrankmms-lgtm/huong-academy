@@ -402,7 +402,7 @@
         var vi = box.getAttribute("data-vi") === "1";
         // video XU HƯỚNG: bật phụ đề, ưu tiên tiếng Việt; nếu video chỉ có phụ đề tiếng Anh thì nhờ YouTube tự dịch sang tiếng Việt
         f.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1&modestbranding=1" +
-          (vi ? "&cc_load_policy=1&cc_lang_pref=vi&hl=vi&enablejsapi=1&origin=" + encodeURIComponent(location.origin) : "");
+          (vi ? "&cc_load_policy=0&iv_load_policy=3&enablejsapi=1&origin=" + encodeURIComponent(location.origin) : "");
         if (vi) viCaptions(f);
         f.title = box.getAttribute("data-title") || "Video YouTube";
         f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
@@ -420,11 +420,41 @@
       try { f.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: args || [] }), "*"); } catch (e) {}
     };
     var t = setInterval(function () {
-      if (!f.isConnected || ++n > 10) { clearInterval(t); return; }
+      if (!f.isConnected || ++n > 600) { clearInterval(t); return; } /* lặp suốt lúc xem: quảng cáo xong YouTube bật lại phụ đề */
       try { f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"); } catch (e) {}
-      cmd("loadModule", ["captions"]);
-      cmd("setOption", ["captions", "track", { languageCode: "en", translationLanguage: { languageCode: "vi", languageName: "Vietnamese" } }]);
-    }, 1500);
+      cmd("unloadModule", ["captions"]); /* tắt phụ đề tự động của YouTube */
+    }, 2000);
+    viSubs(f);
+  }
+
+  // Phụ đề tiếng Việt tự làm: assets/subs/<mã video>.json = [[giây bắt đầu, giây kết thúc, "câu"], ...]
+  // Hiện 1 câu mỗi lần, dưới khung video, nền tối. Không có file thì không hiện gì.
+  function viSubs(f) {
+    var m = /embed\/([\w-]{11})/.exec(f.src); if (!m) return;
+    fetch(url("assets/subs/" + m[1] + ".json")).then(function (r) { return r.ok ? r.json() : null; }).then(function (cues) {
+      if (!cues || !cues.length || !f.isConnected) return;
+      var box = f.parentNode, bar = document.createElement("div");
+      bar.className = "vsub"; bar.setAttribute("aria-live", "off");
+      bar.innerHTML = '<span class="vsub-t"></span>';
+      box.parentNode.insertBefore(bar, box.nextSibling);
+      var txt = bar.firstChild, cur = 0, at = 0, state = -1, rate = 1, ad = false, shown = null;
+      function onMsg(e) {
+        if (e.source !== f.contentWindow) return;
+        var d; try { d = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+        var i = d && d.info; if (!i || typeof i !== "object") return;
+        if (typeof i.currentTime === "number") { cur = i.currentTime; at = Date.now(); }
+        if (typeof i.playerState === "number") { state = i.playerState; at = Date.now(); }
+        if (typeof i.playbackRate === "number") rate = i.playbackRate;
+        if (i.videoData && i.videoData.video_id) ad = i.videoData.video_id !== m[1];
+      }
+      window.addEventListener("message", onMsg);
+      var tick = setInterval(function () {
+        if (!f.isConnected) { clearInterval(tick); window.removeEventListener("message", onMsg); bar.remove(); return; }
+        var now = state === 1 ? cur + (Date.now() - at) / 1000 * rate : cur, s = "";
+        if (!ad && at && state >= 1 && state <= 3) for /* quảng cáo: YouTube không báo giờ, nên không hiện phụ đề */ (var k = 0; k < cues.length; k++) { if (now >= cues[k][0] && now < cues[k][1]) { s = cues[k][2]; break; } }
+        if (s !== shown) { shown = s; txt.textContent = s; bar.classList.toggle("on", !!s); }
+      }, 200);
+    }).catch(function () {});
   }
 
   /* ---------- PDF: file trong repo hoặc Google Drive ---------- */

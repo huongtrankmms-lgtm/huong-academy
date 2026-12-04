@@ -932,6 +932,25 @@ div.lesson-link.locked { cursor: default; opacity: .75; }
 .trend-card .trend-meta:empty { display: none; }
 .trend-card .trend-meta { display: block; margin-bottom: 6px; }
 .trend-card .trend-topic { color: var(--lime); font: 700 .78rem/1 var(--font-head); letter-spacing: .12em; text-transform: uppercase; }
+/* Thẻ xu hướng nhỏ gọn: laptop thấy ít nhất 5 video một hàng (04/12) */
+@media (min-width: 960px) {
+  .trend-row { grid-auto-columns: calc((100% - 4 * 14px) / 5); gap: 14px; }
+  #trend-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+  .trend-card .body { padding: 12px 14px 14px; }
+  .trend-card .body b { font-size: .92rem; line-height: 1.35; }
+  .trend-card .body small { font-size: .85rem; line-height: 1.4; }
+  .trend-card .trend-topic { font-size: .7rem; }
+  .trend-card .thumb .trend-play { width: 44px; height: 44px; }
+  .trend-card .thumb .trend-play svg { width: 18px; height: 18px; }
+  .trend-card .thumb .trend-dur { font-size: .74rem; padding: 4px 6px; right: 8px; bottom: 8px; }
+  .trend-card .tag { font-size: .7rem; padding: 4px 9px; }
+}
+@media (min-width: 720px) and (max-width: 959px) { #trend-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Phụ đề tiếng Việt tự làm (video XU HƯỚNG): 1 câu, chữ to, nền tối, nằm dưới khung video */
+.vsub { min-height: 3.6em; margin-top: 8px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 1.12rem; line-height: 1.45; }
+.vsub .vsub-t { display: inline-block; max-width: 100%; padding: 8px 16px; border-radius: 10px; background: #000; color: #fff; font-weight: 600; opacity: 0; transition: opacity .15s; }
+.vsub.on .vsub-t { opacity: 1; }
+@media (max-width: 600px) { .vsub { font-size: 1rem; min-height: 4.4em; } }
 
 /* ---------- MÀN HÌNH LỚN TRÀN RỘNG + MENU CHỮ TO (04/12/2026, cô duyệt) ----------
    Chỉ thêm, không đổi màu/thứ tự. Màn hình rộng: nội dung trải gần hết bề ngang (lề 3–4%).
