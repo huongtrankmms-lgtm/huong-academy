@@ -170,7 +170,7 @@
             '<a href="' + url("games/index.html") + '">Games</a>' +
           "</div>" +
         "</div>" +
-        '<div class="copy"><span>Giảng viên: ThS. Trần Thị Thanh Hương · Khoa Design · Trường Đại học Công nghệ Sài Gòn</span><span>© ' + new Date().getFullYear() + " HUONG ACADEMY</span></div>" +
+        '<div class="copy"><span>© ' + new Date().getFullYear() + " HUONG ACADEMY</span></div>" +
       "</div>";
   }
 
