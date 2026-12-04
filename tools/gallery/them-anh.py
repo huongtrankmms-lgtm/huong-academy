@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Thêm ảnh vào THƯ VIỆN ẢNH.
 Cách dùng:  python3 tools/gallery/them-anh.py <album-id> <ảnh1> [ảnh2 ...]
-  album-id (id nhóm): in-7 | trien-lam | fujifilm | san-pham
+  album-id (id nhóm): in-7 | trien-lam | fujifilm | posm-sv (lớp 1) | posm-sv-2 (lớp 2)
   (id mới: thêm --ten "TÊN ALBUM" → tạo album riêng ở cuối)
 Mỗi ảnh: xoay đúng chiều, BỎ thông tin ẩn (vị trí GPS, máy chụp), thu nhỏ:
   ảnh lớn  assets/img/gallery-<album>-NN.webp   (cạnh dài 1600px)

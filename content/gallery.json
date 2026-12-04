@@ -64,43 +64,85 @@
     {
       "id": "san-pham",
       "title": "SẢN PHẨM POSM · 2026",
-      "note": "Mô hình POSM sinh viên tự thiết kế và làm cho các nhãn hàng.",
-      "photos": [
+      "note": "Mô hình POSM sinh viên 2 lớp tự thiết kế và làm cho các nhãn hàng.",
+      "groups": [
         {
-          "src": "assets/img/gallery-posm-sv-2-01.webp",
-          "caption": "DOWNY: mô hình kệ trưng bày tại quầy và kiosk giữa lối đi."
+          "id": "posm-sv",
+          "title": "LỚP 1",
+          "note": "",
+          "photos": [
+            {
+              "src": "assets/img/gallery-posm-sv-01.webp",
+              "caption": "CLEAR: kệ hàng, trạm photobooth và cổng vòm \"Tự tin là chính mình\", có đèn LED."
+            },
+            {
+              "src": "assets/img/gallery-posm-sv-02.webp",
+              "caption": "CHIN-SU: kệ \"World Cup 2026\", shelf talker, wobbler \"Mua 2 tặng 1\" và dán sàn hình bàn chân."
+            },
+            {
+              "src": "assets/img/gallery-posm-sv-03.webp",
+              "caption": "COMFORT: wobbler giảm giá, \"tủ đồ cảm xúc\" chọn hương và kệ quầy có đèn."
+            },
+            {
+              "src": "assets/img/gallery-posm-sv-04.webp",
+              "caption": "DOWNY \"FLYING TO THE MOON\": kệ sản phẩm, poster, standee và bảng tròn cùng một chủ đề."
+            },
+            {
+              "src": "assets/img/gallery-posm-sv-05.webp",
+              "caption": "HEAD & SHOULDERS: cổng vòm trưng bày, hộp \"Before\" và các wobbler \"Sảng khoái -3°C\"."
+            },
+            {
+              "src": "assets/img/gallery-posm-sv-06.webp",
+              "caption": "PEPSI: kệ tầng \"Phá tan cái nóng\", poster, dán sàn và shelf strip \"Uống đi mát lạnh nè\"."
+            },
+            {
+              "src": "assets/img/gallery-posm-sv-07.webp",
+              "caption": "VINAMILK: \"Trạm sạc năng lượng\" với standee, mô hình quầy có đèn và hộp trưng bày."
+            }
+          ]
         },
         {
-          "src": "assets/img/gallery-posm-sv-2-02.webp",
-          "caption": "CHIN-SU: kệ hình chai \"Truy là dính, dính là mê\", standee và dán sàn \"Bắt đầu truy tìm Chin-su\"."
-        },
-        {
-          "src": "assets/img/gallery-posm-sv-2-03.webp",
-          "caption": "CLEAR \"RESET NHẸ THÔI\": hộp dùng thử, poster, kệ hàng và wobbler."
-        },
-        {
-          "src": "assets/img/gallery-posm-sv-2-04.webp",
-          "caption": "COMFORT \"NƠI CẢM XÚC ĐƯỢC NHỚ LẠI\": mô hình có đèn, khung ảnh và bộ wobbler."
-        },
-        {
-          "src": "assets/img/gallery-posm-sv-2-05.webp",
-          "caption": "MAGGI \"BẾP NHÀ, VỊ ĐẬM ĐÀ\": cổng vòm, standee và kệ hình chảo."
-        },
-        {
-          "src": "assets/img/gallery-posm-sv-2-06.webp",
-          "caption": "PEPSI: kệ lon có đèn kèm mã QR nhận filter AR."
-        },
-        {
-          "src": "assets/img/gallery-posm-sv-2-07.webp",
-          "caption": "PEPSI \"BẬT SPOTLIGHT\": mô hình sân khấu có chữ đèn LED."
-        },
-        {
-          "src": "assets/img/gallery-posm-sv-2-08.webp",
-          "caption": "COCA-COLA \"MỞ LON, MỞ TRẬN CẦU\": kệ lon World Cup, standee cúp và poster."
-        },
-        {
-          "src": "assets/img/gallery-posm-sv-2-09.webp",
-          "caption": "VINAMILK: mô hình trưng bày có đèn LED, hình giọt sữa bắn."
+          "id": "posm-sv-2",
+          "title": "LỚP 2",
+          "note": "",
+          "photos": [
+            {
+              "src": "assets/img/gallery-posm-sv-2-01.webp",
+              "caption": "DOWNY: mô hình kệ trưng bày tại quầy và kiosk giữa lối đi."
+            },
+            {
+              "src": "assets/img/gallery-posm-sv-2-02.webp",
+              "caption": "CHIN-SU: kệ hình chai \"Truy là dính, dính là mê\", standee và dán sàn \"Bắt đầu truy tìm Chin-su\"."
+            },
+            {
+              "src": "assets/img/gallery-posm-sv-2-03.webp",
+              "caption": "CLEAR \"RESET NHẸ THÔI\": hộp dùng thử, poster, kệ hàng và wobbler."
+            },
+            {
+              "src": "assets/img/gallery-posm-sv-2-04.webp",
+              "caption": "COMFORT \"NƠI CẢM XÚC ĐƯỢC NHỚ LẠI\": mô hình có đèn, khung ảnh và bộ wobbler."
+            },
+            {
+              "src": "assets/img/gallery-posm-sv-2-05.webp",
+              "caption": "MAGGI \"BẾP NHÀ, VỊ ĐẬM ĐÀ\": cổng vòm, standee và kệ hình chảo."
+            },
+            {
+              "src": "assets/img/gallery-posm-sv-2-06.webp",
+              "caption": "PEPSI: kệ lon có đèn kèm mã QR nhận filter AR."
+            },
+            {
+              "src": "assets/img/gallery-posm-sv-2-07.webp",
+              "caption": "PEPSI \"BẬT SPOTLIGHT\": mô hình sân khấu có chữ đèn LED."
+            },
+            {
+              "src": "assets/img/gallery-posm-sv-2-08.webp",
+              "caption": "COCA-COLA \"MỞ LON, MỞ TRẬN CẦU\": kệ lon World Cup, standee cúp và poster."
+            },
+            {
+              "src": "assets/img/gallery-posm-sv-2-09.webp",
+              "caption": "VINAMILK: mô hình trưng bày có đèn LED, hình giọt sữa bắn."
+            }
+          ]
         }
       ]
     }
