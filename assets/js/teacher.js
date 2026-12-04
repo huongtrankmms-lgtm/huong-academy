@@ -102,6 +102,48 @@
   function dashTile(id, target, label) {
     return '<a class="gv-dt" href="#' + target + '" id="gv-dt-' + id + '"><b class="gv-dt-n">…</b><span>' + esc(label) + "</span></a>";
   }
+  /* ---------- THÔNG BÁO CHO LỚP: lưu vào tab THONG_BAO (cổng: op notice) + chép tin cho Zalo ---------- */
+  var NOTICE_TPL = [
+    ["Đổi lịch học", "ĐỔI LỊCH HỌC: "],
+    ["Lịch thi", "LỊCH THI: "],
+    ["Đã có điểm", "ĐÃ CÓ ĐIỂM: "]
+  ];
+  function zaloText(text, link) { return "[HUONG ACADEMY] " + text + "\nXem: " + (link || STUDENT_URL); }
+  function copyText(t) {
+    try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return false; }); } catch (e) {}
+    return Promise.resolve(false);
+  }
+  // Dùng chung cho phần khác (vd. CÔNG BỐ ĐIỂM): HA_ANNOUNCE.add("Đã có điểm …", link?) → Promise
+  function addAnnouncement(text, link) {
+    return gate("notice", "&text=" + encodeURIComponent(text) + (link ? "&link=" + encodeURIComponent(link) : ""));
+  }
+  window.HA_ANNOUNCE = { add: addAnnouncement, zaloText: zaloText };
+  function bindNotice() {
+    var ta = document.getElementById("gv-notice-text"), go = document.getElementById("gv-notice-go"), out = document.getElementById("gv-notice-out");
+    if (!ta) return;
+    H.$all("[data-tpl]", root).forEach(function (b) {
+      b.addEventListener("click", function () { var t = NOTICE_TPL[Number(b.dataset.tpl)][1]; if (ta.value.indexOf(t) !== 0) ta.value = t + ta.value; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
+    });
+    go.addEventListener("click", function () {
+      var text = ta.value.replace(/\s+/g, " ").trim();
+      if (!text) { H.toast("Cô gõ nội dung thông báo trước nhé", "err"); ta.focus(); return; }
+      var msg = zaloText(text);
+      var copied = copyText(msg); // chép ngay lúc bấm (trình duyệt chỉ cho chép khi vừa bấm)
+      go.disabled = true; go.textContent = "ĐANG ĐĂNG…";
+      addAnnouncement(text).then(function () {
+        ta.value = "";
+        if (window.HA_SHEET) window.HA_SHEET.clearCache();
+        return copied.then(function (ok) {
+          out.hidden = false;
+          out.innerHTML = "✅ Đã đăng lên Trang chủ. " + (ok ? "<b>Tin Zalo đã được chép</b>: mở nhóm lớp, nhấn giữ ô chat → Dán." : "Chép tin này dán vào nhóm Zalo:") +
+            '<span class="gv-notice-msg">' + esc(msg).replace(/\n/g, "<br>") + '</span><button type="button" class="btn btn-ghost btn-sm" id="gv-notice-copy">CHÉP LẠI TIN ZALO</button>';
+          document.getElementById("gv-notice-copy").onclick = function () { copyText(msg).then(function (k) { if (k) H.toast("Đã chép tin Zalo"); else window.prompt("Sao chép tin này:", msg); }); };
+          H.toast("Đã đăng thông báo", "ok");
+        });
+      }).catch(function (e) { H.toast("Chưa đăng được: " + e.message, "err"); })
+        .then(function () { go.disabled = false; go.textContent = "📣 ĐĂNG THÔNG BÁO"; });
+    });
+  }
   function setTile(id, text) { var b = document.getElementById("gv-dt-" + id); if (b) b.querySelector(".gv-dt-n").textContent = text; }
 
   function render() {
@@ -111,6 +153,14 @@
           dashTile("today", "gv-qr-box", "có mặt hôm nay") + dashTile("open", "gv-lessons", "bài mở cả lớp") +
           dashTile("games", "gv-games-box", "bộ game đang mở") + dashTile("subs", "gv-tasks", "bài đang mở nộp") +
         "</div></div>" +
+      '<div class="gv-notice card" id="gv-notice-box"><span class="eyebrow">Thông báo cho lớp</span>' +
+        '<p class="muted" style="margin:6px 0 10px">Gõ 1 dòng rồi bấm ĐĂNG: thông báo hiện ở đầu Trang chủ của sinh viên, và tin nhắn cho nhóm Zalo được chép sẵn, cô chỉ cần dán vào nhóm lớp.</p>' +
+        '<div class="btn-row gv-notice-tpl">' + NOTICE_TPL.map(function (t, i) { return '<button type="button" class="btn btn-ghost btn-sm" data-tpl="' + i + '">' + esc(t[0]) + "</button>"; }).join("") + "</div>" +
+        '<textarea id="gv-notice-text" rows="2" maxlength="300" placeholder="Ví dụ: Thứ 5 tuần này nghỉ, học bù sáng thứ 7 phòng A305"></textarea>' +
+        '<div class="btn-row"><button type="button" class="btn btn-lime" id="gv-notice-go">📣 ĐĂNG THÔNG BÁO</button>' +
+        '<a class="btn btn-ghost" target="_blank" rel="noopener" href="' + esc(LINKS[0].href) + '">SỬA / ẨN TRONG SHEET</a></div>' +
+        '<p class="gv-notice-out" id="gv-notice-out" hidden></p>' +
+      "</div>" +
       '<div class="gv-edit card"><span class="eyebrow">Sửa nội dung</span><div class="gv-edit-row">' +
         EDIT.map(function (e) { return '<a class="gv-edit-btn" target="_blank" rel="noopener" href="' + esc(e.href) + '"><span aria-hidden="true">' + e.icon + "</span>" + esc(e.label) + "</a>"; }).join("") +
       "</div></div>" +
@@ -166,6 +216,7 @@
     var dur = document.getElementById("gv-dur");
     dur.value = H.store.get("gvDur", "60"); dur.onchange = function () { H.store.set("gvDur", dur.value); };
     document.getElementById("gv-task-reload").addEventListener("click", loadTasks);
+    bindNotice();
     document.getElementById("gv-dash-reload").addEventListener("click", function () { loadState(); loadTasks(); loadToday(); loadGames(); });
     document.getElementById("gv-game-reload").addEventListener("click", loadGames);
     loadState();
@@ -464,6 +515,7 @@
         else act += '<button class="btn btn-lime btn-sm" data-xopen="' + esc(t.id) + '">MỞ NỘP BÀI</button>';
         act += '<button class="btn btn-ghost btn-sm" data-xsubs="' + esc(t.id) + '">BÀI NỘP (' + t.count + ")</button>";
         act += t.published ? '<span class="tag tag-lime">Đã công bố điểm</span>' : "";
+        act += t.queries ? '<button class="gv-qtag" data-xsubs="' + esc(t.id) + '">THẮC MẮC (' + t.queries + ")</button>" : "";
         return '<li><span class="gv-t">' + esc(t.tieu_de) +
           (t.han_nop ? ' <small class="muted">· hạn ' + esc(t.han_nop) + "</small>" : "") + '</span><span class="gv-act">' + act + "</span></li>";
     }
@@ -554,20 +606,26 @@
       function cur() { return rows.filter(function (r) { return latest[r.mssv] === r.id; }); }
       acts.innerHTML = (d.folder ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(d.folder) + '">THƯ MỤC DRIVE</a>' : "") +
         '<button class="btn btn-ghost btn-sm" data-xls>TẢI EXCEL</button>' +
+        '<label class="gv-hours"' + (d.published ? " hidden" : "") + '>Hạn thắc mắc <select data-hours><option value="48">48 giờ</option><option value="24">24 giờ</option></select></label>' +
         '<button class="btn btn-' + (d.published ? "ghost" : "lime") + ' btn-sm" data-pub>' + (d.published ? "ẨN ĐIỂM" : "CÔNG BỐ ĐIỂM") + "</button>";
+      var queries = d.queries || [], asked = {};
+      queries.forEach(function (q) { asked[q.mssv] = q; });
       function draw() {
         var list = showOld ? rows : cur(), old = rows.length - cur().length;
         var graded = cur().filter(function (r) { return r.diem !== ""; }).length;
         body.innerHTML = '<p class="muted" style="margin:0 0 12px">' + cur().length + " bạn đã nộp · đã chấm " + graded + "/" + cur().length +
-          (d.published ? ' · <b class="gold">điểm đang công bố</b>' : " · điểm chưa công bố") +
+          (d.published ? ' · <b class="gold">điểm đang công bố</b>' + (d.win ? (d.win.closed ? " · <b>ĐIỂM ĐÃ CHỐT</b>" : " · hạn thắc mắc đến " + esc(dt(d.win.until))) : "") : " · điểm chưa công bố") +
           (old ? ' · <button type="button" class="pin-notme" data-old>' + (showOld ? "Ẩn" : "Hiện") + " " + old + " lần nộp cũ</button>" : "") + "</p>" +
+          (queries.length ? '<div class="gv-queries"><h4>Thắc mắc điểm (' + queries.length + ')</h4><ul>' + queries.map(function (q) {
+            return "<li><b>" + esc(q.ten) + "</b> · " + esc(q.mssv) + ' <small class="muted">· ' + esc(dt(q.t)) + (q.diem !== "" ? " · điểm lúc gửi " + esc(q.diem) : "") + "</small><br>" + esc(q.ly_do) + "</li>";
+          }).join("") + '</ul><small class="muted">Sửa điểm ngay trong bảng dưới nếu cần (mọi lần sửa đều được ghi lại). Thắc mắc lưu ở tab THAC_MAC của Sheet.</small></div>' : "") +
           (list.length ? '<div class="gv-scroll"><table class="gv-table gv-grade"><thead><tr><th>#</th><th>Sinh viên</th><th>Bài nộp</th><th>Lúc nộp</th><th>Điểm</th><th>Nhận xét</th><th></th></tr></thead><tbody>' +
           list.map(function (r, i) {
             var files = r.ids.map(function (fid, j) { return '<a target="_blank" rel="noopener" href="https://drive.google.com/file/d/' + encodeURIComponent(fid) + '/view">' + esc(r.files[j] || "file " + (j + 1)) + "</a>"; });
             if (r.link) files.push('<a target="_blank" rel="noopener" href="' + esc(/^https:\/\//.test(r.link) ? r.link : "#") + '">🔗 Link bài làm</a>');
             var isOld = latest[r.mssv] !== r.id;
             return '<tr' + (isOld ? ' class="is-old"' : "") + "><td>" + (i + 1) + "</td><td><b>" + esc(r.ten) + "</b><br><small>" + esc(r.mssv) + (r.lop ? " · " + esc(r.lop) : "") + "</small>" +
-              (r.members ? '<br><small class="muted">Nhóm: ' + esc(r.members) + "</small>" : "") + "</td>" +
+              (r.members ? '<br><small class="muted">Nhóm: ' + esc(r.members) + "</small>" : "") + (asked[r.mssv] ? '<br><span class="gv-qtag">THẮC MẮC</span>' : "") + "</td>" +
               '<td class="gv-files">' + files.join("<br>") + "</td>" +
               "<td>" + esc(dt(r.t)) + (r.lan > 1 ? "<br><small>lần " + r.lan + (isOld ? " (cũ)" : "") + "</small>" : "") + (/muộn/i.test(r.late) ? '<br><span class="lock-tag">' + esc(r.late) + "</span>" : "") + "</td>" +
               '<td><input class="gv-score" data-id="' + esc(r.id) + '" data-f="diem" inputmode="decimal" maxlength="5" value="' + esc(r.diem) + '" aria-label="Điểm của ' + esc(r.ten) + '"></td>' +
@@ -613,10 +671,12 @@
       });
       acts.querySelector("[data-pub]").addEventListener("click", function (e) {
         var on = !d.published, btn = e.target;
-        if (on && !window.confirm("Công bố điểm? Mỗi sinh viên xem được ĐIỂM CỦA MÌNH bằng MSSV + mã biên nhận (không thấy điểm bạn khác).")) return;
+        var hours = (acts.querySelector("[data-hours]") || {}).value || "48";
+        if (on && !window.confirm("Công bố điểm? Mỗi sinh viên chỉ xem được ĐIỂM CỦA MÌNH bằng MSSV + mã biên nhận. Sinh viên được gửi thắc mắc trong " + hours + " giờ, sau đó điểm được chốt.")) return;
         btn.disabled = true;
-        gate("publish", "&task=" + encodeURIComponent(id) + "&on=" + (on ? 1 : 0)).then(function (x) {
-          d.published = x.published; var tt = taskOf(id); if (tt) tt.published = x.published;
+        gate("publish", "&task=" + encodeURIComponent(id) + "&on=" + (on ? 1 : 0) + "&hours=" + hours).then(function (x) {
+          d.published = x.published; d.win = x.win || null; var tt = taskOf(id); if (tt) tt.published = x.published;
+          var hl = acts.querySelector(".gv-hours"); if (hl) hl.hidden = !!x.published;
           btn.disabled = false; btn.textContent = x.published ? "ẨN ĐIỂM" : "CÔNG BỐ ĐIỂM"; btn.className = "btn btn-" + (x.published ? "ghost" : "lime") + " btn-sm";
           draw(); drawTasks(); H.toast(x.published ? "Đã công bố điểm." : "Đã ẩn điểm.", "ok");
         }).catch(function (e2) { btn.disabled = false; H.toast("Chưa lưu được: " + e2.message, "err"); });

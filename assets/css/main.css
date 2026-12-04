@@ -978,7 +978,7 @@ html[data-page="bai-tap"] #f-course .chip { white-space: normal; text-align: lef
 .gv-all { margin-top: 18px; border: 1px solid var(--line-strong); border-radius: 16px; padding: 4px 16px 16px; }
 .gv-all > summary { cursor: pointer; padding: 12px 0 8px; font-weight: 700; letter-spacing: 0.06em; color: var(--lime); }
 /* Phụ đề tiếng Việt tự làm (video XU HƯỚNG): 1 câu, chữ to, nền tối, nằm dưới khung video; nút PHÓNG TO phóng cả video + phụ đề */
-.modal-box.trend-modal { max-width: min(96vw, calc((100vh - 250px) * 16 / 9 + 34px)); }
+.modal-box.trend-modal { max-width: min(96vw, calc((100vh - 330px) * 16 / 9 + 34px)); }
 .vsub { display: none; }
 .vsub.has { display: flex; min-height: 3.2em; margin-top: 10px; align-items: center; justify-content: center; text-align: center; font-size: clamp(1.2rem, 0.6rem + 1.4vw, 1.9rem); line-height: 1.4; }
 .vsub .vsub-t { display: inline-block; max-width: 100%; padding: .3em .8em; border-radius: 10px; background: #000; color: #fff; font-weight: 600; opacity: 0; transition: opacity .15s; }
@@ -1010,3 +1010,24 @@ html.ha-back { scroll-behavior: auto; }
 .ha-back .reveal { opacity: 1; transform: none; transition: none; }
 /* thẻ môn học: đoạn mô tả to hơn, sáng hơn một chút cho dễ đọc */
 .course-card .body p { font-size: 1.2rem; line-height: 1.6; color: #c9d0e2; }
+/* Thắc mắc điểm (04/12/2026) */
+.nb-rule { margin: 8px 0 14px; padding: 12px 14px; border: 1px solid var(--lime); border-radius: 12px; background: rgba(212,255,36,0.07); font-size: 1.02rem; line-height: 1.5; }
+.nb-final { display: inline-block; margin: 10px 0 4px; padding: 6px 14px; border-radius: 999px; background: var(--lime); color: #030407; font-weight: 800; letter-spacing: 0.08em; }
+.nb-q { margin-top: 10px; text-align: left; }
+.nb-q textarea { width: 100%; }
+.nb-q-sent { margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--line-strong); text-align: left; }
+.gv-queries { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--lime); border-radius: 14px; background: rgba(212,255,36,0.06); }
+.gv-queries h4 { margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--lime); }
+.gv-queries li { margin-bottom: 8px; }
+.gv-qtag { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--lime); color: var(--lime); font-size: .85rem; font-weight: 700; }
+.gv-hours { display: inline-flex; align-items: center; gap: 6px; font-size: .95rem; }
+.gv-hours select { min-height: 36px; border-radius: 10px; }
+button.gv-qtag { background: transparent; cursor: pointer; }
+
+/* ===== Bảng điều khiển: THÔNG BÁO CHO LỚP ===== */
+.gv-notice { padding: 18px; margin-bottom: 18px; }
+.gv-notice textarea { width: 100%; min-height: 72px; margin: 10px 0 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: #0d1222; color: #fff; font: 500 1.08rem/1.5 var(--font-body); resize: vertical; }
+.gv-notice-tpl { gap: 8px; }
+.gv-notice-out { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(212,255,36,0.10); border: 1px solid var(--lime); font-size: 1.02rem; }
+.gv-notice-msg { display: block; margin: 8px 0 10px; padding: 10px 12px; border-radius: 10px; background: rgba(3,4,7,0.6); white-space: normal; }
+.notice a { font-weight: 700; color: var(--lime); white-space: nowrap; }
