@@ -977,8 +977,16 @@ html[data-page="bai-tap"] #f-course .chip { white-space: normal; text-align: lef
 .gv-task-hint a { color: var(--lime); font-weight: 700; }
 .gv-all { margin-top: 18px; border: 1px solid var(--line-strong); border-radius: 16px; padding: 4px 16px 16px; }
 .gv-all > summary { cursor: pointer; padding: 12px 0 8px; font-weight: 700; letter-spacing: 0.06em; color: var(--lime); }
-/* Phụ đề tiếng Việt tự làm (video XU HƯỚNG): 1 câu, chữ to, nền tối, nằm dưới khung video */
-.vsub { min-height: 3.6em; margin-top: 8px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 1.12rem; line-height: 1.45; }
-.vsub .vsub-t { display: inline-block; max-width: 100%; padding: 8px 16px; border-radius: 10px; background: #000; color: #fff; font-weight: 600; opacity: 0; transition: opacity .15s; }
+/* Phụ đề tiếng Việt tự làm (video XU HƯỚNG): 1 câu, chữ to, nền tối, nằm dưới khung video; nút PHÓNG TO phóng cả video + phụ đề */
+.modal-box.trend-modal { max-width: min(96vw, calc((100vh - 250px) * 16 / 9 + 34px)); }
+.vsub { display: none; }
+.vsub.has { display: flex; min-height: 3.2em; margin-top: 10px; align-items: center; justify-content: center; text-align: center; font-size: clamp(1.2rem, 0.6rem + 1.4vw, 1.9rem); line-height: 1.4; }
+.vsub .vsub-t { display: inline-block; max-width: 100%; padding: .3em .8em; border-radius: 10px; background: #000; color: #fff; font-weight: 600; opacity: 0; transition: opacity .15s; }
 .vsub.on .vsub-t { opacity: 1; }
-@media (max-width: 600px) { .vsub { font-size: 1rem; min-height: 4.4em; } }
+.vfs-tools { display: flex; justify-content: flex-end; margin-top: 10px; }
+.vfs.is-fs, .vfs:fullscreen, .vfs:-webkit-full-screen { background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; width: 100%; height: 100%; }
+.vfs.vfs-on { position: fixed; inset: 0; z-index: 400; }
+.vfs.is-fs .video { width: min(100%, calc((100vh - 26vh) * 16 / 9)); flex: none; border-radius: 0; border: 0; }
+.vfs.is-fs .vsub.has { font-size: clamp(1.3rem, 3.8vh, 3.4rem); width: 100%; min-height: 2.9em; }
+.vfs.is-fs .vfs-tools { position: absolute; top: 12px; right: 12px; margin: 0; }
+@media (max-width: 600px) { .vsub.has { font-size: 1.12rem; min-height: 4.2em; } .vfs.is-fs .vsub.has { font-size: clamp(1.1rem, 4.4vw, 2rem); } }
