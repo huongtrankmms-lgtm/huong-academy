@@ -1110,3 +1110,17 @@ button.ml-row:hover { border-color: var(--lime); }
 .ml-row .gv-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; }
 .ml-row .gv-acts .btn { flex: none; }
 @media (max-width: 640px) { .ml-row.gv-media { flex-wrap: wrap; } .ml-row .gv-acts { width: 100%; } .ml-row .gv-acts .btn { flex: 1; } }
+/* THƯ MỤC MÔN NỔI BẬT (04/12): mỗi môn một màu nền aura + vạch màu bên trái, dễ phân biệt, khó bấm nhầm môn */
+.gv-folder { --fc: var(--lime); position: relative; overflow: hidden; border: 1px solid color-mix(in srgb, var(--fc) 45%, transparent); box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+.gv-folder > summary { background: radial-gradient(60% 140% at 100% 0%, rgba(212,255,36,0.30), transparent 70%), linear-gradient(100deg, rgba(212,255,36,0.22), rgba(21,88,201,0.30) 55%, rgba(91,43,255,0.30)), #0b0f22; padding-left: 26px; transition: filter .2s; }
+.gv-folder > summary::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--fc); }
+.gv-folder > summary:hover { filter: brightness(1.15); }
+.gv-folder .gv-folder-ic { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: rgba(3,4,7,0.45); border: 1px solid color-mix(in srgb, var(--fc) 60%, transparent); font-size: 1.4rem; }
+.gv-folder .gv-folder-t { color: #fff; font-weight: 800; font-size: clamp(1.2rem, 2.8vw, 1.6rem); text-shadow: 0 2px 12px rgba(0,0,0,0.5); }
+.gv-folder > summary > .tag { color: #030407; background: var(--fc); border-color: var(--fc); font-weight: 700; }
+.gv-folder .gv-folder-chev { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(3,4,7,0.45); color: var(--fc); }
+.gv-folder[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--fc) 40%, transparent); }
+.gv-folder[data-folder$=":packaging"], .gv-folder[data-mf="packaging"] { --fc: #a98bff; }
+.gv-folder[data-folder$=":packaging"] > summary, .gv-folder[data-mf="packaging"] > summary { background: radial-gradient(60% 140% at 100% 0%, rgba(169,139,255,0.35), transparent 70%), linear-gradient(100deg, rgba(138,92,255,0.50), rgba(91,43,255,0.30) 55%, rgba(21,88,201,0.30)), #0b0f22; }
+.gv-folder[data-folder$=":posm"], .gv-folder[data-mf="posm"] { --fc: #5c9bff; }
+.gv-folder[data-folder$=":posm"] > summary, .gv-folder[data-mf="posm"] > summary { background: radial-gradient(60% 140% at 100% 0%, rgba(212,255,36,0.18), transparent 70%), linear-gradient(100deg, rgba(21,88,201,0.60), rgba(59,31,209,0.38) 55%, rgba(21,88,201,0.25)), #0b0f22; }
