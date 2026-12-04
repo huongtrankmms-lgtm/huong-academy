@@ -914,3 +914,5 @@ div.lesson-link.locked { cursor: default; opacity: .75; }
 .card p, .g-tool p, .mode-pick button p { font-size: 1.05rem; }
 .bt-lock-line b { text-transform: uppercase; letter-spacing: 0.04em; }
 @media (max-width: 520px) { .st-switch button { padding: 8px 8px; letter-spacing: 0.01em; font-size: 0.76rem; } }
+.pin-show .ps-link { max-width: 1100px; overflow-wrap: anywhere; }
+.pin-show .ps-url { font-size: clamp(1.1rem, 2.4vw, 1.8rem); color: #1558C9; user-select: all; }

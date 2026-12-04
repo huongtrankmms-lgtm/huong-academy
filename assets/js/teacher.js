@@ -442,7 +442,7 @@
       return '<div class="course-block"><h2>' + esc(courseName(cid)) + '</h2><ul class="gv-lessons">' + groups[cid].map(function (t) {
         var open = t.pin && t.exp > Date.now() - 600000, act = "";
         if (open) act += '<span class="gv-pin">PIN ' + esc(t.pin) + "</span>" + '<small class="muted">' + (t.exp > Date.now() ? "đến " + dt(t.exp) : "đang ân hạn") + "</small>" +
-          '<button class="btn btn-lime btn-sm" data-xshow="' + esc(t.id) + '">CHIẾU MÃ</button><button class="btn btn-ghost btn-sm" data-xclose="' + esc(t.id) + '">ĐÓNG NỘP</button>';
+          '<button class="btn btn-lime btn-sm" data-xshow="' + esc(t.id) + '">CHIẾU MÃ</button><button class="btn btn-ghost btn-sm" data-xcopy="' + esc(t.id) + '">SAO CHÉP LINK</button><button class="btn btn-ghost btn-sm" data-xclose="' + esc(t.id) + '">ĐÓNG NỘP</button>';
         else act += '<button class="btn btn-lime btn-sm" data-xopen="' + esc(t.id) + '">MỞ NỘP BÀI</button>';
         act += '<button class="btn btn-ghost btn-sm" data-xsubs="' + esc(t.id) + '">BÀI NỘP (' + t.count + ")</button>";
         act += t.published ? '<span class="tag tag-lime">Đã công bố điểm</span>' : "";
@@ -467,17 +467,25 @@
     }).catch(function (e) { H.toast("Chưa đóng được: " + e.message, "err"); });
   }
   /* Màn chiếu mã nộp bài (nền trắng, chữ to như QR điểm danh) */
+  /* Link nộp bài (có sẵn mã PIN) để gửi nhóm lớp: sinh viên dùng laptop bấm link là vào thẳng */
+  function examLink(t) { return STUDENT_URL + "bai-tap/nop.html?pin=" + t.pin; }
+  function copyLink(link) {
+    (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () {
+      H.toast("Đã sao chép link nộp bài. Dán vào nhóm lớp để sinh viên mở trên laptop.", "ok");
+    }, function () { window.prompt("Sao chép link nộp bài này:", link); });
+  }
   function showExam(id) {
     var t = taskOf(id); if (!t || !t.pin) return;
-    var link = STUDENT_URL + "bai-tap/nop.html?pin=" + t.pin;
+    var link = examLink(t);
     var el = document.createElement("div"), timer = null, poll = null;
     el.className = "pin-show"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Mã nộp bài");
     el.innerHTML = '<div class="ps-title">NỘP BÀI · ' + esc(t.tieu_de) + "</div>" +
       '<div class="ps-row"><div class="ps-qr">' + qrSVG(link) + "</div>" +
       '<div><div class="ps-help">Vào web → <b>Bài tập &amp; Thi</b> → <b>Nộp bài</b><br>gõ mã PIN</div><div class="ps-pin">' + esc(t.pin.slice(0, 3) + " " + t.pin.slice(3)) + "</div>" +
       '<div class="ps-help"><span class="ps-left">…</span> · Đã nộp: <b class="ps-count">' + t.count + "</b></div></div></div>" +
+      '<div class="ps-link"><span class="ps-help">Dùng laptop? Mở link:</span> <b class="ps-url">' + esc(link.replace(/^https:\/\//, "")) + '</b></div>' +
       '<div class="ps-names"></div>' +
-      '<div class="btn-row"><button class="btn btn-ghost" data-hide>ẨN TÊN</button><button class="btn btn-ghost" data-x>THU NHỎ</button><button class="btn btn-ghost" data-fs>TOÀN MÀN HÌNH</button><button class="btn btn-ghost" data-end>ĐÓNG NỘP BÀI</button></div>';
+      '<div class="btn-row"><button class="btn btn-lime" data-copylink>SAO CHÉP LINK NỘP BÀI</button><button class="btn btn-ghost" data-hide>ẨN TÊN</button><button class="btn btn-ghost" data-x>THU NHỎ</button><button class="btn btn-ghost" data-fs>TOÀN MÀN HÌNH</button><button class="btn btn-ghost" data-end>ĐÓNG NỘP BÀI</button></div>';
     document.body.appendChild(el);
     var left = el.querySelector(".ps-left"), count = el.querySelector(".ps-count"), names = el.querySelector(".ps-names");
     function tick() {
@@ -503,6 +511,7 @@
     el.querySelector("[data-hide]").addEventListener("click", function (e) { var h = names.classList.toggle("is-hidden"); e.target.textContent = h ? "HIỆN TÊN" : "ẨN TÊN"; });
     el.querySelector("[data-fs]").addEventListener("click", function () { try { el.requestFullscreen(); } catch (e) {} });
     el.querySelector("[data-end]").addEventListener("click", function () { bye(); examClose(id); });
+    el.querySelector("[data-copylink]").addEventListener("click", function () { copyLink(link); });
   }
   /* Danh sách bài nộp: mở file, chấm điểm, nhận xét (tự lưu), xuất Excel, công bố điểm */
   function showSubs(id) {
@@ -587,10 +596,11 @@
     }).catch(function (e) { body.innerHTML = '<div class="state error"><h3>Không tải được</h3><p>' + esc(e.message) + "</p></div>"; });
   }
   document.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-xopen],[data-xshow],[data-xclose],[data-xsubs]");
+    var b = e.target.closest("[data-xopen],[data-xshow],[data-xclose],[data-xsubs],[data-xcopy]");
     if (!b || !root.contains(b)) return;
     if (b.dataset.xopen) examOpen(b.dataset.xopen, b);
     else if (b.dataset.xshow) showExam(b.dataset.xshow);
+    else if (b.dataset.xcopy) { var tc = taskOf(b.dataset.xcopy); if (tc && tc.pin) copyLink(examLink(tc)); }
     else if (b.dataset.xclose) examClose(b.dataset.xclose);
     else if (b.dataset.xsubs) showSubs(b.dataset.xsubs);
   });
