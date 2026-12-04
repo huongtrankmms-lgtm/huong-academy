@@ -39,6 +39,7 @@ function doGet(e) {
     var who = viewer_(p);
     // Link XEM THỬ (lãnh đạo Khoa): chỉ xem, không làm gì được
     if (who.guest && GUEST_BLOCK_RE.test(String(p.op || ''))) return json_({ error: 'Link xem thử chỉ để xem' });
+    if (who.guest && (p.op === 'lb' || p.op === 'lbfull')) return json_({ ok: true, since: 0, players: 0, top: [] }); // không lộ tên sinh viên
     switch (p.op) {
       case 'content': return json_(contentFor_(who));
       case 'games': return json_(gamesFor_(who));
