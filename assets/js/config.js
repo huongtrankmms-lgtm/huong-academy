@@ -1,3 +1,19 @@
+/* Link XEM THỬ (?xem=mã): chỉ trong THẺ trình duyệt này. Máy nào (kể cả máy giảng viên) mở link
+   cũng thấy đúng như người xem thử: bỏ qua mã giảng viên, vé bài, chế độ SINH VIÊN đã lưu (chỉ đọc, không xóa).
+   ?xem=0 để thoát. */
+(function () {
+  try {
+    var x = new URLSearchParams(location.search).get("xem");
+    try { localStorage.removeItem("ha.xem"); } catch (e) {} // bản cũ lưu lâu dài: bỏ
+    if (x === "0") sessionStorage.removeItem("ha.xem");
+    else if (x && /^[\w-]{20,64}$/.test(x)) sessionStorage.setItem("ha.xem", x);
+    if (!sessionStorage.getItem("ha.xem")) return;
+    window.HA_GUEST = true;
+    var HIDE = { "ha.gv": 1, "ha.pv": 1, "ha.asStudent": 1, "ha.passes": 1 };
+    var orig = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (k) { return HIDE[k] ? null : orig.call(this, k); };
+  } catch (e) {}
+})();
 /* =========================================================
    HUONG ACADEMY – Cấu hình chung
    Đợt 1: chưa dùng Supabase. Đợt 2 chỉ cần điền 2 dòng
