@@ -27,12 +27,18 @@ var ROSTER_TAB = 'DANH_SACH';   // (không bắt buộc) danh sách lớp: mssv 
 var BACKUP_FOLDER = 'HUONG ACADEMY – Sao lưu Sheet';
 var HIDE_RE = /^(không|khong|ẩn|an|no|0|false)$/i;
 var LOCKED_KEEP = ['ma_mon', 'chuong', 'so_bai', 'ma_bai', 'ten_bai', 'hien'];
+// Link XEM THỬ: tab XEM_THU, ô A2 = mã dài. Xóa ô A2 (hoặc xóa tab) là link tắt (chậm nhất 1 phút).
+// Người xem thử thấy mọi bài, tài liệu, trò chơi; KHÔNG thấy slide/trình chiếu, đề thi, không nộp/điểm danh/chơi lấy điểm.
+var GUEST_TAB = 'XEM_THU';
+var GUEST_BLOCK_RE = /^(unlock|examcheck|lookup|lbstart|lbq|lbsave)$/;
 
 /* ================= Web app ================= */
 function doGet(e) {
   var p = (e && e.parameter) || {};
   try {
     var who = viewer_(p);
+    // Link XEM THỬ (lãnh đạo Khoa): chỉ xem, không làm gì được
+    if (who.guest && GUEST_BLOCK_RE.test(String(p.op || ''))) return json_({ error: 'Link xem thử chỉ để xem' });
     switch (p.op) {
       case 'content': return json_(contentFor_(who));
       case 'games': return json_(gamesFor_(who));
@@ -93,7 +99,26 @@ function viewer_(p) {
     var i = x.lastIndexOf('.');
     if (i > 0 && sign_(x.slice(0, i), dev) === x.slice(i + 1)) passes[x.slice(0, i)] = true;
   });
-  return { teacher: teacher, passes: passes, dev: dev, gvLocked: gvLocked };
+  var guest = !teacher && !!p.xem && guestOk_(p.xem);
+  return { teacher: teacher, passes: guest ? {} : passes, dev: dev, gvLocked: gvLocked, guest: guest };
+}
+function guestToken_() {
+  var c = CacheService.getScriptCache(), v = c.get('xemthu');
+  if (v == null) {
+    v = '';
+    try { var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(GUEST_TAB); if (sh) v = String(sh.getRange('A2').getValue() || '').trim(); } catch (e) {}
+    c.put('xemthu', v, 60);
+  }
+  return v;
+}
+function guestOk_(x) { var t = guestToken_(); return t.length >= 20 && String(x).trim() === t; }
+/* Chạy 1 lần trong trình soạn Apps Script: tạo tab XEM_THU + mã mới, in link xem thử ra Nhật ký. */
+function taoLinkXemThu() {
+  var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName(GUEST_TAB) || ss.insertSheet(GUEST_TAB);
+  var t = Utilities.getUuid().replace(/-/g, '').slice(0, 24);
+  sh.getRange('A1:B2').setValues([['ma_xem_thu', 'ghi_chu'], [t, 'Link xem thử cho lãnh đạo Khoa. XÓA ô A2 là link tắt.']]);
+  CacheService.getScriptCache().remove('xemthu');
+  console.log('https://huongtrankmms-lgtm.github.io/huong-academy/?xem=' + t);
 }
 function gvDevs_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('GV_DEVS') || '{}'); } catch (e) { return {}; } }
 function gvDevAdd_(dev) {
@@ -373,7 +398,7 @@ function full_() {
     return { tabs: t, openAll: openAll, byNo: byNo, fileLesson: fileLesson };
   });
 }
-function can_(who, f, key) { key = String(key || '').toLowerCase(); return !key || who.teacher || f.openAll[key] || who.passes[key]; }
+function can_(who, f, key) { key = String(key || '').toLowerCase(); return !key || who.teacher || who.guest || f.openAll[key] || who.passes[key]; }
 function rowLesson_(f, r) {
   if (r.so_bai && f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()]) return f.byNo[mon_(r.ma_mon) + '#' + String(r.so_bai).trim()];
   var id = fileId_(r.link || r.link_de || '');
@@ -391,6 +416,7 @@ var TASK_KEEP = ['ma_mon', 'loai', 'tieu_de', 'so_bai', 'han_nop', 'ma_bt'];
 function isExam_(r) { return /giữa|giua|cuối|cuoi/i.test(String(r.loai || '')); }
 function taskOpen_(who, f, r) {
   if (who.teacher) return true;
+  if (who.guest) return !isExam_(r); // xem thử: thấy bài tập, không thấy đề thi
   // đã nhập đúng mã PIN nộp bài của đề này: được xem đề
   if (r.ma_bt && who.passes['bt/' + String(r.ma_bt).trim().toLowerCase()]) return true;
   var m = String(r.mo_cho_sv || '').trim().toLowerCase();
@@ -414,6 +440,7 @@ function contentFor_(who) {
     var key = mon_(r.ma_mon) + '/' + String(r.ma_bai || '').trim().toLowerCase();
     if (can_(who, f, key)) {
       var o = JSON.parse(JSON.stringify(r)); o.mo_cho_sv = 'Có';
+      if (who.guest) { o.link_slide = ''; o.ten_slide = ''; } // xem thử: không có slide
       // đề thi gắn bài này còn khoá thì không gửi phần "Nhiệm vụ" (thường chép lại đề)
       if (t.BAI_TAP.some(function (x) { return isExam_(x) && rowLesson_(f, x) === key && !taskOpen_(who, f, x); })) o.nhiem_vu = '';
       return o;
@@ -423,18 +450,24 @@ function contentFor_(who) {
   });
   var lockedTaskFiles = {};
   t.BAI_TAP.forEach(function (r) { var id = fileId_(r.link_de || ''); if (id && !taskOpen_(who, f, r)) lockedTaskFiles[id] = 1; });
-  var keep = function (r) { return can_(who, f, rowLesson_(f, r)) && !lockedTaskFiles[fileId_(r.link || '')]; };
+  var keep = function (r) { return can_(who, f, rowLesson_(f, r)) && !lockedTaskFiles[fileId_(r.link || '')] && !(who.guest && isSlide_(f, r)); };
   // Bài tập & thi: giữ trong Sheet, chỉ trả nội dung khi đã mở; chưa mở thì chỉ còn tên + "khoa".
   var bt = t.BAI_TAP.map(function (r) {
     if (taskOpen_(who, f, r)) return r;
     var s = {}; TASK_KEEP.forEach(function (k) { s[k] = r[k] || ''; }); s.khoa = 'Có';
     return s;
   });
-  var out = { tabs: { MON_HOC: t.MON_HOC, BAI_HOC: bai, TAI_LIEU: t.TAI_LIEU.filter(keep), BAI_TAP: bt, THONG_BAO: notices_(t.THONG_BAO) }, teacher: who.teacher };
+  var out = { tabs: { MON_HOC: t.MON_HOC, BAI_HOC: bai, TAI_LIEU: t.TAI_LIEU.filter(keep), BAI_TAP: bt, THONG_BAO: notices_(t.THONG_BAO) }, teacher: who.teacher, guest: !!who.guest };
   if (who.teacher) { out.openAll = Object.keys(f.openAll); out.pins = activePins_(); }
   return out;
 }
 
+// Slide bài giảng: file ở cột link_slide của BAI_HOC, hoặc dòng TAI_LIEU loại slide/ppt
+function isSlide_(f, r) {
+  var id = fileId_(r.link || '');
+  if (id && f.tabs.BAI_HOC.some(function (b) { return fileId_(b.link_slide) === id; })) return true;
+  return /slide|ppt|trình chiếu|trinh chieu/i.test(String(r.loai || '') + ' ' + String(r.ghi_chu || ''));
+}
 function gameRowsAll_() { return cached_('games', function () { return readTab_(SpreadsheetApp.openById(GAMES_SHEET_ID), 'TRO_CHOI'); }); }
 /* Bộ trò chơi MỞ cho sinh viên: giảng viên bấm MỞ trên trang Games (lưu GAME_OPEN), hoặc ghi "Có" ở cột mo_cho_sv
    của bất kỳ dòng nào trong bộ. Mặc định: KHÓA (sinh viên không thấy câu hỏi, không chơi được). */
@@ -458,6 +491,7 @@ function setGame_(bo, on) {
 function gameRows_(who) {
   var f = full_(), rows = gameRowsAll_();
   if (who.teacher) return rows;
+  if (who.guest) return rows; // xem thử: thấy mọi bộ (không có đáp án)
   var open = gameOpen_();
   // Sinh viên: chỉ bộ giảng viên đã mở; trò chơi gắn với một bài (cột so_bai) còn cần bài đó mở.
   return rows.filter(function (r) {
@@ -542,6 +576,8 @@ function fileFor_(who, id) {
   // file đề thi/bài tập: chỉ khi dòng BAI_TAP đó đã mở (kể cả khi file cũng nằm trong TAI_LIEU)
   var tasks = f.tabs.BAI_TAP.filter(function (r) { return fileId_(r.link_de || '') === id; });
   if (tasks.length) allowed = tasks.some(function (r) { return taskOpen_(who, f, r); });
+  if (who.guest && f.tabs.BAI_HOC.some(function (b) { return fileId_(b.link_slide) === id; })) allowed = false;
+  if (who.guest && f.tabs.TAI_LIEU.some(function (r) { return fileId_(r.link) === id && isSlide_(f, r); })) allowed = false;
   if (!allowed) return { error: 'Bài này chưa mở' };
   var file = DriveApp.getFileById(id), blob = file.getBlob();
   if (blob.getBytes().length > 30 * 1024 * 1024) return { error: 'File quá lớn' };

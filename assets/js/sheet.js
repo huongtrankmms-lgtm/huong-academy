@@ -83,6 +83,8 @@
     }
     return d;
   }
+  // Link XEM THỬ (?xem=mã): máy nhớ mã; cổng chỉ cho xem, không làm gì được. ?xem=0 để bỏ.
+  (function () { try { var x = new URLSearchParams(location.search).get("xem"); if (x === "0") ls("ha.xem", null); else if (x && /^[\w-]{20,64}$/.test(x)) ls("ha.xem", x); } catch (e) {} })();
   function passes() { try { return JSON.parse(ls("ha.passes") || "{}") || {}; } catch (e) { return {}; } }
   // Máy giảng viên bấm "Xem như sinh viên": gửi lên như một máy sinh viên mới (không mã giảng viên, không vé)
   // để cô thấy đúng màn hình sinh viên. Góc giảng viên và Trình chiếu luôn dùng quyền giảng viên.
@@ -94,10 +96,11 @@
     var p = whoPasses(), list = Object.keys(p).map(function (k) { return p[k]; });
     if (list.length) q += "&p=" + encodeURIComponent(list.join(","));
     var gv = asStudent() ? "" : ls("ha.gv"); if (gv) q += "&gv=" + encodeURIComponent(gv);
+    var xem = ls("ha.xem"); if (xem && !gv) q += "&xem=" + encodeURIComponent(xem);
     return q;
   }
   // bộ nhớ đệm gắn với vé + mã giảng viên: nhận vé mới là tải lại
-  function cacheId() { return GATE ? GATE + "|" + Object.keys(whoPasses()).sort().join(",") + "|" + (ls("ha.gv") && !asStudent() ? "gv" : "") : SHEET_ID; }
+  function cacheId() { return GATE ? GATE + "|" + Object.keys(whoPasses()).sort().join(",") + "|" + (ls("ha.gv") && !asStudent() ? "gv" : "") + (ls("ha.xem") ? "|xem" : "") : SHEET_ID; }
   function clearCache() { try { sessionStorage.removeItem(CACHE_KEY); sessionStorage.removeItem(CACHE_KEY + ".fail"); sessionStorage.removeItem("ha.gamesCache"); } catch (e) {} dataPromise = null; }
   // Nhập mã PIN giảng viên đưa trên lớp → nhận vé của bài đó
   function unlock(pin, mssv, ten, onRetry) {
