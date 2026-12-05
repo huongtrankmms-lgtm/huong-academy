@@ -50,20 +50,30 @@
       if (e.key === "Escape") close(); else if (e.key === "ArrowLeft") show(cur - 1); else if (e.key === "ArrowRight") show(cur + 1);
     });
   }
+  // Xem ảnh lớn theo TỪNG NHÓM (vd. 5 ảnh Nhà in Số 7): ‹ › chỉ đi trong nhóm, tới ảnh cuối thì dừng
+  var ALL = [];
   function show(i) {
-    cur = (i + list.length) % list.length;
+    if (i < 0 || i >= list.length) return;
+    cur = i;
     var p = list[cur], img = box.querySelector(".ga-fig img");
+    // ảnh mới tải xong mới hiện, để chú thích không nằm dưới ảnh cũ
+    img.style.opacity = "0";
+    img.onload = img.onerror = function () { img.style.opacity = "1"; };
     img.src = H.resolve(p.src); img.alt = p.caption || "";
+    if (img.complete) img.style.opacity = "1";
     box.querySelector("figcaption").textContent = p.caption || "";
-    box.querySelector(".ga-count").textContent = (p.album ? p.album + " · " : "") + (cur + 1) + " / " + list.length;
-    var many = list.length > 1;
-    box.querySelector(".ga-prev").hidden = !many; box.querySelector(".ga-next").hidden = !many;
+    box.querySelector(".ga-count").textContent = (p.name || "") + " · " + (cur + 1) + " / " + list.length;
+    box.querySelector(".ga-prev").hidden = cur === 0;
+    box.querySelector(".ga-next").hidden = cur === list.length - 1;
     // tải trước ảnh kế tiếp cho mượt
-    if (many) { var n = new Image(); n.src = H.resolve(list[(cur + 1) % list.length].src); }
+    if (cur < list.length - 1) { var n = new Image(); n.src = H.resolve(list[cur + 1].src); }
   }
   function open(photos, i) {
     if (!box) build();
-    list = photos; show(i);
+    var p = photos[i], src = ALL.length ? ALL : photos;
+    list = src.filter(function (x) { return x.key === p.key; });
+    var k = 0; list.forEach(function (x, n) { if (x.src === p.src) k = n; });
+    show(k);
     box.classList.add("open"); document.body.style.overflow = "hidden";
     box.querySelector(".ga-x").focus();
   }
@@ -73,7 +83,10 @@
   }
   function flat(albums) {
     var out = [];
-    albums.forEach(function (a) { a.photos.forEach(function (p) { out.push({ src: p.src, thumb: p.thumb, caption: p.caption, album: a.title + (p.group ? " · " + p.group : "") }); }); });
+    albums.forEach(function (a) { a.photos.forEach(function (p) {
+      out.push({ src: p.src, thumb: p.thumb, caption: p.caption, album: a.title + (p.group ? " · " + p.group : ""),
+        key: a.id + "|" + (p.group || ""), name: p.group || a.title });
+    }); });
     return out;
   }
 
@@ -81,7 +94,7 @@
   var sec = H.$("#gallery");
   if (sec) {
     load().then(function (albums) {
-      var all = flat(albums);
+      var all = flat(albums); ALL = all;
       if (!all.length) return;
       // theo thứ tự sự kiện (thứ tự album trong gallery.json): mỗi album 2 ảnh đầu, còn chỗ thì lấy thêm theo thứ tự
       var PER = 2, pick = [], rest = [];
@@ -107,7 +120,7 @@
   if (page) {
     H.showLoading(page, "Đang tải ảnh…");
     load().then(function (albums) {
-      H.done(page);
+      H.done(page); ALL = flat(albums);
       if (!albums.length) { page.innerHTML = '<div class="state"><h3>CHƯA CÓ ẢNH</h3><p>Ảnh sẽ được cập nhật sau.</p></div>'; return; }
       var chips = albums.length > 1 ? '<div class="chip-scroll ga-jump">' + albums.map(function (a) {
         return '<a class="chip" href="#ga-' + esc(a.id) + '">' + esc(a.title) + " (" + a.photos.length + ")</a>";
