@@ -118,21 +118,43 @@
     return gate("notice", "&text=" + encodeURIComponent(text) + (link ? "&link=" + encodeURIComponent(link) : ""));
   }
   window.HA_ANNOUNCE = { add: addAnnouncement, zaloText: zaloText };
+  // Danh sách MÔN / LỚP cho thông báo: lấy từ các môn + lớp cô đã gõ ở SỬA DANH SÁCH LỚP
+  function fillNoticeTo() {
+    var sel = document.getElementById("gv-notice-to");
+    if (!sel) return;
+    H.getCourses().catch(function () { return []; }).then(function (cs) {
+      var keep = sel.value, html = '<option value="">— CHỌN MÔN / LỚP —</option>';
+      (cs || []).forEach(function (c) {
+        html += '<option value="' + esc(c.title) + '">' + esc(String(c.title).toUpperCase()) + " · MỌI LỚP</option>";
+        lopsOf(c.id).forEach(function (l) {
+          var lab = c.title + " · " + (/^l(ớ|o)p\b/i.test(l) ? l : "Lớp " + l);
+          html += '<option value="' + esc(lab) + '">    ' + esc(lab.toUpperCase()) + "</option>";
+        });
+      });
+      html += '<option value="*">TẤT CẢ CÁC MÔN, MỌI LỚP</option>';
+      sel.innerHTML = html; sel.value = keep;
+    });
+  }
   function bindNotice() {
     var ta = document.getElementById("gv-notice-text"), go = document.getElementById("gv-notice-go"), out = document.getElementById("gv-notice-out");
     if (!ta) return;
     H.$all("[data-tpl]", root).forEach(function (b) {
       b.addEventListener("click", function () { var t = NOTICE_TPL[Number(b.dataset.tpl)][1]; if (ta.value.indexOf(t) !== 0) ta.value = t + ta.value; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
     });
+    fillNoticeTo();
     go.addEventListener("click", function () {
-      var text = ta.value.replace(/\s+/g, " ").trim();
+      var text = ta.value.replace(/\s+/g, " ").trim(), to = document.getElementById("gv-notice-to");
+      if (!to.value) { H.toast("Cô chọn môn / lớp trước nhé, để không lẫn giữa các lớp", "err"); to.focus(); return; }
       if (!text) { H.toast("Cô gõ nội dung thông báo trước nhé", "err"); ta.focus(); return; }
+      // ghi rõ môn / lớp ở đầu thông báo (Trang chủ + tin Zalo), không cần đổi máy chủ
+      if (to.value !== "*") text = "[" + to.value + "] " + text;
       var msg = zaloText(text);
       var copied = copyText(msg); // chép ngay lúc bấm (trình duyệt chỉ cho chép khi vừa bấm)
       go.disabled = true; go.textContent = "ĐANG ĐĂNG…";
       addAnnouncement(text).then(function () {
         ta.value = "";
         if (window.HA_SHEET) window.HA_SHEET.clearCache();
+        if (window.HA_QL && window.HA_QL.stale) window.HA_QL.stale();
         return copied.then(function (ok) {
           out.hidden = false;
           out.innerHTML = "✅ Đã đăng lên Trang chủ. " + (ok ? "<b>Đã chép tin và link.</b> Mở nhóm Zalo lớp, bấm Cmd + V để dán." : "Chép tin và link dưới đây, dán vào nhóm Zalo lớp:") +
@@ -156,9 +178,11 @@
       '<div class="gv-notice card" id="gv-notice-box"><span class="eyebrow">Thông báo cho lớp</span>' +
         '<p class="muted" style="margin:6px 0 10px">Gõ 1 dòng rồi bấm ĐĂNG: thông báo hiện ở đầu Trang chủ của sinh viên, và tin nhắn cho nhóm Zalo được chép sẵn, cô chỉ cần dán vào nhóm lớp.</p>' +
         '<div class="btn-row gv-notice-tpl">' + NOTICE_TPL.map(function (t, i) { return '<button type="button" class="btn btn-ghost btn-sm" data-tpl="' + i + '">' + esc(t[0]) + "</button>"; }).join("") + "</div>" +
+        '<label class="gv-field ql-field" style="margin:10px 0 0"><span>Gửi cho môn / lớp nào? (bắt buộc chọn)</span><select id="gv-notice-to"><option value="">— CHỌN MÔN / LỚP —</option></select></label>' +
         '<textarea id="gv-notice-text" rows="2" maxlength="300" placeholder="Ví dụ: Thứ 5 tuần này nghỉ, học bù sáng thứ 7 phòng A305"></textarea>' +
         '<div class="btn-row"><button type="button" class="btn btn-lime" id="gv-notice-go">📣 ĐĂNG THÔNG BÁO</button>' +
-        '<a class="btn btn-ghost" target="_blank" rel="noopener" href="' + esc(LINKS[0].href) + '">SỬA / ẨN TRONG SHEET</a></div>' +
+        '<button type="button" class="btn btn-ghost" id="gv-notice-manage">✏️ SỬA · XÓA THÔNG BÁO ĐÃ ĐĂNG</button>' +
+          '<a class="btn btn-ghost" target="_blank" rel="noopener" href="' + esc(LINKS[0].href) + '">SỬA / ẨN TRONG SHEET</a></div>' +
         '<p class="gv-notice-out" id="gv-notice-out" hidden></p>' +
       "</div>" +
       '<div id="gv-ql"></div>' +
@@ -222,6 +246,8 @@
     bindNotice();
     document.getElementById("gv-dash-reload").addEventListener("click", function () { loadState(); loadTasks(); loadToday(); loadGames(); });
     if (window.HA_QL) window.HA_QL.mount(document.getElementById("gv-ql"));
+    var nm = document.getElementById("gv-notice-manage");
+    if (nm) nm.addEventListener("click", function () { if (window.HA_QL) window.HA_QL.show("THONG_BAO"); });
     document.getElementById("gv-game-reload").addEventListener("click", loadGames);
     loadState();
     loadLops();
@@ -428,7 +454,7 @@
   function loadLops() {
     if (!GATE) return Promise.resolve();
     return gate("lops").then(function (d) { lops = (d && d.lops) || {}; lopsLoaded = true; }).catch(function () { lopsLoaded = true; })
-      .then(function () { if (state) drawLessons(); });
+      .then(function () { if (state) drawLessons(); fillNoticeTo(); });
   }
   function editLops(cid) {
     var c = state && state.courses.filter(function (x) { return x.id === cid; })[0];
@@ -442,7 +468,7 @@
       var list = box.value.split(/\n+/).map(function (x) { return x.replace(/\s+/g, " ").trim(); }).filter(Boolean);
       btn.disabled = true; btn.textContent = "ĐANG LƯU…";
       gate("setlops", "&mon=" + encodeURIComponent(cid) + "&list=" + encodeURIComponent(JSON.stringify(list))).then(function (d) {
-        lops = d.lops || lops; H.closeModal(); drawLessons(); H.toast("Đã lưu " + list.length + " lớp", "ok");
+        lops = d.lops || lops; H.closeModal(); drawLessons(); fillNoticeTo(); H.toast("Đã lưu " + list.length + " lớp", "ok");
       }).catch(function (e) { btn.disabled = false; btn.textContent = "LƯU DANH SÁCH LỚP"; H.toast("Chưa lưu được: " + e.message, "err"); });
     };
   }

@@ -1252,3 +1252,9 @@ button.ml-row:hover { border-color: var(--lime); }
 .ql-save-bar { position: sticky; bottom: 0; padding: 12px 0; background: linear-gradient(transparent, #030407 30%); z-index: 2; }
 #gv-ql { scroll-margin-top: 90px; }
 .gv-dash-head .btn-row { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* Thông báo ở Trang chủ: chữ to hơn (cô yêu cầu 05/12) */
+.notice-box .notice { font-size: 1.3rem; line-height: 1.5; padding: 16px 22px; }
+.notice-box .notice b { font-weight: 700; }
+.ql-hide { color: #cfd6ff; }
+.ql-plain b { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.ql-plain b { text-transform: none; letter-spacing: 0; font-weight: 600; }

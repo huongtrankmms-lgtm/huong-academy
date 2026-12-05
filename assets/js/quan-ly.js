@@ -36,7 +36,20 @@
       system: ["mo_cho_sv", "trang_thai"] // đã có nút riêng ở phần MỞ BÀI, không sửa ở đây
     }
   };
-  var ORDER = ["BAI_HOC"];
+  KINDS.THONG_BAO = {
+    label: "THÔNG BÁO", one: "thông báo", group: null, id: null, noAdd: true,  plain: true,
+    groupTitle: "THÔNG BÁO ĐÃ ĐĂNG · MỚI NHẤT Ở TRÊN",
+    note: "Thông báo mới thì cô đăng ở ô THÔNG BÁO CHO LỚP phía trên (để có tin chép sẵn cho Zalo). Trang chủ chỉ hiện 3 thông báo mới nhất đang HIỆN.",
+    title: function (o) { var t = String(o.noi_dung || "(trống)"); return t.length > 110 ? t.slice(0, 110) + "…" : t; },
+    sub: function (o) { return (/^(không|khong|ẩn|an|no)$/i.test(o.hien || "") ? "ĐANG ẨN · " : "") + (o.ngay || ""); },
+    fields: [
+      { k: "noi_dung", l: "Nội dung thông báo", big: 3 },
+      { k: "link", l: "Link kèm theo (không bắt buộc)", hint: "Bắt đầu bằng https://" },
+      { k: "ngay", l: "Ngày", small: true },
+      { k: "hien", l: "Hiện trên Trang chủ", yesno: true }
+    ]
+  };
+  var ORDER = ["BAI_HOC", "THONG_BAO"];
 
   var box, state = { kind: "BAI_HOC", data: null, courses: [], open: {} };
 
@@ -79,28 +92,31 @@
   }
   function drawList() {
     var K = KINDS[state.kind], d = state.data, groups = {}, order = [];
-    state.courses.forEach(function (c) { groups[c.id] = []; order.push(c.id); });
+    if (K.group) state.courses.forEach(function (c) { groups[c.id] = []; order.push(c.id); });
+    else { groups._ = []; order.push("_"); if (state.open._ == null) state.open._ = true; }
     d.rows.forEach(function (row) {
-      var o = obj(d.head, row.v), g = String(o[K.group] || "").trim().toLowerCase();
+      var o = obj(d.head, row.v), g = K.group ? String(o[K.group] || "").trim().toLowerCase() : "_";
       if (!groups[g]) { groups[g] = []; order.push(g); }
       groups[g].push({ row: row, o: o });
     });
-    var html = '<div class="btn-row" style="margin:0 0 14px"><button type="button" class="btn btn-ghost btn-sm" data-ql-reload>↻ TẢI LẠI</button></div>';
+    var html = (K.note ? '<p class="callout">' + esc(K.note) + "</p>" : "") + '<div class="btn-row" style="margin:0 0 14px"><button type="button" class="btn btn-ghost btn-sm" data-ql-reload>↻ TẢI LẠI</button></div>';
     order.forEach(function (g) {
-      if (!groups[g].length && !state.courses.some(function (c) { return c.id === g; })) return;
-      html += '<details class="ql-group" data-g="' + esc(g) + '"' + (state.open[g] ? " open" : "") + "><summary>" + esc(cname(g)) + ' <span class="ql-count">' + groups[g].length + " " + K.one.toUpperCase() + "</span></summary>" +
-        '<ul class="ql-list">' + groups[g].map(function (x) {
-          return '<li><div class="ql-t"><b>' + esc(K.title(x.o)) + "</b>" + (K.sub(x.o) ? '<span class="muted">' + esc(K.sub(x.o)) + "</span>" : "") + "</div>" +
+      if (!groups[g].length && g !== "_" && !state.courses.some(function (c) { return c.id === g; })) return;
+      html += '<details class="ql-group" data-g="' + esc(g) + '"' + (state.open[g] ? " open" : "") + "><summary>" + esc(g === "_" ? K.groupTitle : cname(g)) + ' <span class="ql-count">' + groups[g].length + " " + K.one.toUpperCase() + "</span></summary>" +
+        (groups[g].length ? "" : '<p class="muted" style="padding:0 16px">Chưa có ' + K.one + " nào.</p>") + '<ul class="ql-list">' + groups[g].map(function (x) {
+          return '<li><div class="ql-t' + (K.plain ? " ql-plain" : "") + '"><b>' + esc(K.title(x.o)) + "</b>" + (K.sub(x.o) ? '<span class="muted">' + esc(K.sub(x.o)) + "</span>" : "") + "</div>" +
             '<div class="btn-row"><button type="button" class="btn btn-lime btn-sm" data-ql-edit="' + x.row.r + '">✏️ SỬA</button>' +
+            (d.head.indexOf("hien") >= 0 ? '<button type="button" class="btn btn-ghost btn-sm ql-hide" data-ql-hide="' + x.row.r + '">' + (HIDDEN.test(x.o.hien || "") ? "👁 HIỆN LẠI" : "🙈 ẨN") + "</button>" : "") +
             (d.del ? '<button type="button" class="btn btn-ghost btn-sm ql-del" data-ql-del="' + x.row.r + '">🗑 XÓA</button>' : "") + "</div></li>";
         }).join("") + "</ul>" +
-        '<button type="button" class="btn btn-ghost ql-add" data-ql-add="' + esc(g) + '">＋ THÊM ' + K.one.toUpperCase() + " MỚI VÀO MÔN NÀY</button></details>";
+        (K.noAdd ? '<div style="height:14px"></div>' : '<button type="button" class="btn btn-ghost ql-add" data-ql-add="' + esc(g) + '">＋ THÊM ' + K.one.toUpperCase() + " MỚI VÀO MÔN NÀY</button>") + "</details>";
     });
     var body = box.querySelector(".ql-body");
     body.innerHTML = html;
     body.querySelector("[data-ql-reload]").onclick = function () { list(true); };
     H.$all("details.ql-group", body).forEach(function (el) { el.addEventListener("toggle", function () { state.open[el.getAttribute("data-g")] = el.open; }); });
     H.$all("[data-ql-edit]", body).forEach(function (b) { b.onclick = function () { edit(findRow(b.getAttribute("data-ql-edit"))); }; });
+    H.$all("[data-ql-hide]", body).forEach(function (b) { b.onclick = function () { toggleHide(findRow(b.getAttribute("data-ql-hide")), b); }; });
     H.$all("[data-ql-del]", body).forEach(function (b) { b.onclick = function () { del(findRow(b.getAttribute("data-ql-del")), b); }; });
     H.$all("[data-ql-add]", body).forEach(function (b) { b.onclick = function () { edit(null, b.getAttribute("data-ql-add")); }; });
   }
@@ -132,7 +148,7 @@
       d.rows.forEach(function (x) { var y = obj(d.head, x.v); if (String(y[K.group]).trim().toLowerCase() === group && y.chuong) o.chuong = y.chuong; });
       state.open[group] = true;
     }
-    var known = {}; K.fields.forEach(function (f) { known[f.k] = 1; }); known[K.group] = known[K.id] = 1; (K.system || []).forEach(function (k) { known[k] = 1; });
+    var known = {}; K.fields.forEach(function (f) { known[f.k] = 1; }); if (K.group) known[K.group] = 1; if (K.id) known[K.id] = 1; (K.system || []).forEach(function (k) { known[k] = 1; });
     // cột có trong Sheet mà chưa có trong danh sách trên: vẫn cho sửa, để không mất gì
     var extra = d.head.filter(function (h) { return h && !known[h]; }).map(function (h) { return { k: h, l: h, big: String(o[h] || "").length > 80 ? 4 : 0 }; });
     var fields = K.fields.filter(function (f) { return d.head.indexOf(f.k) >= 0; }).concat(extra);
@@ -152,7 +168,7 @@
     box.querySelector(".ql-body").innerHTML =
       '<form class="ql-form" novalidate><div class="btn-row ql-bar"><button type="button" class="btn btn-ghost" data-ql-back>← QUAY LẠI DANH SÁCH</button></div>' +
       "<h3>" + (isNew ? "THÊM " + K.one.toUpperCase() + " MỚI" : "SỬA: " + esc(K.title(o))) + "</h3>" +
-      courseSel + idField + fields.map(field).join("") +
+      (K.group ? courseSel : "") + (K.id ? idField : "") + fields.map(field).join("") +
       '<p class="gv-err" role="alert" hidden></p>' +
       '<div class="btn-row ql-bar ql-save-bar"><button type="submit" class="btn btn-lime">💾 LƯU</button><button type="button" class="btn btn-ghost" data-ql-back>HỦY</button></div></form>';
     var form = box.querySelector(".ql-form"), err = form.querySelector(".gv-err"), save = form.querySelector("[type=submit]");
@@ -188,10 +204,21 @@
     return o;
   }
 
+  // ẨN = không hiện cho sinh viên nữa nhưng vẫn giữ (cột hien = Không). HIỆN LẠI = Có.
+  var HIDDEN = /^(không|khong|ẩn|an|no)$/i;
+  function toggleHide(row, btn) {
+    var o = obj(state.data.head, row.v), hide = !HIDDEN.test(o.hien || "");
+    btn.disabled = true; btn.textContent = hide ? "ĐANG ẨN…" : "ĐANG HIỆN…";
+    call("admsave", { tab: state.kind, r: row.r, h: row.h, data: { hien: hide ? "Không" : "Có" } }).then(function () {
+      if (window.HA_SHEET) window.HA_SHEET.clearCache();
+      H.toast(hide ? "Đã ẩn. Sinh viên không thấy nữa, cô bấm HIỆN LẠI khi cần." : "Đã hiện lại"); list(true);
+    }).catch(function (e) { H.toast("Chưa đổi được: " + e.message, "err"); btn.disabled = false; btn.textContent = hide ? "🙈 ẨN" : "👁 HIỆN LẠI"; });
+  }
+
   /* ---------- xóa / thùng rác ---------- */
   function del(row, btn) {
     var K = KINDS[state.kind], o = obj(state.data.head, row.v);
-    if (!window.confirm("Xóa " + K.title(o) + "?\n\nBài sẽ vào THÙNG RÁC, cô khôi phục lại được.")) return;
+    if (!window.confirm("Xóa " + K.one + " này?\n\n" + K.title(o) + "\n\nSẽ vào THÙNG RÁC, cô khôi phục lại được.")) return;
     btn.disabled = true; btn.textContent = "ĐANG XÓA…";
     call("admdel", { tab: state.kind, r: row.r, h: row.h }).then(function () {
       if (window.HA_SHEET) window.HA_SHEET.clearCache();
@@ -226,5 +253,12 @@
     frame(); busy();
     H.getCourses().catch(function () { return []; }).then(function (cs) { state.courses = cs || []; list(true); });
   }
-  window.HA_QL = { mount: mount };
+  // mở thẳng một mục (vd. nút SỬA · XÓA THÔNG BÁO ở ô Thông báo cho lớp)
+  function show(kind) {
+    if (!box || !KINDS[kind]) return;
+    state.kind = kind; state.data = null;
+    H.$all(".ql-tabs button", box).forEach(function (x) { x.setAttribute("aria-pressed", String(x.getAttribute("data-ql-kind") === kind)); });
+    list(true); box.scrollIntoView({ block: "start" });
+  }
+  window.HA_QL = { mount: mount, show: show, stale: function () { if (state.kind === "THONG_BAO" && box && box.querySelector(".ql-list, .ql-group")) list(true); else state.data = null; } };
 })();
