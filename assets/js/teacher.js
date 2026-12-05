@@ -135,9 +135,9 @@
         if (window.HA_SHEET) window.HA_SHEET.clearCache();
         return copied.then(function (ok) {
           out.hidden = false;
-          out.innerHTML = "✅ Đã đăng lên Trang chủ. " + (ok ? "<b>Tin Zalo đã được chép</b>: mở nhóm lớp, nhấn giữ ô chat → Dán." : "Chép tin này dán vào nhóm Zalo:") +
-            '<span class="gv-notice-msg">' + esc(msg).replace(/\n/g, "<br>") + '</span><button type="button" class="btn btn-ghost btn-sm" id="gv-notice-copy">CHÉP LẠI TIN ZALO</button>';
-          document.getElementById("gv-notice-copy").onclick = function () { copyText(msg).then(function (k) { if (k) H.toast("Đã chép tin Zalo"); else window.prompt("Sao chép tin này:", msg); }); };
+          out.innerHTML = "✅ Đã đăng lên Trang chủ. " + (ok ? "<b>Đã chép tin và link.</b> Mở nhóm Zalo lớp, bấm Cmd + V để dán." : "Chép tin và link dưới đây, dán vào nhóm Zalo lớp:") +
+            '<span class="gv-notice-msg">' + esc(msg).replace(/\n/g, "<br>") + '</span><button type="button" class="btn btn-ghost btn-sm" id="gv-notice-copy">CHÉP LẠI TIN VÀ LINK</button>';
+          document.getElementById("gv-notice-copy").onclick = function () { copyText(msg).then(function (k) { if (k) H.toast("Đã chép tin và link. Mở nhóm Zalo lớp, bấm Cmd + V để dán."); else window.prompt("Sao chép tin này:", msg); }); };
           H.toast("Đã đăng thông báo", "ok");
         });
       }).catch(function (e) { H.toast("Chưa đăng được: " + e.message, "err"); })
