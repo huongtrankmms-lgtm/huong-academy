@@ -1258,3 +1258,30 @@ button.ml-row:hover { border-color: var(--lime); }
 .ql-hide { color: #cfd6ff; }
 .ql-plain b { text-transform: none; letter-spacing: 0; font-weight: 600; }
 .ql-plain b { text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+/* ===== Góc giảng viên: CHỮ TO HƠN cả trang (cô bị viễn, 05/12) — mọi cỡ chữ theo rem tự to thêm 25% ===== */
+/* phóng to phần nội dung (không đụng thanh menu trên cùng), máy tính lẫn điện thoại */
+html[data-page="giao-vien"] #main { zoom: 1.2; }
+
+/* ===== Góc giảng viên: BỐ CỤC CHIA VÙNG (gv-zones.js) ===== */
+.gv-zone-nav { position: sticky; top: 60px; z-index: 5; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 0 0 26px; padding: 10px; border-radius: 18px; background: rgba(3,4,7,0.92); border: 1px solid var(--line-strong, rgba(255,255,255,.18)); backdrop-filter: blur(8px); }
+.gv-zone-nav a { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); color: #fff; text-decoration: none; min-height: 56px; }
+.gv-zone-nav a b { font-size: .9rem; font-weight: 700; letter-spacing: .04em; line-height: 1.25; }
+.gv-zone-nav a:hover, .gv-zone-nav a:focus-visible, .gv-zone-nav a.on { background: rgba(212,255,36,0.14); border-color: var(--lime); }
+.gv-zn-i { font-size: 1.3rem; }
+.gv-zones { display: grid; gap: 34px; }
+.gv-zone { border: 1px solid rgba(255,255,255,0.14); border-radius: 24px; padding: 0 22px 22px; background: rgba(255,255,255,0.015); scroll-margin-top: 140px; }
+.gv-zone-head { display: flex; align-items: center; gap: 16px; padding: 20px 0 6px; border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 18px; }
+summary.gv-zone-head { cursor: pointer; list-style: none; margin-bottom: 0; border-bottom: 0; padding-bottom: 20px; }
+summary.gv-zone-head::-webkit-details-marker { display: none; }
+details.gv-zone[open] > summary.gv-zone-head { border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 18px; }
+.gv-zone-n { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: #030407; font: 800 1.4rem var(--font-head, inherit); }
+.gv-zone-t { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.gv-zone-t b { font-size: 1.45rem; letter-spacing: .05em; }
+.gv-zone-t small { font-size: 1rem; color: var(--muted); }
+.gv-zone-more { font-size: .85rem; font-weight: 700; letter-spacing: .06em; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); }
+details.gv-zone[open] .gv-zone-more { display: none; }
+.gv-zone-body > .section-head:first-child { margin-top: 0 !important; }
+.gv-zone-body > .section-head { margin-top: 36px !important; }
+.gv-zone-body > .card:last-child { margin-bottom: 0; }
+@media (max-width: 700px) { .gv-zone-nav { position: static; } .gv-zone { padding: 0 14px 16px; } }

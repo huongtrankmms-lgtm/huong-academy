@@ -245,6 +245,7 @@
     document.getElementById("gv-task-reload").addEventListener("click", loadTasks);
     bindNotice();
     document.getElementById("gv-dash-reload").addEventListener("click", function () { loadState(); loadTasks(); loadToday(); loadGames(); });
+    if (window.HA_ZONES) window.HA_ZONES.apply(root);
     if (window.HA_QL) window.HA_QL.mount(document.getElementById("gv-ql"));
     var nm = document.getElementById("gv-notice-manage");
     if (nm) nm.addEventListener("click", function () { if (window.HA_QL) window.HA_QL.show("THONG_BAO"); });
