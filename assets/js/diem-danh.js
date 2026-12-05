@@ -291,7 +291,11 @@
       drawList(); refresh(); loadStats();
     }).catch(function (e2) {
       b.disabled = false; b.textContent = "XÓA";
-      H.toast(/op\?/.test(e2.message) ? "Máy chủ Google chưa cập nhật nút XÓA. Em (Claude) cần cập nhật Apps Script trước." : "Chưa xóa được: " + e2.message, "err");
+      if (/op\?/.test(e2.message)) {
+        /* máy chủ chưa có nút XÓA: tạm thời xóa thẳng trong Google Sheet (tab DIEM_DANH) */
+        H.modal("Xóa trong Google Sheet", '<p style="font-size:1.25rem;line-height:1.6;margin:0 0 14px">Tạm thời cô xóa trong Google Sheet:<br>1. Bấm nút dưới đây (mở bằng Chrome đã đăng nhập Gmail <b>huong</b>).<br>2. Chọn tab <b>DIEM_DANH</b> ở dưới cùng.<br>3. Tìm dòng có MSSV <b>' + esc(mssv) + '</b>, bấm chuột phải vào số dòng bên trái → <b>Xóa hàng</b>.</p>' +
+          '<a class="btn btn-lime" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1eR433X4ddvZlGn4_L5z0P9754qtMr7fsQScr7eoRIhc/edit">MỞ GOOGLE SHEET</a>');
+      } else H.toast("Chưa xóa được: " + e2.message, "err");
     });
   });
   refresh();
