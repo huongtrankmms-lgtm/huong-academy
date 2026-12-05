@@ -65,19 +65,34 @@
   }
 
   // Giảng viên: chia theo MÔN, trong mỗi môn chia 4 mục: nhóm · quá trình cá nhân · giữa kỳ · cuối kỳ
+  // Mục nào đang mở / đóng: máy nhớ (lần đầu: mở môn, đóng các mục bên trong)
+  var OPEN_KEY = "ha.btOpen", openMap;
+  try { openMap = JSON.parse(localStorage.getItem(OPEN_KEY) || "{}") || {}; } catch (e) { openMap = {}; }
+  function isOpen(id, def) { return openMap.hasOwnProperty(id) ? !!openMap[id] : def; }
   function courseBlock(c, list) {
-    var mine = list.filter(function (it) { return it.course === c.id; });
-    return '<section class="bt-course" id="mon-' + esc(c.id) + '">' +
-      '<header class="bt-course-head"><h2>' + esc(c.title) + '</h2><span class="bt-count">' + mine.length + " BÀI</span></header>" +
+    var mine = list.filter(function (it) { return it.course === c.id; }), cid = "mon-" + c.id;
+    return '<details class="bt-course" id="' + esc(cid) + '"' + (isOpen(cid, true) ? " open" : "") + '>' +
+      '<summary class="bt-course-head ha-fold"><h2>' + esc(c.title) + '</h2><span class="bt-count">' + mine.length + " BÀI</span></summary>" +
       KINDS.map(function (k) {
-        var sub = mine.filter(function (it) { return it.kind === k.k; });
-        return '<div class="bt-group" id="bt-' + esc(c.id) + "-" + k.k + '">' +
-          '<h3 class="bt-kind">' + esc(k.title) + ' <span class="bt-count">' + sub.length + "</span></h3>" +
+        var sub = mine.filter(function (it) { return it.kind === k.k; }), gid = "bt-" + c.id + "-" + k.k;
+        return '<details class="bt-group" id="' + esc(gid) + '"' + (isOpen(gid, false) ? " open" : "") + '>' +
+          '<summary class="bt-kind ha-fold">' + esc(k.title) + ' <span class="bt-count">' + sub.length + "</span></summary>" +
           (sub.length ? '<div class="bt-list">' + sub.map(card).join("") + "</div>"
             : '<p class="bt-none">Chưa có bài. Giảng viên sẽ cập nhật khi đến lịch.</p>') +
-          "</div>";
-      }).join("") + "</section>";
+          "</details>";
+      }).join("") + "</details>";
   }
+  function bindFold() {
+    H.$all("details.bt-course, details.bt-group", root).forEach(function (d) {
+      d.addEventListener("toggle", function () { openMap[d.id] = d.open; try { localStorage.setItem(OPEN_KEY, JSON.stringify(openMap)); } catch (e) {} });
+    });
+  }
+  // bấm nút nhảy tới một mục (THI GIỮA KỲ (1)…): mở mục đó và môn chứa nó
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#bt-"], a[href^="#mon-"]'); if (!a) return;
+    var t = document.getElementById(a.getAttribute("href").slice(1));
+    for (var d = t; d; d = d.parentElement && d.parentElement.closest("details")) { if (d.tagName === "DETAILS") d.open = true; }
+  }, true);
 
   function draw() {
     var show = courses.filter(function (c) { return state.course === "all" || c.id === state.course; });
@@ -88,6 +103,7 @@
       }).join("");
     } else jump.innerHTML = ""; // "Tất cả môn": các nút môn ở trên đã đủ, không lặp lại
     root.innerHTML = show.map(function (c) { return courseBlock(c, items); }).join("");
+    bindFold();
   }
 
   function chips() {

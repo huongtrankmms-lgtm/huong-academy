@@ -102,7 +102,7 @@
     var html = (K.note ? '<p class="callout">' + esc(K.note) + "</p>" : "") + '<div class="btn-row" style="margin:0 0 14px"><button type="button" class="btn btn-ghost btn-sm" data-ql-reload>↻ TẢI LẠI</button></div>';
     order.forEach(function (g) {
       if (!groups[g].length && g !== "_" && !state.courses.some(function (c) { return c.id === g; })) return;
-      html += '<details class="ql-group" data-g="' + esc(g) + '"' + (state.open[g] ? " open" : "") + "><summary>" + esc(g === "_" ? K.groupTitle : cname(g)) + ' <span class="ql-count">' + groups[g].length + " " + K.one.toUpperCase() + "</span></summary>" +
+      html += '<details class="ql-group" data-g="' + esc(g) + '"' + (state.open[g] ? " open" : "") + "><summary class=\"ha-fold\">" + esc(g === "_" ? K.groupTitle : cname(g)) + ' <span class="ql-count">' + groups[g].length + " " + K.one.toUpperCase() + "</span></summary>" +
         (groups[g].length ? "" : '<p class="muted" style="padding:0 16px">Chưa có ' + K.one + " nào.</p>") + '<ul class="ql-list">' + groups[g].map(function (x) {
           return '<li><div class="ql-t' + (K.plain ? " ql-plain" : "") + '"><b>' + esc(K.title(x.o)) + "</b>" + (K.sub(x.o) ? '<span class="muted">' + esc(K.sub(x.o)) + "</span>" : "") + "</div>" +
             '<div class="btn-row"><button type="button" class="btn btn-lime btn-sm" data-ql-edit="' + x.row.r + '">✏️ SỬA</button>' +

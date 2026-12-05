@@ -66,7 +66,7 @@
       sec.addEventListener("toggle", function () { openSet[z.id] = sec.open; saveOpen(); });
       var headHTML = '<span class="gv-zone-n">' + (i + 1) + '</span><span class="gv-zone-t"><b>' + z.icon + " " + z.title + "</b><small>" + z.sub + "</small></span>";
       var head = document.createElement("summary");
-      head.className = "gv-zone-head"; head.innerHTML = headHTML + '<span class="gv-zone-more"></span>';
+      head.className = "gv-zone-head ha-fold"; head.innerHTML = headHTML;
       sec.appendChild(head);
       var body = document.createElement("div"); body.className = "gv-zone-body";
       buckets[z.id].forEach(function (el) { body.appendChild(el); });
