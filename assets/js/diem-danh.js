@@ -159,18 +159,18 @@
     var seen = {}, rows = [];
     lastRows.forEach(function (r) { if (!seen[r.mssv]) { seen[r.mssv] = 1; rows.push(r); } });
     countEl.textContent = rows.length + (lastRoster.length ? "/" + lastRoster.length : "") + " bạn";
-    /* chia theo BUỔI (mỗi lần mở QR = 1 buổi), buổi mới nhất ở trên; đổi "Bài vừa dạy" không làm mất danh sách */
-    var groups = {}, order = [];
-    lastRows.forEach(function (r) { if (!groups[r.pin]) { groups[r.pin] = []; order.push(r.pin); } if (!groups[r.pin].some(function (x) { return x.mssv === r.mssv; })) groups[r.pin].push(r); });
+    /* 1 bảng duy nhất, mới nhất ở trên; cột BUỔI cho biết bạn điểm danh ở buổi nào (không chia khung) */
+    var first = {}, all = [];
+    lastRows.forEach(function (r) { if (!first[r.pin] || r.t < first[r.pin]) first[r.pin] = r.t; });
+    var dup = {};
+    lastRows.forEach(function (r) { var k = r.pin + "|" + r.mssv; if (!dup[k]) { dup[k] = 1; all.push(r); } });
+    all.sort(function (a, b) { return b.t - a.t; });
     var html = rows.length ?
-      order.slice().reverse().map(function (pinNo) {
-        var g = groups[pinNo], lop = g.filter(function (r) { return r.lop; }).map(function (r) { return r.lop; })[0] || "";
-        return '<section class="dd-sess-card"><h3 class="dd-sess">' + esc(lessonName(g[0].lesson)) + " · " + esc(courseName(g[0].lesson)) + (lop ? " · LỚP " + esc(lop) : "") + " · MỞ LÚC " + hm(g[0].t) + ' · <span class="hl">' + g.length + " BẠN</span></h3>" +
-          '<table class="gv-table"><thead><tr><th>#</th><th>MSSV</th><th>Họ và tên</th><th>Giờ</th></tr></thead><tbody>' +
-          g.slice().reverse().map(function (r, i) {
-            return "<tr><td>" + (g.length - i) + "</td><td>" + esc(r.mssv) + "</td><td>" + esc(r.ten) + (r.may === "GV" ? ' <small class="muted">(tay)</small>' : "") + "</td><td>" + hm(r.t) + "</td></tr>";
-          }).join("") + "</tbody></table></section>";
-      }).join("")
+      '<table class="gv-table"><thead><tr><th>#</th><th>MSSV</th><th>Họ và tên</th><th>Buổi</th><th>Giờ</th></tr></thead><tbody>' +
+      all.map(function (r, i) {
+        var lop = r.lop ? " · LỚP " + esc(r.lop) : "";
+        return "<tr><td>" + (all.length - i) + "</td><td>" + esc(r.mssv) + "</td><td>" + esc(r.ten) + (r.may === "GV" ? ' <small class="muted">(tay)</small>' : "") + "</td><td>" + esc(lessonName(r.lesson)) + lop + " · mở " + hm(first[r.pin]) + "</td><td>" + hm(r.t) + "</td></tr>";
+      }).join("") + "</tbody></table>"
       : '<div class="state"><h3>Hôm nay chưa có ai điểm danh</h3><p style="margin:0">Cuối buổi cô bấm <b>QR CUỐI BUỔI</b>, tên sinh viên sẽ hiện ở đây.</p></div>';
     if (lastRoster.length) {
       var absent = lastRoster.filter(function (s) { return !seen[s.mssv]; });
