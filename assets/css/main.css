@@ -1204,3 +1204,18 @@ button.ml-row:hover { border-color: var(--lime); }
 .dd-tab[data-mf="posm"] { --fc: #5c9bff; }
 .dd-tab:hover { background: rgba(255,255,255,.08); }
 .dd-tab.is-on { background: color-mix(in srgb, var(--fc) 28%, #0b0f22); border-color: var(--fc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--fc) 40%, transparent); }
+/* Điểm danh (máy giảng viên): TRÀN HẾT MÀN HÌNH + CHỮ TO (cô bị viễn, 05/12) */
+.container:has(> .dd-gv) { max-width: none; padding-left: clamp(12px, 2vw, 32px); padding-right: clamp(12px, 2vw, 32px); }
+.dd-gv { max-width: none; padding: clamp(18px, 2.2vw, 36px); font-size: clamp(1.2rem, 1.35vw, 1.5rem); }
+.dd-gv .gv-field > span { font-size: clamp(1rem, 1.1vw, 1.2rem); }
+.dd-gv select { font-size: clamp(1.2rem, 1.4vw, 1.55rem); min-height: 60px; }
+.dd-gv .btn { font-size: clamp(1.05rem, 1.25vw, 1.35rem); padding: 16px 26px; }
+.dd-gv .dd-tab { font-size: clamp(1.15rem, 1.5vw, 1.6rem); padding: 22px 24px; }
+.dd-gv .gv-table { font-size: clamp(1.2rem, 1.35vw, 1.5rem); }
+.dd-gv .gv-table th { font-size: clamp(1rem, 1.1vw, 1.2rem); }
+.dd-gv .gv-table td, .dd-gv .gv-table th { padding: 14px 14px; }
+.dd-gv .dd-head h2, .dd-gv .dd-stats-head h2 { font-size: clamp(1.6rem, 2.4vw, 2.4rem); }
+.dd-gv .dd-sess { font-size: clamp(1.3rem, 1.7vw, 1.8rem); }
+.dd-gv .dd-stats-note, .dd-gv .dd-rule, .dd-gv .muted, .dd-gv .state p { font-size: clamp(1.2rem, 1.35vw, 1.5rem); }
+.dd-gv .state h3 { font-size: clamp(1.25rem, 1.5vw, 1.6rem); }
+.dd-gv .dd-stats-head { margin-top: 18px; }
