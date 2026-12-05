@@ -131,7 +131,7 @@
     var idAtStart = GATE ? window.HA_SHEET.cacheId() : SHEET_ID;
     var meta = {};
     var getRows = GATE ? window.HA_SHEET.fetchGate("games").then(function (d) {
-      teacherFlag = !d.check && !!(d.rows || []).length;
+      teacherFlag = !d.check && (!!(d.rows || []).length || Array.isArray(d.open));
       meta = { open: d.open || null, locked: d.locked || [] };
       return d.rows || [];
     }) : fetchSheet();
@@ -367,6 +367,30 @@
   // máy giảng viên (cổng trả đủ đáp án) → được chọn số giây mỗi câu trước khi chơi
   var teacherFlag = false;
   function isTeacher() { return teacherFlag; }
+  /* Giảng viên gỡ / thêm bộ câu hỏi ngay trên web (Cổng nội dung: admrows / admdel / admsave, tab TRO_CHOI).
+     GỠ = chuyển từng câu vào THÙNG RÁC (khôi phục được ở QUẢN LÝ → THÙNG RÁC). */
+  function adm(op, body) {
+    body = body || {}; body.op = op; body.tab = "TRO_CHOI";
+    try { body.gv = localStorage.getItem("ha.gv") || ""; } catch (e) { body.gv = ""; }
+    return window.HA_SHEET.postGate(body, { timeout: 60000 });
+  }
+  function seq(list, fn, prog) {
+    var i = 0;
+    function next() { if (i >= list.length) return Promise.resolve(list.length); var x = list[i++]; if (prog) prog(i, list.length); return fn(x).then(next); }
+    return next();
+  }
+  function removeSet(id, prog) {
+    return adm("admrows").then(function (d) {
+      var ci = d.head.indexOf("ten_bo");
+      var rows = d.rows.filter(function (r) { return slugify(String(r.v[ci] || "").trim()) === id; }).sort(function (a, b) { return b.r - a.r; });
+      if (!rows.length) throw new Error("Không tìm thấy bộ này. Tải lại trang rồi thử lại.");
+      return seq(rows, function (r) { return adm("admdel", { r: r.r, h: r.h }); }, prog);
+    }).then(function (n) { reset(); return n; });
+  }
+  function addRows(rows, prog) {
+    return seq(rows, function (r) { return adm("admsave", { r: 0, h: "", data: r }); }, prog).then(function (n) { reset(); return n; });
+  }
+  function setNames() { return adm("admrows").then(function (d) { var ci = d.head.indexOf("ten_bo"), o = {}; d.rows.forEach(function (r) { o[slugify(String(r.v[ci] || "").trim())] = 1; }); return o; }); }
   function reset() { promise = null; try { sessionStorage.removeItem(CACHE_KEY); } catch (e) {} }
-  window.HA_GAMES = { reset: reset, isTeacher: isTeacher, setOpen: setOpen, lb: LB, confetti: confetti, check: check, load: load, find: find, fromRows: fromRows, rowToQuestion: rowToQuestion, slugify: slugify, sfx: Sfx, names: Names, toggleFull: toggleFull, shuffle: shuffle };
+  window.HA_GAMES = { removeSet: removeSet, addRows: addRows, setNames: setNames, reset: reset, isTeacher: isTeacher, setOpen: setOpen, lb: LB, confetti: confetti, check: check, load: load, find: find, fromRows: fromRows, rowToQuestion: rowToQuestion, slugify: slugify, sfx: Sfx, names: Names, toggleFull: toggleFull, shuffle: shuffle };
 })();

@@ -8,7 +8,7 @@
     Promise.all([G.load(), H.getCourses().catch(function () { return []; })]).then(function (res) {
       H.done(box);
       var teacher = G.isTeacher(), sets = res[0].sets || [], courses = res[1];
-      if (!sets.length) {
+      if (!sets.length && !teacher) {
         if (teacher) { box.innerHTML = '<div class="state soon"><h3>Chưa có bộ câu hỏi nào</h3><p style="margin:0">Thêm câu hỏi vào tab TRO_CHOI của Sheet trò chơi.</p></div>'; return; }
         // sinh viên, chưa có bộ nào mở: chỉ 1 dòng thông báo (cô duyệt 04/12), không nút bảng xếp hạng
         var row = box.previousElementSibling; if (row && row.classList.contains("btn-row")) row.style.display = "none";
@@ -29,7 +29,8 @@
         var c = courses.filter(function (x) { return x.id === k; })[0], list = groups[k] || [];
         if (teacher) return '<details class="gv-folder gm-folder" data-mf="' + esc(k) + '" id="mon-' + esc(k) + '"' + (shut[k] ? "" : " open") + '><summary><span class="gv-folder-ic" aria-hidden="true">🎮</span><span class="gv-folder-t">' +
           esc(c ? c.title : "Chung") + '</span><span class="tag">' + list.length + ' BỘ</span><span class="gv-folder-chev" aria-hidden="true">▾</span></summary><div class="gm-body">' +
-          (list.length ? '<div class="set-list">' + list.map(card).join("") + "</div>" : '<p class="dd-empty">CHƯA CÓ BỘ CÂU HỎI</p>') + "</div></details>";
+          (list.length ? '<div class="set-list">' + list.map(card).join("") + "</div>" : '<p class="dd-empty">CHƯA CÓ BỘ CÂU HỎI</p>') +
+          '<a class="btn btn-lime gm-add" href="chuyen-doi.html?mon=' + encodeURIComponent(k) + '">＋ THÊM BỘ CÂU HỎI</a></div></details>';
         return '<div class="course-block" id="mon-' + esc(k) + '"><h2>' + esc(c ? c.title : "Chung") + '</h2><div class="set-list">' + list.map(card).join("") + "</div></div>";
       }).join("");
       function card(s) {
@@ -45,12 +46,14 @@
             if (!teacher) return card;
             // máy giảng viên: công tắc MỞ | KHÓA cho sinh viên
             return '<div class="set-wrap">' + card + '<div class="st-switch game-switch" role="group" aria-label="Cho sinh viên chơi bộ ' + esc(s.title) + '" data-bo="' + esc(s.id) + '">' +
-              '<button type="button" data-on="1" aria-pressed="' + !!s.open + '">🔓 Mở cho SV</button><button type="button" data-on="0" aria-pressed="' + !s.open + '">🔒 Khóa</button></div></div>';
+              '<button type="button" data-on="1" aria-pressed="' + !!s.open + '">🔓 Mở cho SV</button><button type="button" data-on="0" aria-pressed="' + !s.open + '">🔒 Khóa</button></div>' +
+              '<button type="button" class="btn btn-ghost btn-sm gm-del" data-del="' + esc(s.id) + '" data-t="' + esc(s.title) + '">🗑 GỠ BỘ</button></div>';
       }
       H.$all(".gm-folder", box).forEach(function (d) {
         d.addEventListener("toggle", function () { shut[d.getAttribute("data-mf")] = !d.open; H.store.set("gameShut", JSON.stringify(shut)); });
       });
       H.reveal(box);
+      H.$all(".gm-del", box).forEach(function (b) { b.addEventListener("click", function () { removeSet(b); }); });
       H.$all(".game-switch button", box).forEach(function (b) { b.addEventListener("click", function () { toggle(b); }); });
       // đến từ trang môn (#mon-printing): cuộn tới đúng môn
       var hit = location.hash && document.getElementById(location.hash.slice(1));
@@ -59,6 +62,14 @@
     }).catch(function () {
       H.showError(box, "Không tải được danh sách trò chơi.", load);
     });
+  }
+  function removeSet(btn) {
+    var t = btn.getAttribute("data-t");
+    if (!window.confirm("Gỡ bộ \"" + t + "\" khỏi web?\n\nCác câu hỏi sẽ vào THÙNG RÁC (Góc giảng viên → QUẢN LÝ), khôi phục lại được.")) return;
+    H.$all(".gm-del", box).forEach(function (x) { x.disabled = true; });
+    G.removeSet(btn.getAttribute("data-del"), function (i, n) { btn.textContent = "ĐANG GỠ " + i + "/" + n + "…"; })
+      .then(function () { H.toast("Đã gỡ bộ " + t); load(); })
+      .catch(function (e) { H.toast("Chưa gỡ xong: " + (e && e.message || "mạng chậm") + ". Bấm lại để gỡ nốt.", "err"); load(); });
   }
   function toggle(btn) {
     var sw = btn.parentNode, prev = sw.querySelector('[aria-pressed="true"]'), on = btn.getAttribute("data-on") === "1";

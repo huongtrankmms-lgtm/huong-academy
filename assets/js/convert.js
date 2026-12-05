@@ -167,7 +167,7 @@
       '<div class="callout"><b>Nhận dạng: ' + esc(kind) + ".</b> Đọc được " + result.length + " câu, " + ok + " câu dùng được" + (ok < result.length ? ", " + (result.length - ok) + " câu cần sửa (dòng đỏ)" : "") + ".</div>" +
       '<div class="btn-row" style="margin:16px 0">' +
         '<button class="btn btn-gold" type="button" id="play"' + (ok ? "" : " disabled") + ">▶ Chơi thử ngay</button>" +
-        '<button class="btn btn-blue" type="button" id="copy">Sao chép để dán vào Google Sheet</button>' +
+        '<button class="btn btn-lime" type="button" id="save"' + (ok ? "" : " disabled") + ">💾 LƯU LÊN WEB</button>" +
         '<button class="btn btn-ghost" type="button" id="dl">Tải file CSV</button></div>' +
       '<div class="table-wrap"><table><thead><tr><th>#</th><th>Loại</th><th>Câu hỏi</th><th>Đáp án</th><th>Đúng</th><th>Ghi chú</th></tr></thead><tbody>' +
       result.map(function (r, i) {
@@ -181,7 +181,7 @@
       try { sessionStorage.setItem("ha.trialSet", JSON.stringify(set)); } catch (e) {}
       window.open("play.html?bo=__thu", "_blank");
     });
-    $("#copy").addEventListener("click", copyRows);
+    $("#save").addEventListener("click", saveRows);
     $("#dl").addEventListener("click", download);
   }
 
@@ -197,6 +197,25 @@
       try { document.execCommand("copy"); done(); } catch (e) { H.toast("Không sao chép được, hãy dùng nút Tải file CSV.", "error"); }
       t.remove();
     }
+  }
+  // Lưu thẳng lên web (không mở Google Sheet): mỗi câu thành 1 dòng tab TRO_CHOI qua Cổng nội dung
+  function saveRows() {
+    var btn = $("#save"), rows = result.filter(function (r) { return !r._err; }).map(function (r) { var o = {}; COLS.forEach(function (k) { o[k] = r[k] || ""; }); return o; });
+    var name = String($("#set-name").value || "").trim();
+    if (!name) { H.toast("Cô gõ tên bộ trò chơi trước nhé.", "err"); $("#set-name").focus(); return; }
+    if (!rows.length) return;
+    btn.disabled = true; btn.textContent = "ĐANG KIỂM TRA…";
+    G.setNames().then(function (have) {
+      if (have[G.slugify(name)]) throw new Error("Tên bộ \"" + name + "\" đã có. Cô đặt tên khác nhé.");
+      return G.addRows(rows, function (i, n) { btn.textContent = "ĐANG LƯU " + i + "/" + n + "…"; });
+    }).then(function (n) {
+      btn.textContent = "✓ ĐÃ LƯU " + n + " CÂU";
+      H.toast("Đã lưu bộ " + name + ". Bộ mới đang KHÓA, cô bấm MỞ CHO SV khi chơi.", "success");
+      setTimeout(function () { location.href = "index.html#mon-" + encodeURIComponent(rows[0].ma_mon || ""); }, 1500);
+    }).catch(function (e) {
+      H.toast("Chưa lưu được: " + (e && e.message || "mạng chậm"), "err");
+      btn.disabled = false; btn.textContent = "💾 LƯU LÊN WEB";
+    });
   }
   function download() {
     var csv = "﻿" + [COLS.join(",")].concat(result.map(function (r) { return COLS.map(function (k) { return cellCSV(r[k]); }).join(","); })).join("\r\n");
@@ -218,7 +237,8 @@
 
   // danh sách môn + link Sheet
   H.getCourses().then(function (list) {
-    $("#set-course").innerHTML = list.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.title) + "</option>"; }).join("") + '<option value="chung">Chung (không thuộc môn nào)</option>';
+    var want = H.param("mon") || "";
+    $("#set-course").innerHTML = list.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === want ? " selected" : "") + ">" + esc(c.title) + "</option>"; }).join("") + '<option value="chung">Chung (không thuộc môn nào)</option>';
   }).catch(function () { $("#set-course").innerHTML = '<option value="chung">Chung</option>'; });
   var sid = (H.config.gamesSheetId || "").trim(), link = $("#sheet-link");
   if (sid && link) link.href = "https://docs.google.com/spreadsheets/d/" + encodeURIComponent(sid) + "/edit";

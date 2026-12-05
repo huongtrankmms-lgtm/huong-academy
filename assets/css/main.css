@@ -1318,3 +1318,6 @@ details.bt-group[open] > summary.bt-kind { margin-bottom: 12px; }
 /* Games: thư mục theo môn (máy giảng viên) */
 .gm-folder .gm-body { padding: 18px 20px 6px; }
 .gm-folder .gm-body .dd-empty { margin: 0 0 14px; }
+.gm-folder .set-wrap .gm-del { width: auto; align-self: flex-start; justify-self: start; margin: 10px 0 0 0; }
+.gm-folder .set-list { margin-bottom: 18px; }
+.gm-folder .gm-add { margin: 4px 0 18px; }
