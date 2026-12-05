@@ -186,7 +186,7 @@
         "</div></div>" +
       '<div class="gv-notice card" id="gv-notice-box"><span class="eyebrow">Thông báo cho lớp</span>' +
         '<label class="gv-field ql-field" style="margin:10px 0 0"><span>Gửi cho môn / lớp nào? (bắt buộc chọn)</span><select id="gv-notice-to"><option value="">— CHỌN MÔN / LỚP —</option></select></label>' +
-        '<p class="muted" style="margin:6px 0 0">Mỗi năm lớp mới: bấm <button type="button" class="btn btn-lime" id="gv-notice-lops">✏️ SỬA DANH SÁCH LỚP</button> rồi gõ lớp mới, xóa lớp cũ.</p>' +
+        '<p style="margin:8px 0 0"><button type="button" class="btn btn-lime" id="gv-notice-lops">✏️ SỬA DANH SÁCH LỚP</button></p>' +
         '<textarea id="gv-notice-text" rows="2" maxlength="300" placeholder="Ví dụ: Thứ 5 tuần này nghỉ, học bù sáng thứ 7 phòng A305"></textarea>' +
         '<div class="btn-row"><button type="button" class="btn btn-lime" id="gv-notice-go">📣 ĐĂNG THÔNG BÁO</button>' +
         '<button type="button" class="btn btn-ghost" id="gv-notice-manage">✏️ SỬA · XÓA THÔNG BÁO ĐÃ ĐĂNG</button>' +
