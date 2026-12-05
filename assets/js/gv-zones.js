@@ -79,7 +79,7 @@
     });
     root.innerHTML = "";
     top.forEach(function (el) { root.appendChild(el); });
-    root.appendChild(nav);
+    // (thanh chọn vùng: cô thấy rối, bỏ 05/12 — mỗi vùng tự đóng / mở)
     root.appendChild(wrap);
     // bấm link tới một chỗ nằm trong vùng đang đóng (thanh chọn vùng, ô số liệu, nút THÊM · SỬA · XÓA…): tự mở vùng đó
     document.addEventListener("click", function (e) {
@@ -87,16 +87,6 @@
       reveal(document.getElementById(a.getAttribute("href").slice(1)));
     }, true);
     if (location.hash) reveal(document.getElementById(location.hash.slice(1)));
-    // tô sáng vùng đang xem trên thanh chọn vùng
-    if ("IntersectionObserver" in window) {
-      var io = new IntersectionObserver(function (es) {
-        es.forEach(function (en) {
-          if (!en.isIntersecting) return;
-          Array.prototype.forEach.call(nav.children, function (a) { a.classList.toggle("on", a.getAttribute("data-zone") === en.target.id); });
-        });
-      }, { rootMargin: "-45% 0px -50% 0px" });
-      Array.prototype.forEach.call(wrap.children, function (s) { io.observe(s); });
-    }
   }
   window.HA_ZONES = { apply: apply, enabled: enabled, reveal: reveal };
 })();
