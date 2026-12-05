@@ -1,5 +1,8 @@
 # Nhật ký thay đổi
 
+## Ảnh lớn Trang chủ: logo H giữa quả cầu – 05/12/2026
+- `hero-huong-v7` (từ v6): đặt logo H (navy + chanh, viền trắng mảnh) giữa quả cầu, ngay trên chữ HUONG ACADEMY. Còn lại giữ nguyên; v6 giữ trong kho để quay lại.
+
 ## Ảnh lớn Trang chủ: thêm chữ trên kệ – 04/12/2026
 - `hero-huong-v6` (từ v5): thêm bảng chân kệ trưng bày "FROM SHELF / TO CART" (chữ trắng + chanh, gạch cong như bảng HUONG ACADEMY trên đầu kệ). Còn lại giữ nguyên. Ảnh v5 giữ trong kho để quay lại.
 
