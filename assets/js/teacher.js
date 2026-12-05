@@ -142,6 +142,15 @@
       b.addEventListener("click", function () { var t = NOTICE_TPL[Number(b.dataset.tpl)][1]; if (ta.value.indexOf(t) !== 0) ta.value = t + ta.value; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
     });
     fillNoticeTo();
+    var nl = document.getElementById("gv-notice-lops");
+    if (nl) nl.addEventListener("click", function () {
+      H.getCourses().catch(function () { return []; }).then(function (cs) {
+        if (cs.length === 1) return editLops(cs[0].id);
+        var m = H.modal("Sửa danh sách lớp của môn nào?", '<div class="btn-row" style="flex-direction:column;align-items:stretch">' +
+          cs.map(function (c) { return '<button type="button" class="btn btn-ghost" data-nlop="' + esc(c.id) + '">' + esc(String(c.title).toUpperCase()) + "</button>"; }).join("") + "</div>");
+        H.$all("[data-nlop]", m || document).forEach(function (b) { b.onclick = function () { editLops(b.getAttribute("data-nlop")); }; });
+      });
+    });
     go.addEventListener("click", function () {
       var text = ta.value.replace(/\s+/g, " ").trim(), to = document.getElementById("gv-notice-to");
       if (!to.value) { H.toast("Cô chọn môn / lớp trước nhé, để không lẫn giữa các lớp", "err"); to.focus(); return; }
@@ -177,8 +186,8 @@
         "</div></div>" +
       '<div class="gv-notice card" id="gv-notice-box"><span class="eyebrow">Thông báo cho lớp</span>' +
         '<p class="muted" style="margin:6px 0 10px">Gõ 1 dòng rồi bấm ĐĂNG: thông báo hiện ở đầu Trang chủ của sinh viên, và tin nhắn cho nhóm Zalo được chép sẵn, cô chỉ cần dán vào nhóm lớp.</p>' +
-        '<div class="btn-row gv-notice-tpl">' + NOTICE_TPL.map(function (t, i) { return '<button type="button" class="btn btn-ghost btn-sm" data-tpl="' + i + '">' + esc(t[0]) + "</button>"; }).join("") + "</div>" +
         '<label class="gv-field ql-field" style="margin:10px 0 0"><span>Gửi cho môn / lớp nào? (bắt buộc chọn)</span><select id="gv-notice-to"><option value="">— CHỌN MÔN / LỚP —</option></select></label>' +
+        '<p class="muted" style="margin:6px 0 0">Mỗi năm lớp mới: bấm <button type="button" class="btn btn-ghost btn-sm" id="gv-notice-lops">✏️ SỬA DANH SÁCH LỚP</button> rồi gõ lớp mới, xóa lớp cũ.</p>' +
         '<textarea id="gv-notice-text" rows="2" maxlength="300" placeholder="Ví dụ: Thứ 5 tuần này nghỉ, học bù sáng thứ 7 phòng A305"></textarea>' +
         '<div class="btn-row"><button type="button" class="btn btn-lime" id="gv-notice-go">📣 ĐĂNG THÔNG BÁO</button>' +
         '<button type="button" class="btn btn-ghost" id="gv-notice-manage">✏️ SỬA · XÓA THÔNG BÁO ĐÃ ĐĂNG</button>' +
