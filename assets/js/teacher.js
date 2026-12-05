@@ -148,7 +148,7 @@
 
   function render() {
     root.innerHTML =
-      '<div class="gv-dash card"><div class="gv-dash-head"><span class="eyebrow">Bảng điều khiển</span><button class="btn btn-ghost btn-sm" type="button" id="gv-dash-reload">↻ TẢI LẠI</button></div>' +
+      '<div class="gv-dash card"><div class="gv-dash-head"><span class="eyebrow">Bảng điều khiển</span><span class="btn-row" style="margin:0"><a class="btn btn-lime btn-sm" href="#gv-ql" id="gv-ql-go">✏️ THÊM · SỬA · XÓA BÀI HỌC</a><button class="btn btn-ghost btn-sm" type="button" id="gv-dash-reload">↻ TẢI LẠI</button></span></div>' +
         '<div class="gv-dash-tiles">' +
           dashTile("today", "gv-qr-box", "có mặt hôm nay") + dashTile("open", "gv-lessons", "bài mở cả lớp") +
           dashTile("games", "gv-games-box", "bộ game đang mở") + dashTile("subs", "gv-tasks", "bài đang mở nộp") +

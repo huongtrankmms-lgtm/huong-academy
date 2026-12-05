@@ -1250,3 +1250,5 @@ button.ml-row:hover { border-color: var(--lime); }
 .ql-field input[readonly] { opacity: .65; }
 .ql-field input:focus, .ql-field select:focus, .ql-field textarea:focus { outline: 2px solid var(--lime); outline-offset: 2px; }
 .ql-save-bar { position: sticky; bottom: 0; padding: 12px 0; background: linear-gradient(transparent, #030407 30%); z-index: 2; }
+#gv-ql { scroll-margin-top: 90px; }
+.gv-dash-head .btn-row { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

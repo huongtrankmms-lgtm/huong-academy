@@ -73,7 +73,8 @@
     busy("Đang tải danh sách " + K.label.toLowerCase() + "…");
     call("admrows", { tab: state.kind }).then(function (d) { state.data = d; drawList(); })
       .catch(function (e) {
-        if (e.notReady) { box.innerHTML = ""; return; } // máy chủ chưa cập nhật: ẩn hẳn, không làm cô lo
+        // máy chủ vừa cập nhật có thể chậm 1 phút: thử lại vài lần rồi mới ẩn
+        if (e.notReady) { if ((state.tries = (state.tries || 0) + 1) < 4) { setTimeout(function () { list(true); }, 20000); return; } box.innerHTML = ""; var go = document.getElementById("gv-ql-go"); if (go) go.hidden = true; return; }
         box.querySelector(".ql-body").innerHTML = '<p class="gv-err" role="alert">' + esc(e.message) + '</p><button type="button" class="btn btn-ghost" data-ql-retry>THỬ LẠI</button>'; box.querySelector("[data-ql-retry]").onclick = function () { list(true); }; });
   }
   function drawList() {
