@@ -354,7 +354,62 @@
   function lopBar(cid) {
     if (!GATE) return "";
     return '<div class="gv-lopbar"><label><span>LỚP ĐANG DẠY</span><select data-lopsel="' + esc(cid) + '">' + lopOptions(cid) + "</select></label>" +
-      '<button type="button" class="btn btn-ghost btn-sm" data-lopedit="' + esc(cid) + '">✏️ SỬA DANH SÁCH LỚP</button></div>';
+      '<button type="button" class="btn btn-ghost btn-sm" data-lopedit="' + esc(cid) + '">✏️ SỬA DANH SÁCH LỚP</button>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-sum="' + esc(cid) + '">📊 TỔNG HỢP ĐIỂM DANH</button></div>';
+  }
+  /* Tổng hợp điểm danh cả môn: mỗi buổi bao nhiêu bạn, mỗi bạn đi mấy buổi (để tính điểm cộng). Chỉ ĐỌC, dùng op attendance từng bài. */
+  function summary(cid) {
+    var c = state && state.courses.filter(function (x) { return x.id === cid; })[0];
+    var g = lessonRows().filter(function (x) { return x.c.id === cid; })[0];
+    var keys = g ? g.all.map(function (l) { return (cid + "/" + l.id).toLowerCase(); }) : [];
+    var m = H.modal("Tổng hợp điểm danh · " + (c ? c.title : cid), '<div class="state" role="status">Đang tải…</div>');
+    var body = m.querySelector(".modal-body") || m;
+    Promise.all(keys.map(function (k) { return gate("attendance", "&lesson=" + encodeURIComponent(k)).then(function (d) { return d.rows || []; }); })).then(function (lists) {
+      var all = [].concat.apply([], lists);
+      var lopList = []; all.forEach(function (r) { if (r.lop && lopList.indexOf(r.lop) < 0) lopList.push(r.lop); });
+      lopList.sort();
+      if (lopList.length && all.some(function (r) { return !r.lop; })) lopList.push("");
+      var cl = curLop(cid), cur = lopList.length ? (cl && lopList.indexOf(cl) >= 0 ? cl : lopList[0]) : "";
+      function draw() {
+        var rows = all.filter(function (r) { return !lopList.length || (r.lop || "") === cur; });
+        var sess = {}, order = [], people = {}, plist = [];
+        rows.forEach(function (r) {
+          if (!sess[r.pin]) { sess[r.pin] = { pin: r.pin, t: r.t, lesson: r.lesson, ids: {} }; order.push(sess[r.pin]); }
+          if (r.t < sess[r.pin].t) sess[r.pin].t = r.t;
+          sess[r.pin].ids[r.mssv] = 1;
+          if (!people[r.mssv]) { people[r.mssv] = { mssv: r.mssv, ten: r.ten, lop: r.lop || "", n: {} }; plist.push(people[r.mssv]); }
+          people[r.mssv].n[r.pin] = 1;
+        });
+        order.sort(function (a, b) { return a.t - b.t; });
+        plist.forEach(function (p) { p.count = Object.keys(p.n).length; });
+        plist.sort(function (a, b) { return b.count - a.count || String(a.mssv).localeCompare(String(b.mssv)); });
+        function lname(k) { var t = titleOf(k); return t.split(" – ")[0].split(" · ")[0]; }
+        function day(t) { return new Date(t).toLocaleDateString("vi-VN"); }
+        var top = (lopList.length ? '<label class="gv-field" style="max-width:320px"><span>LỚP</span><select id="gv-sum-lop">' + lopList.map(function (l) { return '<option value="' + esc(l) + '"' + (l === cur ? " selected" : "") + ">" + (l ? esc(l) : "(chưa ghi lớp)") + "</option>"; }).join("") + "</select></label>" : "") +
+          '<p style="margin:10px 0"><b>' + order.length + "</b> buổi đã điểm danh · <b>" + plist.length + "</b> sinh viên</p>" +
+          (order.length ? '<div class="btn-row"><button type="button" class="btn btn-lime btn-sm" id="gv-sum-csv">⬇ TẢI EXCEL</button></div>' : "");
+        if (!order.length) { body.innerHTML = top + '<div class="state"><h3>Chưa có buổi điểm danh nào</h3></div>'; }
+        else body.innerHTML = top +
+          '<h3 style="margin-top:18px">MỖI BUỔI BAO NHIÊU BẠN</h3><table class="gv-table"><thead><tr><th>Buổi</th><th>Ngày</th><th>Bài</th><th>Số bạn</th></tr></thead><tbody>' +
+          order.map(function (s, i) { return "<tr><td>" + (i + 1) + "</td><td>" + day(s.t) + "</td><td>" + esc(lname(s.lesson)) + "</td><td><b>" + Object.keys(s.ids).length + "</b></td></tr>"; }).join("") + "</tbody></table>" +
+          '<h3 style="margin-top:18px">MỖI BẠN ĐI MẤY BUỔI</h3><table class="gv-table"><thead><tr><th>#</th><th>MSSV</th><th>Họ và tên</th><th>Số buổi có mặt</th></tr></thead><tbody>' +
+          plist.map(function (p, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc(p.mssv) + "</td><td>" + esc(p.ten) + "</td><td><b>" + p.count + "</b> / " + order.length + "</td></tr>"; }).join("") + "</tbody></table>";
+        var sel = document.getElementById("gv-sum-lop"); if (sel) sel.onchange = function () { cur = sel.value; draw(); };
+        var dl = document.getElementById("gv-sum-csv"); if (dl) dl.onclick = function () {
+          var q = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
+          var head = ["STT", "MSSV", "Họ và tên", "Lớp"].concat(order.map(function (s, i) { return "Buổi " + (i + 1) + " (" + day(s.t) + " · " + lname(s.lesson) + ")"; })).concat(["Số buổi có mặt", "Tổng số buổi"]);
+          var lines = [head.map(q).join(",")].concat(plist.map(function (p, i) {
+            return [i + 1, p.mssv, p.ten, p.lop].concat(order.map(function (s) { return p.n[s.pin] ? "x" : ""; })).concat([p.count, order.length]).map(q).join(",");
+          }));
+          lines.push(["", "", "Số bạn mỗi buổi", ""].concat(order.map(function (s) { return Object.keys(s.ids).length; })).concat(["", ""]).map(q).join(","));
+          var blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+          var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+          a.download = "tong-hop-diem-danh-" + cid + (cur ? "-" + cur.replace(/[^\w-]/g, "") : "") + "-" + new Date().toISOString().slice(0, 10) + ".csv";
+          document.body.appendChild(a); a.click(); a.remove();
+        };
+      }
+      draw();
+    }).catch(function (e) { body.innerHTML = '<div class="state error"><h3>Không tải được</h3><p>' + esc(e.message) + "</p></div>"; });
   }
   function loadLops() {
     if (!GATE) return Promise.resolve();
@@ -420,7 +475,7 @@
     el.className = "pin-show"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Mã QR điểm danh cuối buổi");
     el.innerHTML = '<div class="ps-title">' + (pin.lop ? '<span class="ps-lop">LỚP ' + esc(pin.lop) + "</span> " : "") + esc(titleOf(key)) + '</div>' +
       '<div class="ps-row"><div class="ps-qr">' + qrSVG(lessonLink(key, pin.pin)) + '</div>' +
-      '<div><div class="ps-help">Quét QR bằng camera điện thoại<br>hoặc vào web → menu <b>Điểm danh</b>, gõ mã</div><div class="ps-pin">' + esc(pin.pin.slice(0, 3) + " " + pin.pin.slice(3)) + "</div>" +
+      '<div><div class="ps-help">Quét QR bằng camera điện thoại<br>hoặc vào web → menu <b>Điểm danh</b>, gõ mã</div><div class="ps-pin">' + esc(pin.pin) + "</div>" +
       '<div class="ps-help">Còn <b class="ps-left">…</b> · Đã điểm danh: <b class="ps-count">0</b></div></div></div>' +
       '<div class="ps-names"></div>' +
       '<div class="btn-row"><button class="btn btn-ghost" data-manual>+ ĐIỂM DANH TAY</button><button class="btn btn-ghost" data-hide>ẨN TÊN</button><button class="btn btn-ghost" data-x>THU NHỎ</button><button class="btn btn-ghost" data-fs>TOÀN MÀN HÌNH</button><button class="btn btn-ghost" data-closepin>KẾT THÚC SỚM</button></div>' +
@@ -656,7 +711,7 @@
     el.className = "pin-show"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Mã nộp bài");
     el.innerHTML = '<div class="ps-title">' + (t.lop ? '<span class="ps-lop">LỚP ' + esc(t.lop) + "</span> " : "") + "NỘP BÀI · " + esc(t.tieu_de) + "</div>" +
       '<div class="ps-row"><div class="ps-qr">' + qrSVG(link) + "</div>" +
-      '<div><div class="ps-help">Vào web → <b>Bài tập &amp; Thi</b> → <b>Nộp bài</b><br>gõ mã PIN</div><div class="ps-pin">' + esc(t.pin.slice(0, 3) + " " + t.pin.slice(3)) + "</div>" +
+      '<div><div class="ps-help">Vào web → <b>Bài tập &amp; Thi</b> → <b>Nộp bài</b><br>gõ mã PIN</div><div class="ps-pin">' + esc(t.pin) + "</div>" +
       '<div class="ps-help"><span class="ps-left">…</span> · Đã nộp: <b class="ps-count">' + t.count + "</b></div></div></div>" +
       '<div class="ps-link"><span class="ps-help">Dùng laptop? Mở link:</span> <b class="ps-url">' + esc(link.replace(/^https:\/\//, "")) + '</b></div>' +
       '<div class="ps-names"></div>' +
@@ -840,6 +895,8 @@
   document.addEventListener("click", function (e) {
     var le = e.target.closest("[data-lopedit]");
     if (le && root.contains(le)) { editLops(le.getAttribute("data-lopedit")); return; }
+    var sm = e.target.closest("[data-sum]");
+    if (sm && root.contains(sm)) { summary(sm.getAttribute("data-sum")); return; }
     var b = e.target.closest("[data-open],[data-close],[data-show],[data-list],[data-toggle]");
     if (!b || !root.contains(b)) return;
     if (b.dataset.toggle) toggleOpen(b.dataset.toggle, b.dataset.to, b);

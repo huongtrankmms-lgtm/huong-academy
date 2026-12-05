@@ -1154,3 +1154,6 @@ button.ml-row:hover { border-color: var(--lime); }
 @media (max-width: 600px) { .ga-nav { width: 46px; height: 46px; font-size: 1.8rem; } .ga-fig { inset: 60px 6px 12px; } }
 .ga-sub { font-size: clamp(1.15rem, 2vw, 1.4rem); text-transform: uppercase; letter-spacing: .04em; color: var(--lime); margin: 26px 0 6px; }
 .ga-sub .ga-n { color: var(--text-2); }
+/* Điểm danh (máy giảng viên): tiêu đề từng buổi trong danh sách hôm nay */
+.dd-sess { margin: 22px 0 10px; font-size: clamp(1.05rem, 1.6vw, 1.3rem); letter-spacing: .03em; }
+.dd-sess:first-child { margin-top: 6px; }

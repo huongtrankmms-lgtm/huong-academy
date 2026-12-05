@@ -92,7 +92,7 @@
     el.className = "pin-show"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Mã QR điểm danh cuối buổi");
     el.innerHTML = '<div class="ps-title">' + esc(lessonName(key) + " · " + courseName(key)) + "</div>" +
       '<div class="ps-row"><div class="ps-qr">' + qrSVG(link) + "</div>" +
-      '<div><div class="ps-help">Quét QR bằng camera điện thoại<br>hoặc vào web → menu <b>Điểm danh</b>, gõ mã</div><div class="ps-pin">' + esc(pin.pin.slice(0, 3) + " " + pin.pin.slice(3)) + "</div>" +
+      '<div><div class="ps-help">Quét QR bằng camera điện thoại<br>hoặc vào web → menu <b>Điểm danh</b>, gõ mã</div><div class="ps-pin">' + esc(pin.pin) + "</div>" +
       '<div class="ps-help">Còn <b class="ps-left">…</b> · Đã điểm danh: <b class="ps-count">0</b></div></div></div>' +
       '<div class="btn-row"><button class="btn btn-lime" data-x>XONG · XEM DANH SÁCH</button><button class="btn btn-ghost" data-fs>TOÀN MÀN HÌNH</button></div>';
     document.body.appendChild(el);
@@ -129,11 +129,18 @@
     var seen = {}, rows = [];
     lastRows.forEach(function (r) { if (!seen[r.mssv]) { seen[r.mssv] = 1; rows.push(r); } });
     countEl.textContent = rows.length + (lastRoster.length ? "/" + lastRoster.length : "") + " bạn";
+    /* chia theo BUỔI (mỗi lần mở QR = 1 buổi), buổi mới nhất ở trên; đổi "Bài vừa dạy" không làm mất danh sách */
+    var groups = {}, order = [];
+    lastRows.forEach(function (r) { if (!groups[r.pin]) { groups[r.pin] = []; order.push(r.pin); } if (!groups[r.pin].some(function (x) { return x.mssv === r.mssv; })) groups[r.pin].push(r); });
     var html = rows.length ?
-      '<table class="gv-table"><thead><tr><th>#</th><th>MSSV</th><th>Họ và tên</th><th>Bài</th><th>Giờ</th></tr></thead><tbody>' +
-      rows.slice().reverse().map(function (r, i) {
-        return "<tr><td>" + (rows.length - i) + "</td><td>" + esc(r.mssv) + "</td><td>" + esc(r.ten) + (r.may === "GV" ? ' <small class="muted">(tay)</small>' : "") + "</td><td>" + esc(lessonName(r.lesson)) + "</td><td>" + hm(r.t) + "</td></tr>";
-      }).join("") + "</tbody></table>"
+      order.slice().reverse().map(function (pinNo) {
+        var g = groups[pinNo], lop = g.filter(function (r) { return r.lop; }).map(function (r) { return r.lop; })[0] || "";
+        return '<h3 class="dd-sess">' + esc(lessonName(g[0].lesson)) + " · " + esc(courseName(g[0].lesson)) + (lop ? " · LỚP " + esc(lop) : "") + " · MỞ LÚC " + hm(g[0].t) + ' · <span class="hl">' + g.length + " BẠN</span></h3>" +
+          '<table class="gv-table"><thead><tr><th>#</th><th>MSSV</th><th>Họ và tên</th><th>Giờ</th></tr></thead><tbody>' +
+          g.slice().reverse().map(function (r, i) {
+            return "<tr><td>" + (g.length - i) + "</td><td>" + esc(r.mssv) + "</td><td>" + esc(r.ten) + (r.may === "GV" ? ' <small class="muted">(tay)</small>' : "") + "</td><td>" + hm(r.t) + "</td></tr>";
+          }).join("") + "</tbody></table>";
+      }).join("")
       : '<div class="state"><h3>Hôm nay chưa có ai điểm danh</h3><p style="margin:0">Cuối buổi cô bấm <b>QR CUỐI BUỔI</b>, tên sinh viên sẽ hiện ở đây.</p></div>';
     if (lastRoster.length) {
       var absent = lastRoster.filter(function (s) { return !seen[s.mssv]; });
