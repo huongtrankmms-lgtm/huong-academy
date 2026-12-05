@@ -1,5 +1,8 @@
 # Nhật ký thay đổi
 
+## Ảnh lớn Trang chủ bản thoáng của giảng viên – 05/12/2026
+- `hero-huong-v10`: ảnh Gemini mới cô tự làm (ít vật hơn, thoáng hơn), cắt khung 1376×618 (bỏ phần phản chiếu dưới cùng và dấu Gemini), làm nét x2 (2752×1236). Chữ trong ảnh đã đúng, không cần sửa. v9 giữ trong kho.
+
 ## Ảnh lớn Trang chủ: logo + chữ cân giữa quả cầu – 05/12/2026
 - `hero-huong-v9` (từ v6): xoá chữ HUONG ACADEMY và nét cong cũ, vẽ lại nhỏ hơn (~70%), tách xa logo H, cả cụm logo + chữ + nét cong canh giữa quả cầu; logo giữ ánh tím cạnh trái. v8 giữ trong kho.
 
