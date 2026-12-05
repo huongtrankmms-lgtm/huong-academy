@@ -1,5 +1,8 @@
 # Nhật ký thay đổi
 
+## Ảnh lớn Trang chủ: chữ ACADEMY nhỏ lại, ánh tím cạnh trái logo – 05/12/2026
+- `hero-huong-v8` (từ v6): chữ ACADEMY trong quả cầu vẽ lại nhỏ hơn (~2/3, giãn chữ); logo H giữa quả cầu có ánh tím ở cạnh trái. v7, v6 giữ trong kho.
+
 ## Ảnh lớn Trang chủ: logo H giữa quả cầu – 05/12/2026
 - `hero-huong-v7` (từ v6): đặt logo H (navy + chanh, viền trắng mảnh) giữa quả cầu, ngay trên chữ HUONG ACADEMY. Còn lại giữ nguyên; v6 giữ trong kho để quay lại.
 
