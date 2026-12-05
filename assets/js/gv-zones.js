@@ -70,10 +70,6 @@
       sec.appendChild(head);
       var body = document.createElement("div"); body.className = "gv-zone-body";
       buckets[z.id].forEach(function (el) { body.appendChild(el); });
-      var foot = document.createElement("div"); foot.className = "gv-zone-foot";
-      foot.innerHTML = '<button type="button" class="btn btn-ghost gv-zone-close">▲ THU GỌN</button>';
-      foot.firstChild.addEventListener("click", function () { sec.open = false; sec.scrollIntoView({ block: "start" }); });
-      body.appendChild(foot);
       sec.appendChild(body);
       wrap.appendChild(sec);
     });
