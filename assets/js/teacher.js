@@ -119,21 +119,41 @@
   }
   window.HA_ANNOUNCE = { add: addAnnouncement, zaloText: zaloText };
   // Danh sách MÔN / LỚP cho thông báo: lấy từ các môn + lớp cô đã gõ ở SỬA DANH SÁCH LỚP
+  var noticeCourses = [];
+  function lopLabel(l) { return /^l(ớ|o)p\b/i.test(l) ? l : "Lớp " + l; }
   function fillNoticeTo() {
-    var sel = document.getElementById("gv-notice-to");
-    if (!sel) return;
+    var mon = document.getElementById("gv-notice-mon");
+    if (!mon) return;
     H.getCourses().catch(function () { return []; }).then(function (cs) {
-      var keep = sel.value, html = '<option value="">— CHỌN MÔN / LỚP —</option>';
-      (cs || []).forEach(function (c) {
-        html += '<option value="' + esc(c.title) + '">' + esc(String(c.title).toUpperCase()) + " · MỌI LỚP</option>";
-        lopsOf(c.id).forEach(function (l) {
-          var lab = c.title + " · " + (/^l(ớ|o)p\b/i.test(l) ? l : "Lớp " + l);
-          html += '<option value="' + esc(lab) + '">    ' + esc(lab.toUpperCase()) + "</option>";
-        });
-      });
-      html += '<option value="*">TẤT CẢ CÁC MÔN, MỌI LỚP</option>';
-      sel.innerHTML = html; sel.value = keep;
+      noticeCourses = cs || [];
+      var keep = mon.value;
+      mon.innerHTML = '<option value="">— CHỌN MÔN —</option>' +
+        noticeCourses.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(String(c.title).toUpperCase()) + "</option>"; }).join("") +
+        '<option value="*">TẤT CẢ CÁC MÔN</option>';
+      mon.value = keep;
+      fillNoticeLop();
     });
+  }
+  function fillNoticeLop() {
+    var mon = document.getElementById("gv-notice-mon"), lop = document.getElementById("gv-notice-lop");
+    if (!mon || !lop) return;
+    var cid = mon.value, keep = lop.getAttribute("data-mon") === cid ? lop.value : "";
+    lop.setAttribute("data-mon", cid);
+    if (!cid || cid === "*") { lop.innerHTML = '<option value="*">' + (cid === "*" ? "MỌI LỚP" : "— CHỌN MÔN TRƯỚC —") + "</option>"; lop.disabled = true; return; }
+    lop.disabled = false;
+    lop.innerHTML = '<option value="">— CHỌN LỚP —</option>' +
+      lopsOf(cid).map(function (l) { return '<option value="' + esc(l) + '">' + esc(lopLabel(l).toUpperCase()) + "</option>"; }).join("") +
+      '<option value="*">MỌI LỚP CỦA MÔN NÀY</option>';
+    lop.value = keep; if (lop.value !== keep) lop.value = "";
+  }
+  // nhãn ghi ở đầu thông báo: "Kỹ thuật in ấn · Lớp DH22TK1"; "" = chưa chọn đủ; "*" = tất cả
+  function noticeTarget() {
+    var cid = (document.getElementById("gv-notice-mon") || {}).value, l = (document.getElementById("gv-notice-lop") || {}).value;
+    if (!cid) return "";
+    if (cid === "*") return "*";
+    if (!l) return "";
+    var c = noticeCourses.filter(function (x) { return x.id === cid; })[0], t = c ? c.title : cid;
+    return l === "*" ? t : t + " · " + lopLabel(l);
   }
   function bindNotice() {
     var ta = document.getElementById("gv-notice-text"), go = document.getElementById("gv-notice-go"), out = document.getElementById("gv-notice-out");
@@ -142,8 +162,11 @@
       b.addEventListener("click", function () { var t = NOTICE_TPL[Number(b.dataset.tpl)][1]; if (ta.value.indexOf(t) !== 0) ta.value = t + ta.value; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
     });
     fillNoticeTo();
+    document.getElementById("gv-notice-mon").addEventListener("change", fillNoticeLop);
     var nl = document.getElementById("gv-notice-lops");
     if (nl) nl.addEventListener("click", function () {
+      var cur = document.getElementById("gv-notice-mon").value;
+      if (cur && cur !== "*") return editLops(cur);
       H.getCourses().catch(function () { return []; }).then(function (cs) {
         if (cs.length === 1) return editLops(cs[0].id);
         var m = H.modal("Sửa danh sách lớp của môn nào?", '<div class="btn-row" style="flex-direction:column;align-items:stretch">' +
@@ -152,11 +175,12 @@
       });
     });
     go.addEventListener("click", function () {
-      var text = ta.value.replace(/\s+/g, " ").trim(), to = document.getElementById("gv-notice-to");
-      if (!to.value) { H.toast("Cô chọn môn / lớp trước nhé, để không lẫn giữa các lớp", "err"); to.focus(); return; }
+      var text = ta.value.replace(/\s+/g, " ").trim(), target = noticeTarget(), monSel = document.getElementById("gv-notice-mon"), lopSel = document.getElementById("gv-notice-lop");
+      if (!monSel.value) { H.toast("Cô chọn môn trước nhé", "err"); monSel.focus(); return; }
+      if (!target) { H.toast("Cô chọn lớp nhé, để không lẫn giữa các lớp", "err"); lopSel.focus(); return; }
       if (!text) { H.toast("Cô gõ nội dung thông báo trước nhé", "err"); ta.focus(); return; }
       // ghi rõ môn / lớp ở đầu thông báo (Trang chủ + tin Zalo), không cần đổi máy chủ
-      if (to.value !== "*") text = "[" + to.value + "] " + text;
+      if (target !== "*") text = "[" + target + "] " + text;
       var msg = zaloText(text);
       var copied = copyText(msg); // chép ngay lúc bấm (trình duyệt chỉ cho chép khi vừa bấm)
       go.disabled = true; go.textContent = "ĐANG ĐĂNG…";
@@ -185,7 +209,8 @@
           dashTile("games", "gv-games-box", "bộ game đang mở") + dashTile("subs", "gv-tasks", "bài đang mở nộp") +
         "</div></div>" +
       '<div class="gv-notice card" id="gv-notice-box"><span class="eyebrow">Thông báo cho lớp</span>' +
-        '<label class="gv-field ql-field" style="margin:10px 0 0"><span>Gửi cho môn / lớp nào? (bắt buộc chọn)</span><select id="gv-notice-to"><option value="">— CHỌN MÔN / LỚP —</option></select></label>' +
+        '<div class="gv-notice-pick"><label class="gv-field ql-field"><span>Chọn môn</span><select id="gv-notice-mon"><option value="">— CHỌN MÔN —</option></select></label>' +
+        '<label class="gv-field ql-field"><span>Chọn lớp</span><select id="gv-notice-lop" disabled><option value="*">— CHỌN MÔN TRƯỚC —</option></select></label></div>' +
         '<p style="margin:8px 0 0"><button type="button" class="btn btn-lime" id="gv-notice-lops">✏️ SỬA DANH SÁCH LỚP</button></p>' +
         '<textarea id="gv-notice-text" rows="2" maxlength="300" placeholder="Ví dụ: Thứ 5 tuần này nghỉ, học bù sáng thứ 7 phòng A305"></textarea>' +
         '<div class="btn-row"><button type="button" class="btn btn-lime" id="gv-notice-go">📣 ĐĂNG THÔNG BÁO</button>' +
