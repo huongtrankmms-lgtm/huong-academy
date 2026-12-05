@@ -1166,3 +1166,28 @@ button.ml-row:hover { border-color: var(--lime); }
 @keyframes psPop { 0% { transform: scale(.4); opacity: 0; background: #D4FF24; } 60% { transform: scale(1.12); opacity: 1; background: #D4FF24; } 100% { transform: scale(1); } }
 .pin-show .ps-names span.is-new { animation: psPop .9s ease-out both; }
 .pin-show .ps-names span { font-size: clamp(1.1rem, 1.8vw, 1.5rem); }
+/* Điểm danh: thống kê cả môn ngay trên trang (2 bảng cạnh nhau) */
+.dd-stats { margin: 4px 0 30px; }
+.dd-stats-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.dd-stats-head h2 { margin: 0; font-size: clamp(1.2rem, 3vw, 1.7rem); }
+.dd-stats-lop { min-width: 200px; margin: 0; }
+.dd-stats-note { margin: 8px 0 14px; font-size: 1.05rem; }
+.dd-stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.dd-stats-grid .dd-sess-card { margin: 0; }
+.dd-ok { color: var(--lime, #D4FF24); font-size: 1.15em; }
+.dd-miss { color: #ff8a8a; font-size: 1.15em; }
+@media (max-width: 900px) { .dd-stats-grid { grid-template-columns: 1fr; } }
+.dd-gv { max-width: 1240px; }
+.dd-tools { margin-top: 22px; }
+.dd-stats-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 900px) { .dd-stats-grid { grid-template-columns: minmax(0, 1fr); } }
+.dd-stats-grid .gv-table td, .dd-stats-grid .gv-table th { padding: 8px 8px; }
+/* Sinh viên: điểm danh của mình */
+.dd-mine { max-width: 900px; margin: 24px auto 0; }
+.dd-mine-h { font-size: clamp(1.2rem, 3vw, 1.6rem); margin: 18px 0 12px; }
+.dd-mine-card { padding: 16px 18px; margin-bottom: 14px; border: 2px solid rgba(212,255,36,.45); border-radius: 16px; background: rgba(255,255,255,.035); }
+.dd-mine-card.is-over { border-color: #ff5a5a; }
+.dd-mine-t { font-weight: 700; font-size: 1.15rem; letter-spacing: .03em; text-transform: uppercase; }
+.dd-mine-who { color: var(--muted); margin: 4px 0 10px; }
+.dd-mine-n { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 1.1rem; }
+.dd-mine-warn { margin: 10px 0 0; color: #ff8a8a; font-weight: 700; }

@@ -68,6 +68,7 @@ function doGet(e) {
       // Bài tập & Thi: nộp bài, chấm điểm (xem phần "NỘP BÀI" cuối file)
       case 'examcheck': return json_(examCheck_(p.pin, who.dev, p.mssv, p.ten));
       case 'lookup': return json_(lookup_(p.mssv, p.code, who.dev));
+      case 'myatt': if (who.guest) return json_({ ok: true, mon: [] }); return json_(myAttend_(who.dev));
       case 'tasks': teacherOnly_(who); return json_(tasks_());
       case 'examopen': teacherOnly_(who); return json_(examOpen_(p.task, Number(p.minutes) || 60, p.lop));
       case 'examclose': teacherOnly_(who); return json_(examClose_(p.task, p.pin));
@@ -392,6 +393,34 @@ function today_() {
   var ro = roster_(), list = [];
   for (var id in ro.byId) if (ro.byId.hasOwnProperty(id)) list.push({ mssv: id, ten: ro.byId[id].ten, lop: ro.byId[id].lop });
   return { day: day, rows: rows, roster: list };
+}
+
+/* Sinh viên xem điểm danh CỦA MÌNH (05/12/2026): chỉ các MSSV đã từng điểm danh trên CHÍNH máy này
+   (cột may = 8 ký tự đầu mã máy), nên không xem được của bạn khác. Mỗi môn: số buổi đi / tổng số buổi của lớp mình. */
+function myAttend_(dev) {
+  dev = String(dev || '').replace(/[^\w-]/g, '').slice(0, 40);
+  if (dev.length < 16) return { ok: true, mon: [] };
+  var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(ATTEND_TAB);
+  if (!sh || sh.getLastRow() < 2) return { ok: true, mon: [] };
+  var nc = Math.min(Math.max(sh.getLastColumn(), 6), 8), d8 = dev.slice(0, 8);
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, nc).getValues(), ids = {}, rows = [];
+  v.forEach(function (r) {
+    var row = { mon: String(r[1]).toLowerCase(), mssv: String(r[3]).replace(/^'/, ''), ten: String(r[4]).replace(/^'/, ''), pin: String(r[5]), may: String(r[6] || ''), lop: String(r[7] || ''), t: r[0] instanceof Date ? r[0].getTime() : 0 };
+    rows.push(row);
+    if (row.may === d8 && row.mssv) ids[row.mssv] = row.ten;
+  });
+  var out = [];
+  Object.keys(ids).forEach(function (mssv) {
+    var mons = {};
+    rows.forEach(function (r) { if (r.mssv === mssv) { mons[r.mon] = mons[r.mon] || { lop: '', di: {} }; mons[r.mon].di[r.pin] = 1; if (r.lop) mons[r.mon].lop = r.lop; } });
+    Object.keys(mons).forEach(function (mon) {
+      var m = mons[mon], all = {};
+      rows.forEach(function (r) { if (r.mon === mon && (!m.lop || !r.lop || r.lop === m.lop)) all[r.pin] = 1; });
+      var tong = Object.keys(all).length, di = Object.keys(m.di).length;
+      out.push({ mssv: mssv, ten: ids[mssv], mon: mon, lop: m.lop, di: di, tong: tong, vang: tong - di });
+    });
+  });
+  return { ok: true, mon: out };
 }
 
 /* ================= Đọc Sheet ================= */
