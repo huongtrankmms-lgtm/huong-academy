@@ -162,7 +162,7 @@
       // PDF đã lưu trong ngày: mở ngay (file lớn tải qua cổng mất cả phút); mất mạng: dùng bản đã lưu
       if (c && ((op === "file" && fresh) || O.isDown())) { lastError = null; return c.d; }
       var o2 = opt;
-      if (c && op !== "file") { o2 = {}; for (var k in opt) o2[k] = opt[k]; o2.timeout = Math.min(opt.timeout || 30000, 8000); }
+      if (c && op !== "file" && op !== "today") { o2 = {}; for (var k in opt) o2[k] = opt[k]; o2.timeout = Math.min(opt.timeout || 30000, 8000); }
       return fetchGateNet(op, extra, c ? 3 : attempt, o2).then(function (d) {
         O.save(name, d); O.markUp(); return d;
       }, function (e) {

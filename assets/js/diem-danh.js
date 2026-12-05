@@ -31,6 +31,7 @@
       '<button class="btn btn-lime" type="button" id="dd-go" disabled>📱 QR CUỐI BUỔI</button>' +
     "</div>" +
     '<div class="dd-head"><h2>CÓ MẶT HÔM NAY <span class="hl" id="dd-count">…</span></h2><span class="muted" id="dd-upd"></span></div>' +
+    '<div class="btn-row dd-tools"><button type="button" class="btn btn-lime btn-sm" id="dd-csv">⬇ TẢI EXCEL HÔM NAY</button><a class="btn btn-ghost btn-sm" href="../giao-vien/#gv-lessons">📊 TỔNG HỢP CẢ MÔN (MỖI BẠN ĐI MẤY BUỔI)</a></div>' +
     '<div id="dd-list"><div class="state" role="status">Đang tải…</div></div>';
 
   var pick = document.getElementById("dd-pick"), minSel = document.getElementById("dd-min"), go = document.getElementById("dd-go");
@@ -94,17 +95,26 @@
       '<div class="ps-row"><div class="ps-qr">' + qrSVG(link) + "</div>" +
       '<div><div class="ps-help">Quét QR bằng camera điện thoại<br>hoặc vào web → menu <b>Điểm danh</b>, gõ mã</div><div class="ps-pin">' + esc(pin.pin) + "</div>" +
       '<div class="ps-help">Còn <b class="ps-left">…</b> · Đã điểm danh: <b class="ps-count">0</b></div></div></div>' +
-      '<div class="btn-row"><button class="btn btn-lime" data-x>XONG · XEM DANH SÁCH</button><button class="btn btn-ghost" data-fs>TOÀN MÀN HÌNH</button></div>';
+      '<div class="ps-names" aria-live="polite"></div>' +
+      '<div class="btn-row"><button class="btn btn-lime" data-x>XONG</button><button class="btn btn-ghost" data-fs>TOÀN MÀN HÌNH</button></div>';
     document.body.appendChild(el);
-    var left = el.querySelector(".ps-left"), cnt = el.querySelector(".ps-count");
+    var left = el.querySelector(".ps-left"), cnt = el.querySelector(".ps-count"), names = el.querySelector(".ps-names"), poll;
+    /* tên sinh viên hiện ra ngay khi các bạn điểm danh (như phòng chờ game), hỏi máy chủ mỗi 4 giây */
+    function live() {
+      gate("attendance", "&pin=" + encodeURIComponent(pin.pin)).then(function (d) {
+        var seen = {}, rs = (d.rows || []).filter(function (r) { if (seen[r.mssv]) return false; seen[r.mssv] = 1; return true; });
+        cnt.textContent = rs.length;
+        names.innerHTML = rs.slice().reverse().map(function (r) { return "<span>" + esc(r.ten || r.mssv) + "</span>"; }).join("");
+      }).catch(function () {});
+    }
+    poll = setInterval(function () { if (pin.exp > Date.now() - 5000) live(); }, 4000); live();
     function tick() {
       var ms = pin.exp - Date.now();
       if (ms <= 0) { left.textContent = "0:00 (hết giờ)"; clearInterval(timer); return; }
       var s = Math.ceil(ms / 1000); left.textContent = Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
-      cnt.textContent = (lastRows || []).filter(function (r) { return r.pin === pin.pin; }).length;
     }
     timer = setInterval(tick, 1000); tick();
-    function bye() { clearInterval(timer); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} el.remove(); document.removeEventListener("keydown", onKey); refresh(); }
+    function bye() { clearInterval(timer); clearInterval(poll); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} el.remove(); document.removeEventListener("keydown", onKey); refresh(); }
     function onKey(e) { if (e.key === "Escape") bye(); }
     document.addEventListener("keydown", onKey);
     el.querySelector("[data-x]").addEventListener("click", bye);
@@ -135,11 +145,11 @@
     var html = rows.length ?
       order.slice().reverse().map(function (pinNo) {
         var g = groups[pinNo], lop = g.filter(function (r) { return r.lop; }).map(function (r) { return r.lop; })[0] || "";
-        return '<h3 class="dd-sess">' + esc(lessonName(g[0].lesson)) + " · " + esc(courseName(g[0].lesson)) + (lop ? " · LỚP " + esc(lop) : "") + " · MỞ LÚC " + hm(g[0].t) + ' · <span class="hl">' + g.length + " BẠN</span></h3>" +
+        return '<section class="dd-sess-card"><h3 class="dd-sess">' + esc(lessonName(g[0].lesson)) + " · " + esc(courseName(g[0].lesson)) + (lop ? " · LỚP " + esc(lop) : "") + " · MỞ LÚC " + hm(g[0].t) + ' · <span class="hl">' + g.length + " BẠN</span></h3>" +
           '<table class="gv-table"><thead><tr><th>#</th><th>MSSV</th><th>Họ và tên</th><th>Giờ</th></tr></thead><tbody>' +
           g.slice().reverse().map(function (r, i) {
             return "<tr><td>" + (g.length - i) + "</td><td>" + esc(r.mssv) + "</td><td>" + esc(r.ten) + (r.may === "GV" ? ' <small class="muted">(tay)</small>' : "") + "</td><td>" + hm(r.t) + "</td></tr>";
-          }).join("") + "</tbody></table>";
+          }).join("") + "</tbody></table></section>";
       }).join("")
       : '<div class="state"><h3>Hôm nay chưa có ai điểm danh</h3><p style="margin:0">Cuối buổi cô bấm <b>QR CUỐI BUỔI</b>, tên sinh viên sẽ hiện ở đây.</p></div>';
     if (lastRoster.length) {
@@ -149,6 +159,17 @@
     }
     listBox.innerHTML = html;
   }
+  document.getElementById("dd-csv").onclick = function () {
+    if (!lastRows || !lastRows.length) { H.toast("Hôm nay chưa có ai điểm danh.", "err"); return; }
+    var q = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
+    var lines = [["STT", "MSSV", "Họ và tên", "Lớp", "Môn", "Bài", "Ngày", "Giờ", "Cách"].map(q).join(",")].concat(lastRows.map(function (r, i) {
+      return [i + 1, r.mssv, r.ten, r.lop || "", courseName(r.lesson), lessonName(r.lesson), new Date(r.t).toLocaleDateString("vi-VN"), hm(r.t), r.may === "GV" ? "Tay" : "Quét QR"].map(q).join(",");
+    }));
+    var blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "diem-danh-hom-nay-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+  };
   refresh();
   setInterval(function () { if (!document.hidden) refresh(); }, 10000);
 })();

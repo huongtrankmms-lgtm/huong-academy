@@ -1157,3 +1157,8 @@ button.ml-row:hover { border-color: var(--lime); }
 /* Điểm danh (máy giảng viên): tiêu đề từng buổi trong danh sách hôm nay */
 .dd-sess { margin: 22px 0 10px; font-size: clamp(1.05rem, 1.6vw, 1.3rem); letter-spacing: .03em; }
 .dd-sess:first-child { margin-top: 6px; }
+.dd-tools { margin: 0 0 14px; }
+/* mỗi buổi điểm danh = 1 khung riêng, cách nhau rõ */
+.dd-sess-card { margin: 0 0 28px; padding: 18px 20px 8px; border: 2px solid rgba(212,255,36,.45); border-radius: 18px; background: rgba(255,255,255,.035); }
+.dd-sess-card .dd-sess { margin: 0 0 12px; }
+.dd-sess-card .gv-table { margin-bottom: 8px; }
