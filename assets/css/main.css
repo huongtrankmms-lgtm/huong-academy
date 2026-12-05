@@ -1162,3 +1162,7 @@ button.ml-row:hover { border-color: var(--lime); }
 .dd-sess-card { margin: 0 0 28px; padding: 18px 20px 8px; border: 2px solid rgba(212,255,36,.45); border-radius: 18px; background: rgba(255,255,255,.035); }
 .dd-sess-card .dd-sess { margin: 0 0 12px; }
 .dd-sess-card .gv-table { margin-bottom: 8px; }
+/* tên mới điểm danh "bật" lên trên màn hình QR */
+@keyframes psPop { 0% { transform: scale(.4); opacity: 0; background: #D4FF24; } 60% { transform: scale(1.12); opacity: 1; background: #D4FF24; } 100% { transform: scale(1); } }
+.pin-show .ps-names span.is-new { animation: psPop .9s ease-out both; }
+.pin-show .ps-names span { font-size: clamp(1.1rem, 1.8vw, 1.5rem); }

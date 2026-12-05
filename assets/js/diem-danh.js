@@ -98,13 +98,13 @@
       '<div class="ps-names" aria-live="polite"></div>' +
       '<div class="btn-row"><button class="btn btn-lime" data-x>XONG</button><button class="btn btn-ghost" data-fs>TOÀN MÀN HÌNH</button></div>';
     document.body.appendChild(el);
-    var left = el.querySelector(".ps-left"), cnt = el.querySelector(".ps-count"), names = el.querySelector(".ps-names"), poll;
+    var left = el.querySelector(".ps-left"), cnt = el.querySelector(".ps-count"), names = el.querySelector(".ps-names"), poll, known = {};
     /* tên sinh viên hiện ra ngay khi các bạn điểm danh (như phòng chờ game), hỏi máy chủ mỗi 4 giây */
     function live() {
       gate("attendance", "&pin=" + encodeURIComponent(pin.pin)).then(function (d) {
         var seen = {}, rs = (d.rows || []).filter(function (r) { if (seen[r.mssv]) return false; seen[r.mssv] = 1; return true; });
         cnt.textContent = rs.length;
-        names.innerHTML = rs.slice().reverse().map(function (r) { return "<span>" + esc(r.ten || r.mssv) + "</span>"; }).join("");
+        names.innerHTML = rs.slice().reverse().map(function (r) { var n = !known[r.mssv]; known[r.mssv] = 1; return "<span" + (n ? ' class="is-new"' : "") + ">" + esc(r.ten || r.mssv) + "</span>"; }).join("");
       }).catch(function () {});
     }
     poll = setInterval(function () { if (pin.exp > Date.now() - 5000) live(); }, 4000); live();
