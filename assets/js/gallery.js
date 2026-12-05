@@ -1,6 +1,6 @@
 /* THƯ VIỆN ẢNH: dải ảnh nhỏ ở Trang chủ (#gallery) + trang thu-vien-anh/ (tất cả album).
    Dữ liệu: content/gallery.json. Album chưa có ảnh thì không hiện; không có ảnh nào thì cả khu ẩn.
-   Bấm ảnh → xem to toàn màn hình, nút ‹ › hoặc vuốt để qua ảnh khác, phím ← → Esc. */
+   Bấm ảnh → xem to toàn màn hình, nút ‹ › hoặc vuốt để qua ảnh khác, phím ← → Esc, nút Back đóng ảnh. */
 (function () {
   "use strict";
   var H = window.HA, I = H.icons, esc = H.esc;
@@ -26,8 +26,10 @@
       '<img loading="lazy" decoding="async" src="' + esc(H.resolve(thumbOf(p))) + '" alt="' + esc(p.caption || "") + '"></button>';
   }
 
-  /* ---- xem ảnh lớn ---- */
-  var box, list = [], cur = 0, tx = null;
+  /* ---- xem ảnh lớn ----
+     Ghi theo nhóm (vd. "NHÀ IN SỐ 7 · 2025 · 3 / 5"); nút › đi tiếp sang nhóm sau nên xem liên tục được hết thư viện
+     (không thêm nút mới, theo ý cô). ✕, Esc và nút Back của trình duyệt đều đóng ảnh lớn. */
+  var box, list = [], cur = 0, tx = null, ALL = [], pushed = false;
   function build() {
     box = document.createElement("div");
     box.className = "ga-box"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Xem ảnh");
@@ -49,9 +51,9 @@
       if (!box.classList.contains("open")) return;
       if (e.key === "Escape") close(); else if (e.key === "ArrowLeft") show(cur - 1); else if (e.key === "ArrowRight") show(cur + 1);
     });
+    // nút Back (trình duyệt / điện thoại) chỉ đóng ảnh lớn, không rời trang
+    window.addEventListener("popstate", function () { if (pushed) { pushed = false; hide(); } });
   }
-  // Xem ảnh lớn theo TỪNG NHÓM (vd. 5 ảnh Nhà in Số 7): ‹ › chỉ đi trong nhóm, tới ảnh cuối thì dừng
-  var ALL = [];
   function show(i) {
     if (i < 0 || i >= list.length) return;
     cur = i;
@@ -62,22 +64,30 @@
     img.src = H.resolve(p.src); img.alt = p.caption || "";
     if (img.complete) img.style.opacity = "1";
     box.querySelector("figcaption").textContent = p.caption || "";
-    box.querySelector(".ga-count").textContent = (p.name || "") + " · " + (cur + 1) + " / " + list.length;
+    var grp = list.filter(function (x) { return x.key === p.key; }), k = grp.indexOf(p);
+    box.querySelector(".ga-count").textContent = (p.name || "") + " · " + (k + 1) + " / " + grp.length;
+    var nx = list[cur + 1];
     box.querySelector(".ga-prev").hidden = cur === 0;
-    box.querySelector(".ga-next").hidden = cur === list.length - 1;
+    box.querySelector(".ga-next").hidden = !nx;
     // tải trước ảnh kế tiếp cho mượt
-    if (cur < list.length - 1) { var n = new Image(); n.src = H.resolve(list[cur + 1].src); }
+    if (nx) { var n = new Image(); n.src = H.resolve(nx.src); }
   }
   function open(photos, i) {
     if (!box) build();
-    var p = photos[i], src = ALL.length ? ALL : photos;
-    list = src.filter(function (x) { return x.key === p.key; });
+    var p = photos[i];
+    list = ALL.length ? ALL : photos;
     var k = 0; list.forEach(function (x, n) { if (x.src === p.src) k = n; });
     show(k);
     box.classList.add("open"); document.body.style.overflow = "hidden";
+    try { history.pushState({ ga: 1 }, ""); pushed = true; } catch (e) { pushed = false; }
     box.querySelector(".ga-x").focus();
   }
-  function close() { box.classList.remove("open"); document.body.style.overflow = ""; }
+  function hide() { box.classList.remove("open"); document.body.style.overflow = ""; }
+  function close() {
+    if (!box.classList.contains("open")) return;
+    hide();
+    if (pushed) { pushed = false; history.back(); }
+  }
   function bind(host, photos) {
     host.addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (b) open(photos, +b.dataset.i); });
   }
