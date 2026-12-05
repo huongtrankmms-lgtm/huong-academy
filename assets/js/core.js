@@ -278,7 +278,8 @@
 
   // Danh sách môn học (dùng chung, chỉ tải một lần). Thêm/bớt môn trong content/courses.json
   var coursesPromise = null;
-  function getCourses() {
+  function getCourses(fresh) {
+    if (fresh) coursesPromise = null;
     if (!coursesPromise) {
       coursesPromise = loadJSON("content/courses.json").then(function (d) {
         return (d.courses || []).filter(function (c) { return c && /^[a-z0-9-]+$/.test(c.id || ""); });
@@ -301,7 +302,7 @@
     if (c.weeks) meta.push(esc(c.weeks) + " tuần");
     return '<a class="card course-card tilt reveal" style="transition-delay:' + ((i || 0) % 3 * 80) + 'ms" href="' + url("courses/course.html?id=" + encodeURIComponent(c.id)) + '">' +
       '<div class="cover">' + (c.sample ? '<span class="tag tag-sample">Nội dung mẫu</span>' : "") +
-      (c.cover ? '<img loading="lazy" src="' + esc(resolve(c.cover)) + '" alt="">' : "") + "</div>" +
+      (c.cover ? '<img loading="lazy" src="' + esc(resolve(c.cover)) + '" alt="" onerror="this.remove()">' : "") + "</div>" +
       '<div class="body">' + (c.code ? '<span class="code">' + esc(c.code) + "</span>" : "") + "<h3>" + esc(c.title) + "</h3><p>" + esc(c.short || "") + "</p>" +
       '<div class="meta">' + meta.map(function (m) { return "<span>" + m + "</span>"; }).join("") + "</div>" +
       '<span class="arrow">Vào lớp ' + I.arrow + "</span></div></a>";

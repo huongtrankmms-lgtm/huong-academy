@@ -49,7 +49,27 @@
       { k: "hien", l: "Hiện trên Trang chủ", yesno: true }
     ]
   };
-  var ORDER = ["BAI_HOC", "THONG_BAO"];
+  KINDS.MON_HOC = {
+    label: "MÔN HỌC", one: "môn", group: null, id: "ma_mon", need: "ten_mon", plain: true,
+    groupTitle: "CÁC MÔN ĐANG DẠY",
+    title: function (o) { return o.ten_mon || o.ma_mon || "(chưa có tên)"; },
+    sub: function (o) { return (/^(không|khong|ẩn|an|no)$/i.test(o.hien || "") ? "ĐANG ẨN · " : "") + (o.hoc_ky || ""); },
+    fields: [
+      { k: "ten_mon", l: "Tên môn" },
+      { k: "ten_ngan", l: "Tên ngắn", small: true },
+      { k: "hoc_ky", l: "Năm · học kỳ", small: true },
+      { k: "so_tuan", l: "Số tuần", small: true },
+      { k: "mo_ta_ngan", l: "Mô tả ngắn", big: 2 },
+      { k: "gioi_thieu", l: "Giới thiệu môn", big: 4 },
+      { k: "muc_tieu", l: "Mục tiêu", big: 4 },
+      { k: "kiem_tra", l: "Kiểm tra · đánh giá", big: 4 },
+      { k: "huy_hieu", l: "Huy hiệu", small: true },
+      { k: "anh_bia", l: "Ảnh bìa" },
+      { k: "hien", l: "Hiện trên web", yesno: true }
+    ]
+  };
+  var ORDER = ["BAI_HOC", "MON_HOC", "THONG_BAO"];
+  function slugVi(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40); }
 
   var box, state = { kind: "BAI_HOC", data: null, courses: [], open: {} };
 
@@ -109,7 +129,7 @@
             (d.head.indexOf("hien") >= 0 ? '<button type="button" class="btn btn-ghost btn-sm ql-hide" data-ql-hide="' + x.row.r + '">' + (HIDDEN.test(x.o.hien || "") ? "👁 HIỆN LẠI" : "🙈 ẨN") + "</button>" : "") +
             (d.del ? '<button type="button" class="btn btn-ghost btn-sm ql-del" data-ql-del="' + x.row.r + '">🗑 XÓA</button>' : "") + "</div></li>";
         }).join("") + "</ul>" +
-        (K.noAdd ? '<div style="height:14px"></div>' : '<button type="button" class="btn btn-ghost ql-add" data-ql-add="' + esc(g) + '">＋ THÊM ' + K.one.toUpperCase() + " MỚI VÀO MÔN NÀY</button>") + "</details>";
+        (K.noAdd ? '<div style="height:14px"></div>' : '<button type="button" class="btn btn-ghost ql-add" data-ql-add="' + esc(g) + '">＋ THÊM ' + K.one.toUpperCase() + " MỚI" + (K.group ? " VÀO MÔN NÀY" : "") + "</button>") + "</details>";
     });
     var body = box.querySelector(".ql-body");
     body.innerHTML = html;
@@ -142,7 +162,8 @@
   }
   function edit(row, group) {
     var K = KINDS[state.kind], d = state.data, isNew = !row, o = row ? obj(d.head, row.v) : {};
-    if (isNew) {
+    if (isNew && !K.group) { o.hien = "Có"; state.open._ = true; }
+    else if (isNew) {
       o[K.group] = group; o.so_bai = String(nextNo(group)); o[K.id] = newId(group, Number(o.so_bai)); o.hien = "Có";
       // chương: lấy theo bài cuối của môn (cô sửa được)
       d.rows.forEach(function (x) { var y = obj(d.head, x.v); if (String(y[K.group]).trim().toLowerCase() === group && y.chuong) o.chuong = y.chuong; });
@@ -180,18 +201,20 @@
       if (save.disabled) return;
       var data = collect(form), send = {};
       if (isNew) {
+        if (!K.group && !String(data[K.id] || "").trim()) data[K.id] = slugVi(data[K.need]);
         var nid = String(data[K.id] || "").trim().toLowerCase();
         if (!/^[a-z0-9][a-z0-9-]*$/.test(nid)) return showErr("Mã " + K.one + " chỉ gồm chữ thường không dấu, số và dấu gạch ngang (ví dụ in-08).");
         if (d.rows.some(function (x) { return String(obj(d.head, x.v)[K.id] || "").trim().toLowerCase() === nid; })) return showErr("Mã " + nid + " đã có. Cô đổi số khác nhé.");
         data[K.id] = nid;
-        if (!String(data.ten_bai || "").trim()) return showErr("Cô gõ tên bài trước nhé.");
+        if (!String(data[K.need || "ten_bai"] || "").trim()) return showErr("Cô gõ tên " + K.one + " trước nhé.");
         send = data;
       } else Object.keys(data).forEach(function (k) { if (data[k] !== start[k]) send[k] = data[k]; });
       if (!isNew && !Object.keys(send).length) { H.toast("Chưa có gì thay đổi"); return; }
       save.disabled = true; save.textContent = "ĐANG LƯU…"; err.hidden = true;
       call("admsave", { tab: state.kind, r: isNew ? 0 : row.r, h: isNew ? "" : row.h, data: send }).then(function (res) {
         if (window.HA_SHEET) window.HA_SHEET.clearCache();
-        H.toast(isNew ? "Đã thêm. Bài mới đang KHÓA, cô mở ở phần MỞ BÀI khi dạy." : "Đã lưu");
+        H.toast(isNew ? (state.kind === "BAI_HOC" ? "Đã thêm. Bài mới đang KHÓA, cô mở ở phần MỞ BÀI khi dạy." : "Đã thêm") : "Đã lưu");
+        if (state.kind === "MON_HOC") H.getCourses(true).then(function (cs) { state.courses = cs || state.courses; }, function () {});
         state.data = null; list(true); box.scrollIntoView({ block: "start" });
       }).catch(function (e2) { showErr("Chưa lưu được: " + e2.message); save.disabled = false; save.textContent = "💾 LƯU"; });
     });

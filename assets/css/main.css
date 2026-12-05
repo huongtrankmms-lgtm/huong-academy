@@ -1310,3 +1310,7 @@ details.bt-group[open] > summary.bt-kind { margin-bottom: 12px; }
 
 /* Điểm danh: dòng trống gọn (05/12) */
 .dd-empty { margin: 10px 0; color: var(--muted, #9aa3b8); font-weight: 500; letter-spacing: .04em; font-size: 1.1rem; }
+
+/* Môn thứ 4 (dự kiến "Đồ án bao bì", mã do-an-bao-bi): màu cam riêng */
+.gv-folder[data-folder$=":do-an-bao-bi"], .gv-folder[data-mf="do-an-bao-bi"], .dd-tab[data-mf="do-an-bao-bi"] { --fc: #ff9f43; }
+.gv-folder[data-folder$=":do-an-bao-bi"] > summary, .gv-folder[data-mf="do-an-bao-bi"] > summary { background: radial-gradient(60% 140% at 100% 0%, rgba(255,159,67,0.32), transparent 70%), linear-gradient(100deg, rgba(255,120,60,0.45), rgba(91,43,255,0.28) 55%, rgba(21,88,201,0.28)), #0b0f22; }

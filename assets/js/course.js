@@ -141,7 +141,7 @@
         '<div class="hero-grid" style="gap:28px">' +
           "<div><span class=\"eyebrow\">" + esc(c.code) + " · " + esc(c.semester || "") + "</span><h1>" + esc(c.title) + '</h1><p class="lead">' + H.rich(c.tagline) + "</p>" +
           '<div class="btn-row" style="margin-top:22px"><a class="btn btn-gold" href="#chuong-bai">Xem các bài học ' + I.arrow + '</a></div></div>' +
-          '<div class="figure" style="max-width:520px;width:100%;justify-self:center"><img src="' + esc(H.resolve(c.cover)) + '" alt=""></div>' +
+          '<div class="figure" style="max-width:520px;width:100%;justify-self:center"><img src="' + esc(H.resolve(c.cover)) + '" alt="" onerror="this.parentNode.remove()"></div>' +
         "</div>" +
       "</div></section>" +
       '<div class="container" style="padding-top:28px">' +
