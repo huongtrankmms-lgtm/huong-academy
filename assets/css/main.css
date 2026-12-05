@@ -1261,7 +1261,7 @@ button.ml-row:hover { border-color: var(--lime); }
 
 /* ===== Góc giảng viên: CHỮ TO HƠN cả trang (cô bị viễn, 05/12) — mọi cỡ chữ theo rem tự to thêm 25% ===== */
 /* phóng to phần nội dung (không đụng thanh menu trên cùng), máy tính lẫn điện thoại */
-html[data-page="giao-vien"] #main { zoom: 1.2; }
+html[data-page="giao-vien"] #main:has(#gv-root) { zoom: 1.2; } /* chỉ trang Góc giảng viên; Timer, Vòng quay, Đua vịt (chiếu lớp) giữ nguyên */
 
 /* ===== Góc giảng viên: BỐ CỤC CHIA VÙNG (gv-zones.js) ===== */
 .gv-zone-nav { position: sticky; top: 60px; z-index: 5; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 0 0 26px; padding: 10px; border-radius: 18px; background: rgba(3,4,7,0.92); border: 1px solid var(--line-strong, rgba(255,255,255,.18)); backdrop-filter: blur(8px); }
