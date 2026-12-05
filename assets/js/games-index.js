@@ -21,10 +21,18 @@
         var ia = order.indexOf(a), ib = order.indexOf(b);
         return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
       });
+      // máy giảng viên: mỗi môn là 1 thư mục đóng/mở (đủ mọi môn, kể cả môn chưa có bộ nào)
+      if (teacher) order.forEach(function (id) { if (keys.indexOf(id) < 0) keys.push(id); });
+      keys.sort(function (a, b) { var ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib); });
+      var shut = {}; try { shut = JSON.parse(H.store.get("gameShut") || "{}") || {}; } catch (e) {}
       box.innerHTML = keys.map(function (k) {
-        var c = courses.filter(function (x) { return x.id === k; })[0];
-        return '<div class="course-block" id="mon-' + esc(k) + '"><h2>' + esc(c ? c.title : "Chung") + '</h2><div class="set-list">' +
-          groups[k].map(function (s) {
+        var c = courses.filter(function (x) { return x.id === k; })[0], list = groups[k] || [];
+        if (teacher) return '<details class="gv-folder gm-folder" data-mf="' + esc(k) + '" id="mon-' + esc(k) + '"' + (shut[k] ? "" : " open") + '><summary><span class="gv-folder-ic" aria-hidden="true">🎮</span><span class="gv-folder-t">' +
+          esc(c ? c.title : "Chung") + '</span><span class="tag">' + list.length + ' BỘ</span><span class="gv-folder-chev" aria-hidden="true">▾</span></summary><div class="gm-body">' +
+          (list.length ? '<div class="set-list">' + list.map(card).join("") + "</div>" : '<p class="dd-empty">CHƯA CÓ BỘ CÂU HỎI</p>') + "</div></details>";
+        return '<div class="course-block" id="mon-' + esc(k) + '"><h2>' + esc(c ? c.title : "Chung") + '</h2><div class="set-list">' + list.map(card).join("") + "</div></div>";
+      }).join("");
+      function card(s) {
             // sinh viên: bộ chưa mở chỉ hiện tên + 🔒, không bấm vào được
             if (s.locked) return ""; // sinh viên: bộ chưa mở thì không hiện gì
             var n = s.questions.length, tf = s.questions.filter(function (q) { return q.type === "tf"; }).length;
@@ -38,12 +46,15 @@
             // máy giảng viên: công tắc MỞ | KHÓA cho sinh viên
             return '<div class="set-wrap">' + card + '<div class="st-switch game-switch" role="group" aria-label="Cho sinh viên chơi bộ ' + esc(s.title) + '" data-bo="' + esc(s.id) + '">' +
               '<button type="button" data-on="1" aria-pressed="' + !!s.open + '">🔓 Mở cho SV</button><button type="button" data-on="0" aria-pressed="' + !s.open + '">🔒 Khóa</button></div></div>';
-          }).join("") + "</div></div>";
-      }).join("");
+      }
+      H.$all(".gm-folder", box).forEach(function (d) {
+        d.addEventListener("toggle", function () { shut[d.getAttribute("data-mf")] = !d.open; H.store.set("gameShut", JSON.stringify(shut)); });
+      });
       H.reveal(box);
       H.$all(".game-switch button", box).forEach(function (b) { b.addEventListener("click", function () { toggle(b); }); });
       // đến từ trang môn (#mon-printing): cuộn tới đúng môn
       var hit = location.hash && document.getElementById(location.hash.slice(1));
+      if (hit && hit.tagName === "DETAILS") hit.open = true;
       if (hit) setTimeout(function () { hit.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
     }).catch(function () {
       H.showError(box, "Không tải được danh sách trò chơi.", load);
