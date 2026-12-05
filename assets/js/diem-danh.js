@@ -172,9 +172,13 @@
     if (!lastRows) return;
     /* chỉ hiện bài đang chọn ở ô "Bài vừa dạy" (cô chọn Bài 2 thì Bài 1 ẩn đi; xem lại cả môn ở bảng thống kê / Excel) */
     var key = pick.value || "", src = lastRows.filter(function (r) { return r.lesson === key; });
+    /* chỉ BUỔI MỚI NHẤT của bài này (cô thấy số bạn khớp với số dòng); các buổi trước xem ở thống kê / Excel */
+    var lastPin = "", lastT = -1;
+    src.forEach(function (r) { if (r.t > lastT) { lastT = r.t; lastPin = r.pin; } });
+    src = src.filter(function (r) { return r.pin === lastPin; });
     var seen = {}, rows = [];
     src.forEach(function (r) { if (!seen[r.mssv]) { seen[r.mssv] = 1; rows.push(r); } });
-    countEl.textContent = "· " + (state && key ? lessonName(key).toUpperCase() + " · " : "") + rows.length + (lastRoster.length ? "/" + lastRoster.length : "") + " bạn";
+    countEl.textContent = "· " + (state && key ? lessonName(key).toUpperCase() + " · " : "") + (lastPin ? "BUỔI MỞ " + hm(lastT && src.reduce(function (m, r) { return Math.min(m, r.t); }, lastT)) + " · " + (src[0] && src[0].lop ? "LỚP " + src[0].lop + " · " : "") : "") + rows.length + (lastRoster.length ? "/" + lastRoster.length : "") + " bạn";
     /* 1 bảng duy nhất, mới nhất ở trên; cột BUỔI cho biết bạn điểm danh ở buổi nào (không chia khung) */
     var first = {}, all = [];
     src.forEach(function (r) { if (!first[r.pin] || r.t < first[r.pin]) first[r.pin] = r.t; });
@@ -182,10 +186,9 @@
     src.forEach(function (r) { var k = r.pin + "|" + r.mssv; if (!dup[k]) { dup[k] = 1; all.push(r); } });
     all.sort(function (a, b) { return b.t - a.t; });
     var html = rows.length ?
-      '<table class="gv-table"><thead><tr><th>#</th><th>MSSV</th><th>Họ và tên</th><th>Buổi</th><th>Giờ</th><th></th></tr></thead><tbody>' +
+      '<table class="gv-table"><thead><tr><th>#</th><th>MSSV</th><th>Họ và tên</th><th>Giờ</th><th>Xóa</th></tr></thead><tbody>' +
       all.map(function (r, i) {
-        var lop = r.lop ? " · LỚP " + esc(r.lop) : "";
-        return "<tr><td>" + (all.length - i) + "</td><td>" + esc(r.mssv) + "</td><td>" + esc(r.ten) + (r.may === "GV" ? ' <small class="muted">(tay)</small>' : "") + "</td><td>" + esc(lessonName(r.lesson)) + lop + " · mở " + hm(first[r.pin]) + "</td><td>" + hm(r.t) + '</td><td><button type="button" class="btn btn-ghost btn-sm dd-del" data-pin="' + esc(r.pin) + '" data-mssv="' + esc(r.mssv) + '" data-ten="' + esc(r.ten) + '">XÓA</button></td></tr>';
+        return "<tr><td>" + (all.length - i) + "</td><td>" + esc(r.mssv) + "</td><td>" + esc(r.ten) + (r.may === "GV" ? ' <small class="muted">(tay)</small>' : "") + "</td><td>" + hm(r.t) + '</td><td><button type="button" class="dd-del" data-pin="' + esc(r.pin) + '" data-mssv="' + esc(r.mssv) + '" data-ten="' + esc(r.ten) + '">XÓA</button></td></tr>';
       }).join("") + "</tbody></table>"
       : '<div class="state"><h3>Hôm nay bài này chưa có ai điểm danh</h3><p style="margin:0">Cuối buổi cô bấm <b>QR CUỐI BUỔI</b>, tên sinh viên sẽ hiện ở đây.</p></div>';
     if (lastRoster.length) {

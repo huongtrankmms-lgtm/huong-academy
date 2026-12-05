@@ -1220,3 +1220,7 @@ button.ml-row:hover { border-color: var(--lime); }
 .dd-gv .state h3 { font-size: clamp(1.25rem, 1.5vw, 1.6rem); }
 .dd-gv .dd-stats-head { margin-top: 18px; }
 .dd-gv .dd-del { padding: 8px 16px; font-size: clamp(.95rem, 1vw, 1.1rem); color: #ff8a8a; border-color: rgba(255,138,138,.5); }
+/* nút XÓA: to, đỏ đặc, chữ trắng (05/12 "xoá khó quá") */
+.dd-gv .dd-del { padding: 12px 26px; min-height: 52px; border: 0; border-radius: 999px; background: #e5383b; color: #fff; font: 800 clamp(1.05rem, 1.2vw, 1.3rem)/1 var(--font-body); letter-spacing: .06em; cursor: pointer; }
+.dd-gv .dd-del:hover { background: #ff4d50; }
+.dd-gv .dd-del:disabled { opacity: .6; cursor: wait; }
