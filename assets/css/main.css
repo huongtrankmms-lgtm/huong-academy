@@ -1219,3 +1219,4 @@ button.ml-row:hover { border-color: var(--lime); }
 .dd-gv .dd-stats-note, .dd-gv .dd-rule, .dd-gv .muted, .dd-gv .state p { font-size: clamp(1.2rem, 1.35vw, 1.5rem); }
 .dd-gv .state h3 { font-size: clamp(1.25rem, 1.5vw, 1.6rem); }
 .dd-gv .dd-stats-head { margin-top: 18px; }
+.dd-gv .dd-del { padding: 8px 16px; font-size: clamp(.95rem, 1vw, 1.1rem); color: #ff8a8a; border-color: rgba(255,138,138,.5); }

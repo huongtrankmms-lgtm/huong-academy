@@ -62,6 +62,7 @@ function doGet(e) {
       case 'setlops': teacherOnly_(who); return json_(setLops_(p.mon, p.list));
       case 'attendance': teacherOnly_(who); return json_(attendance_(p.pin, p.lesson));
       case 'today': teacherOnly_(who); return json_(today_());
+      case 'delatt': teacherOnly_(who); return json_(delAttend_(p.pin, p.mssv));
       case 'close': teacherOnly_(who); return json_(closePin_(p.lesson));
       case 'pins': teacherOnly_(who); return json_({ pins: activePins_() });
       case 'ping': return json_({ ok: true, teacher: who.teacher, locked: who.gvLocked || false });
@@ -393,6 +394,33 @@ function today_() {
   var ro = roster_(), list = [];
   for (var id in ro.byId) if (ro.byId.hasOwnProperty(id)) list.push({ mssv: id, ten: ro.byId[id].ten, lop: ro.byId[id].lop });
   return { day: day, rows: rows, roster: list };
+}
+
+/* Giảng viên XÓA 1 lượt điểm danh (bạn điểm danh xong rồi về, 05/12/2026).
+   Không mất dấu: dòng bị xóa được chép sang tab DIEM_DANH_DA_XOA kèm giờ xóa. */
+function delAttend_(pin, mssv) {
+  pin = String(pin || '').replace(/\D/g, ''); mssv = cleanId_(mssv);
+  if (!pin || mssv.length < 3) throw new Error('Thiếu mã buổi hoặc MSSV');
+  var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName(ATTEND_TAB);
+  if (!sh || sh.getLastRow() < 2) return { ok: true, n: 0 };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) throw new Error('Máy chủ đang bận, cô bấm lại nhé');
+  try {
+    var nc = sh.getLastColumn(), v = sh.getRange(2, 1, sh.getLastRow() - 1, nc).getValues(), hits = [];
+    v.forEach(function (r, i) { if (String(r[5]) === pin && String(r[3]).replace(/^'/, '') === mssv) hits.push(i + 2); });
+    if (!hits.length) return { ok: true, n: 0 };
+    var log = ss.getSheetByName(ATTEND_TAB + '_DA_XOA');
+    if (!log) { log = ss.insertSheet(ATTEND_TAB + '_DA_XOA'); log.appendRow(['gio_xoa', 'thoi_gian', 'ma_mon', 'ma_bai', 'mssv', 'ho_ten', 'ma_pin', 'may', 'lop']); log.setFrozenRows(1); }
+    hits.slice().reverse().forEach(function (row) {
+      var vals = sh.getRange(row, 1, 1, nc).getValues()[0];
+      log.appendRow([new Date()].concat(vals));
+      sh.deleteRow(row);
+    });
+    SpreadsheetApp.flush();
+    // bạn đó có thể điểm danh lại trong buổi này nếu cô muốn
+    CacheService.getScriptCache().remove('m:' + pin + ':' + mssv);
+    return { ok: true, n: hits.length };
+  } finally { lock.releaseLock(); }
 }
 
 /* Sinh viên xem điểm danh CỦA MÌNH (05/12/2026): chỉ các MSSV đã từng điểm danh trên CHÍNH máy này

@@ -182,10 +182,10 @@
     src.forEach(function (r) { var k = r.pin + "|" + r.mssv; if (!dup[k]) { dup[k] = 1; all.push(r); } });
     all.sort(function (a, b) { return b.t - a.t; });
     var html = rows.length ?
-      '<table class="gv-table"><thead><tr><th>#</th><th>MSSV</th><th>Họ và tên</th><th>Buổi</th><th>Giờ</th></tr></thead><tbody>' +
+      '<table class="gv-table"><thead><tr><th>#</th><th>MSSV</th><th>Họ và tên</th><th>Buổi</th><th>Giờ</th><th></th></tr></thead><tbody>' +
       all.map(function (r, i) {
         var lop = r.lop ? " · LỚP " + esc(r.lop) : "";
-        return "<tr><td>" + (all.length - i) + "</td><td>" + esc(r.mssv) + "</td><td>" + esc(r.ten) + (r.may === "GV" ? ' <small class="muted">(tay)</small>' : "") + "</td><td>" + esc(lessonName(r.lesson)) + lop + " · mở " + hm(first[r.pin]) + "</td><td>" + hm(r.t) + "</td></tr>";
+        return "<tr><td>" + (all.length - i) + "</td><td>" + esc(r.mssv) + "</td><td>" + esc(r.ten) + (r.may === "GV" ? ' <small class="muted">(tay)</small>' : "") + "</td><td>" + esc(lessonName(r.lesson)) + lop + " · mở " + hm(first[r.pin]) + "</td><td>" + hm(r.t) + '</td><td><button type="button" class="btn btn-ghost btn-sm dd-del" data-pin="' + esc(r.pin) + '" data-mssv="' + esc(r.mssv) + '" data-ten="' + esc(r.ten) + '">XÓA</button></td></tr>';
       }).join("") + "</tbody></table>"
       : '<div class="state"><h3>Hôm nay bài này chưa có ai điểm danh</h3><p style="margin:0">Cuối buổi cô bấm <b>QR CUỐI BUỔI</b>, tên sinh viên sẽ hiện ở đây.</p></div>';
     if (lastRoster.length) {
@@ -276,6 +276,21 @@
     document.body.appendChild(a); a.click(); a.remove();
   };
   setInterval(function () { if (!document.hidden) loadStats(); }, 30000);
+  /* XÓA 1 lượt điểm danh (bạn điểm danh xong rồi về). Máy chủ chép dòng sang tab DIEM_DANH_DA_XOA, không mất dấu. */
+  listBox.addEventListener("click", function (e) {
+    var b = e.target.closest(".dd-del"); if (!b) return;
+    var ten = b.getAttribute("data-ten"), mssv = b.getAttribute("data-mssv");
+    if (!window.confirm("Xóa điểm danh của " + ten + " (" + mssv + ") trong buổi này?")) return;
+    b.disabled = true; b.textContent = "ĐANG XÓA…";
+    gate("delatt", "&pin=" + encodeURIComponent(b.getAttribute("data-pin")) + "&mssv=" + encodeURIComponent(mssv)).then(function (d) {
+      H.toast(d.n ? "Đã xóa điểm danh của " + ten + "." : "Không thấy dòng này nữa (có thể đã xóa).", "ok");
+      lastRows = (lastRows || []).filter(function (r) { return !(r.pin === b.getAttribute("data-pin") && r.mssv === mssv); });
+      drawList(); refresh(); loadStats();
+    }).catch(function (e2) {
+      b.disabled = false; b.textContent = "XÓA";
+      H.toast(/op\?/.test(e2.message) ? "Máy chủ Google chưa cập nhật nút XÓA. Em (Claude) cần cập nhật Apps Script trước." : "Chưa xóa được: " + e2.message, "err");
+    });
+  });
   refresh();
   setInterval(function () { if (!document.hidden) refresh(); }, 10000);
 })();
