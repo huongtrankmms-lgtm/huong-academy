@@ -13,6 +13,7 @@
     { id: "vung-quan-ly", icon: "✏️", title: "QUẢN LÝ NỘI DUNG", sub: "Thêm · Sửa · Xóa bài học" },
     { id: "vung-khac", icon: "🔗", title: "LINK & GOOGLE", sub: "Link sinh viên · Thoát · Sheet, Drive (ít dùng)", closed: true }
   ];
+  window.HA_ZONES_DEFAULT = true; // cô duyệt 05/12/2026 12:03
   function enabled() {
     if (/[?&]bo-cuc=cu\b/.test(location.search)) return false;
     return window.HA_ZONES_DEFAULT === true || /[?&]bo-cuc=moi\b/.test(location.search);
