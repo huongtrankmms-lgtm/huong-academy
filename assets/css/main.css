@@ -1292,3 +1292,4 @@ summary.gv-zone-head:hover .gv-zone-more { border-color: var(--lime); color: var
 .gv-zone-more { white-space: nowrap; font-size: 1rem; padding: 10px 18px; }
 .gv-zone-foot { display: flex; justify-content: center; margin-top: 22px; }
 .gv-zone-close { min-width: 220px; }
+#gv-lop-text { padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.22); background: #0d1222; color: #fff; font: 600 1.2rem/1.6 var(--font-body); }

@@ -118,7 +118,7 @@
     return gate("notice", "&text=" + encodeURIComponent(text) + (link ? "&link=" + encodeURIComponent(link) : ""));
   }
   window.HA_ANNOUNCE = { add: addAnnouncement, zaloText: zaloText };
-  // Danh sách MÔN / LỚP cho thông báo: lấy từ các môn + lớp cô đã gõ ở SỬA DANH SÁCH LỚP
+  // Danh sách MÔN / LỚP cho thông báo: lấy từ các môn + lớp cô đã gõ ở SỬA TÊN LỚP
   var noticeCourses = [];
   function lopLabel(l) { return /^l(ớ|o)p\b/i.test(l) ? l : "Lớp " + l; }
   function fillNoticeTo() {
@@ -169,7 +169,7 @@
       if (cur && cur !== "*") return editLops(cur);
       H.getCourses().catch(function () { return []; }).then(function (cs) {
         if (cs.length === 1) return editLops(cs[0].id);
-        var m = H.modal("Sửa danh sách lớp của môn nào?", '<div class="btn-row" style="flex-direction:column;align-items:stretch">' +
+        var m = H.modal("Sửa tên lớp của môn nào?", '<div class="btn-row" style="flex-direction:column;align-items:stretch">' +
           cs.map(function (c) { return '<button type="button" class="btn btn-ghost" data-nlop="' + esc(c.id) + '">' + esc(String(c.title).toUpperCase()) + "</button>"; }).join("") + "</div>");
         H.$all("[data-nlop]", m || document).forEach(function (b) { b.onclick = function () { editLops(b.getAttribute("data-nlop")); }; });
       });
@@ -211,7 +211,7 @@
       '<div class="gv-notice card" id="gv-notice-box"><span class="eyebrow">Thông báo cho lớp</span>' +
         '<div class="gv-notice-pick"><label class="gv-field ql-field"><span>Chọn môn</span><select id="gv-notice-mon"><option value="">— CHỌN MÔN —</option></select></label>' +
         '<label class="gv-field ql-field"><span>Chọn lớp</span><select id="gv-notice-lop" disabled><option value="*">— CHỌN MÔN TRƯỚC —</option></select></label></div>' +
-        '<p style="margin:8px 0 0"><button type="button" class="btn btn-lime" id="gv-notice-lops">✏️ SỬA DANH SÁCH LỚP</button></p>' +
+        '<p style="margin:8px 0 0"><button type="button" class="btn btn-lime" id="gv-notice-lops">✏️ SỬA TÊN LỚP</button></p>' +
         '<textarea id="gv-notice-text" rows="2" maxlength="300" placeholder="Ví dụ: Thứ 5 tuần này nghỉ, học bù sáng thứ 7 phòng A305"></textarea>' +
         '<div class="btn-row"><button type="button" class="btn btn-lime" id="gv-notice-go">📣 ĐĂNG THÔNG BÁO</button>' +
         '<button type="button" class="btn btn-ghost" id="gv-notice-manage">✏️ SỬA · XÓA THÔNG BÁO ĐÃ ĐĂNG</button>' +
@@ -422,13 +422,13 @@
   function setLop(cid, v) { H.store.set("gvLop:" + String(cid).toLowerCase(), v); }
   function lopOptions(cid) {
     var l = lopsOf(cid), cur = curLop(cid);
-    if (!l.length) return '<option value="">Chưa có lớp nào (bấm SỬA DANH SÁCH LỚP)</option>';
+    if (!l.length) return '<option value="">Chưa có lớp nào (bấm SỬA TÊN LỚP)</option>';
     return (cur ? "" : '<option value="">— Chọn lớp —</option>') + l.map(function (x) { return '<option value="' + esc(x) + '"' + (x === cur ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("");
   }
   function lopBar(cid) {
     if (!GATE) return "";
     return '<div class="gv-lopbar"><label><span>LỚP ĐANG DẠY</span><select data-lopsel="' + esc(cid) + '">' + lopOptions(cid) + "</select></label>" +
-      '<button type="button" class="btn btn-ghost btn-sm" data-lopedit="' + esc(cid) + '">✏️ SỬA DANH SÁCH LỚP</button>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-lopedit="' + esc(cid) + '">✏️ SỬA TÊN LỚP</button>' +
       '<button type="button" class="btn btn-ghost btn-sm" data-sum="' + esc(cid) + '">📊 TỔNG HỢP ĐIỂM DANH</button></div>';
   }
   /* Tổng hợp điểm danh cả môn: mỗi buổi bao nhiêu bạn, mỗi bạn đi mấy buổi (để tính điểm cộng). Chỉ ĐỌC, dùng op attendance từng bài. */
@@ -492,10 +492,10 @@
   }
   function editLops(cid) {
     var c = state && state.courses.filter(function (x) { return x.id === cid; })[0];
-    var m = H.modal("Lớp của môn " + (c ? c.title : cid),
-      '<p style="margin:0 0 10px">Gõ <b>mỗi dòng 1 lớp</b> (ví dụ DH22TK1). Học kỳ mới thì xóa lớp cũ, gõ lớp mới rồi bấm LƯU.</p>' +
+    var m = H.modal("Tên lớp · môn " + (c ? c.title : cid),
+      '<p style="margin:0 0 10px">Mỗi dòng 1 tên lớp, ví dụ DH22TK1</p>' +
       '<textarea id="gv-lop-text" rows="6" style="width:100%;font-size:1.1rem">' + esc(lopsOf(cid).join("\n")) + "</textarea>" +
-      '<div class="btn-row" style="margin-top:12px"><button type="button" class="btn btn-lime" id="gv-lop-save">LƯU DANH SÁCH LỚP</button></div>');
+      '<div class="btn-row" style="margin-top:12px"><button type="button" class="btn btn-lime" id="gv-lop-save">LƯU TÊN LỚP</button></div>');
     var box = document.getElementById("gv-lop-text"), btn = document.getElementById("gv-lop-save");
     box.focus();
     btn.onclick = function () {
@@ -503,7 +503,7 @@
       btn.disabled = true; btn.textContent = "ĐANG LƯU…";
       gate("setlops", "&mon=" + encodeURIComponent(cid) + "&list=" + encodeURIComponent(JSON.stringify(list))).then(function (d) {
         lops = d.lops || lops; H.closeModal(); drawLessons(); fillNoticeTo(); H.toast("Đã lưu " + list.length + " lớp", "ok");
-      }).catch(function (e) { btn.disabled = false; btn.textContent = "LƯU DANH SÁCH LỚP"; H.toast("Chưa lưu được: " + e.message, "err"); });
+      }).catch(function (e) { btn.disabled = false; btn.textContent = "LƯU TÊN LỚP"; H.toast("Chưa lưu được: " + e.message, "err"); });
     };
   }
   function drawLessons() {
@@ -695,7 +695,7 @@
     if (!l.length) { done(""); return; }
     var m = H.modal("Mở nộp bài cho lớp nào?", '<p style="margin:0 0 12px">' + esc(title) + '</p><div class="btn-row gv-lop-pick">' +
       l.map(function (x) { return '<button type="button" class="btn btn-lime" data-pick="' + esc(x) + '">LỚP ' + esc(x) + "</button>"; }).join("") + "</div>" +
-      '<p style="margin:14px 0 0"><button type="button" class="btn btn-ghost btn-sm" data-pickedit>✏️ SỬA DANH SÁCH LỚP</button></p>');
+      '<p style="margin:14px 0 0"><button type="button" class="btn btn-ghost btn-sm" data-pickedit>✏️ SỬA TÊN LỚP</button></p>');
     H.$all("[data-pick]", m).forEach(function (b) { b.onclick = function () { var v = b.getAttribute("data-pick"); setLop(cid, v); H.closeModal(); done(v); }; });
     m.querySelector("[data-pickedit]").onclick = function () { editLops(cid); };
   }
