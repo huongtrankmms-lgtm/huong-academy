@@ -776,6 +776,8 @@ function doPost(e) {
     if (b.op === 'upload') return json_(upload_(b));
     if (b.op === 'submit') return json_(submit_(b));
     if (b.op === 'query') return json_(query_(b));
+    // QUẢN LÝ (Góc giảng viên): thêm / sửa / xóa / khôi phục dòng nội dung. Chỉ giảng viên.
+    if (/^adm/.test(String(b.op || ''))) { var who = viewer_(b); teacherOnly_(who); return json_(admin_(b)); }
     return json_({ error: 'op?' });
   } catch (err) {
     return json_({ error: String(err && err.message || err) });
@@ -1333,4 +1335,157 @@ function lbTop_(bo, mode, full) {
   var out = { ok: true, since: since, players: top.length, top: top.slice(0, 10).map(function (r) { return { ten: r.ten, diem: r.diem, dung: r.dung, tong: r.tong }; }) };
   try { c.put(ck, JSON.stringify(out), 10); } catch (e) {}
   return out;
+}
+
+
+/* ================= QUẢN LÝ: thêm / sửa / xóa nội dung ngay trên Góc giảng viên =================
+   Cô không cần mở Google Sheet. Mọi thay đổi vẫn ghi vào Sheet của cô (Sheet là kho + bản lưu).
+   - Chỉ các tab trong ADM_TABS. Dòng được nhận diện bằng số dòng + "dấu vân" (nội dung hiện tại):
+     nếu ai đó vừa sửa dòng đó ở chỗ khác thì từ chối, không ghi nhầm.
+   - XÓA = chuyển dòng sang tab THUNG_RAC (khôi phục được). Mọi lần sửa ghi vào tab LICH_SU_SUA. */
+var ADM_TABS = {
+  BAI_HOC: { sheet: CONTENT_SHEET_ID, del: true },
+  BAI_TAP: { sheet: CONTENT_SHEET_ID, del: true },
+  TAI_LIEU: { sheet: CONTENT_SHEET_ID, del: true },
+  THONG_BAO: { sheet: CONTENT_SHEET_ID, del: true, top: true },
+  MON_HOC: { sheet: CONTENT_SHEET_ID, del: false },
+  TRO_CHOI: { sheet: GAMES_SHEET_ID, del: true }
+};
+var ADM_TRASH = 'THUNG_RAC', ADM_LOG = 'LICH_SU_SUA';
+function admin_(b) {
+  switch (b.op) {
+    case 'admrows': return admRows_(b.tab);
+    case 'admsave': return admSave_(b.tab, Number(b.r) || 0, b.h, b.data || {});
+    case 'admdel': return admDel_(b.tab, Number(b.r) || 0, b.h);
+    case 'admtrash': return admTrash_();
+    case 'admrestore': return admRestore_(Number(b.r) || 0, b.h);
+  }
+  throw new Error('op?');
+}
+function admSheet_(tab) {
+  var t = ADM_TABS[String(tab || '')];
+  if (!t) throw new Error('Không quản lý được mục này');
+  var sh = SpreadsheetApp.openById(t.sheet).getSheetByName(tab);
+  if (!sh) throw new Error('Sheet chưa có tab ' + tab);
+  return { t: t, sh: sh };
+}
+function admHead_(sh) {
+  return sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getDisplayValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
+}
+function admHash_(vals) {
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(vals.map(String)), Utilities.Charset.UTF_8);
+  return d.map(function (x) { return ((x + 256) % 256).toString(16); }).join('').slice(0, 16);
+}
+function admRows_(tab) {
+  var a = admSheet_(tab), sh = a.sh, head = admHead_(sh), n = sh.getLastRow(), rows = [];
+  if (n >= 2) {
+    var v = sh.getRange(2, 1, n - 1, head.length).getDisplayValues();
+    for (var i = 0; i < v.length; i++) {
+      if (!v[i].some(function (x) { return String(x).trim() !== ''; })) continue;
+      rows.push({ r: i + 2, v: v[i], h: admHash_(v[i]) });
+    }
+  }
+  return { ok: true, tab: tab, head: head, rows: rows, del: a.t.del };
+}
+// Giá trị ghi vào ô: số giữ là số; chữ thì ghi dạng chữ (không để Sheet tự đổi thành ngày/công thức)
+function admCell_(x) {
+  x = String(x == null ? '' : x).replace(/\r\n?/g, '\n').slice(0, 45000);
+  var t = x.trim();
+  if (t === '') return '';
+  if (/^-?\d{1,9}(\.\d+)?$/.test(t) && !/^-?0\d/.test(t)) return Number(t);
+  return "'" + x;
+}
+// đã giữ khóa ScriptLock ở hàm gọi → ghi thẳng, không lấy khóa lần nữa
+function admAppend_(sh, row) { sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]); }
+function admLog_(viec, tab, cu, moi) {
+  var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName(ADM_LOG);
+  if (!sh) { sh = ss.insertSheet(ADM_LOG); sh.appendRow(['thoi_gian', 'viec', 'tab', 'truoc', 'sau']); sh.setFrozenRows(1); sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm:ss'); }
+  admAppend_(sh, [new Date(), viec, tab, cu ? "'" + JSON.stringify(cu).slice(0, 45000) : '', moi ? "'" + JSON.stringify(moi).slice(0, 45000) : '']);
+}
+function admObj_(head, vals) { var o = {}; head.forEach(function (h, i) { if (h && String(vals[i] || '') !== '') o[h] = vals[i]; }); return o; }
+function admCheck_(sh, head, r, h) {
+  if (r < 2 || r > sh.getLastRow()) throw new Error('Dòng này không còn. Bấm TẢI LẠI rồi thử lại.');
+  var cur = sh.getRange(r, 1, 1, head.length).getDisplayValues()[0];
+  if (admHash_(cur) !== h) throw new Error('Dòng này vừa được sửa ở chỗ khác. Bấm TẢI LẠI rồi thử lại.');
+  return cur;
+}
+function admDone_(tab) { clearCache_('full'); if (tab === 'TRO_CHOI') clearCache_('games'); try { SpreadsheetApp.flush(); } catch (e) {} }
+function admSave_(tab, r, h, data) {
+  var a = admSheet_(tab), sh = a.sh;
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var head = admHead_(sh);
+    // chỉ ghi các cột đã có; cột lạ bỏ qua
+    var keys = Object.keys(data).map(function (k) { return String(k).trim().toLowerCase(); }).filter(function (k) { return k && head.indexOf(k) >= 0; });
+    if (!keys.length) throw new Error('Chưa có nội dung để lưu');
+    var out;
+    if (r === 0) {
+      var row = head.map(function (k) { return k && data.hasOwnProperty(k) ? admCell_(data[k]) : ''; });
+      if (!row.some(function (x) { return x !== ''; })) throw new Error('Chưa có nội dung để lưu');
+      if (a.t.top) { sh.insertRowBefore(2); r = 2; } else r = sh.getLastRow() + 1;
+      sh.getRange(r, 1, 1, row.length).setValues([row]);
+      admLog_('Thêm', tab, null, admObj_(head, row.map(function (x) { return String(x).replace(/^'/, ''); })));
+      out = { ok: true, r: r };
+    } else {
+      var cur = admCheck_(sh, head, r, h), next = cur.slice();
+      keys.forEach(function (k) {
+        var i = head.indexOf(k), nv = String(data[k] == null ? '' : data[k]).replace(/\r\n?/g, '\n');
+        if (nv !== String(cur[i])) { sh.getRange(r, i + 1).setValue(admCell_(nv)); next[i] = nv; }
+      });
+      admLog_('Sửa', tab, admObj_(head, cur), admObj_(head, next));
+      out = { ok: true, r: r };
+    }
+    admDone_(tab);
+    var now = sh.getRange(r, 1, 1, head.length).getDisplayValues()[0];
+    out.v = now; out.h = admHash_(now);
+    return out;
+  } finally { lock.releaseLock(); }
+}
+function admTrashSheet_() {
+  var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName(ADM_TRASH);
+  if (!sh) { sh = ss.insertSheet(ADM_TRASH); sh.appendRow(['thoi_gian', 'tab', 'tieu_de', 'du_lieu']); sh.setFrozenRows(1); sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm:ss'); }
+  return sh;
+}
+function admTitle_(o) { return String(o.ten_bai || o.tieu_de || o.noi_dung || o.cau_hoi || o.ten_mon || o.ma_bai || '').slice(0, 120); }
+function admDel_(tab, r, h) {
+  var a = admSheet_(tab), sh = a.sh;
+  if (!a.t.del) throw new Error('Mục này không xóa được, chỉ sửa hoặc ẩn');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var head = admHead_(sh), cur = admCheck_(sh, head, r, h), o = admObj_(head, cur);
+    admAppend_(admTrashSheet_(), [new Date(), tab, "'" + admTitle_(o), "'" + JSON.stringify(o)]);
+    admLog_('Xóa', tab, o, null);
+    sh.deleteRow(r);
+    admDone_(tab);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function admTrash_() {
+  var sh = admTrashSheet_(), n = sh.getLastRow(), out = [];
+  if (n >= 2) {
+    var v = sh.getRange(2, 1, n - 1, 4).getDisplayValues();
+    for (var i = v.length - 1; i >= 0 && out.length < 100; i--) {
+      if (!v[i][3]) continue;
+      out.push({ r: i + 2, h: admHash_(v[i]), luc: v[i][0], tab: v[i][1], tieu_de: v[i][2] });
+    }
+  }
+  return { ok: true, rows: out };
+}
+function admRestore_(r, h) {
+  var tr = admTrashSheet_();
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (r < 2 || r > tr.getLastRow()) throw new Error('Không còn trong thùng rác. Bấm TẢI LẠI.');
+    var cur = tr.getRange(r, 1, 1, 4).getDisplayValues()[0];
+    if (admHash_(cur) !== h) throw new Error('Thùng rác vừa thay đổi. Bấm TẢI LẠI rồi thử lại.');
+    var tab = cur[1], o = JSON.parse(cur[3]), a = admSheet_(tab), sh = a.sh, head = admHead_(sh);
+    var row = head.map(function (k) { return k && o.hasOwnProperty(k) ? admCell_(o[k]) : ''; });
+    var at;
+    if (a.t.top) { sh.insertRowBefore(2); at = 2; } else at = sh.getLastRow() + 1;
+    sh.getRange(at, 1, 1, row.length).setValues([row]);
+    tr.deleteRow(r);
+    admLog_('Khôi phục', tab, null, o);
+    admDone_(tab);
+    return { ok: true, tab: tab };
+  } finally { lock.releaseLock(); }
 }

@@ -161,6 +161,7 @@
         '<a class="btn btn-ghost" target="_blank" rel="noopener" href="' + esc(LINKS[0].href) + '">SỬA / ẨN TRONG SHEET</a></div>' +
         '<p class="gv-notice-out" id="gv-notice-out" hidden></p>' +
       "</div>" +
+      '<div id="gv-ql"></div>' +
       '<div class="gv-edit card"><span class="eyebrow">Sửa nội dung</span><div class="gv-edit-row">' +
         EDIT.map(function (e) { return '<a class="gv-edit-btn" target="_blank" rel="noopener" href="' + esc(e.href) + '"><span aria-hidden="true">' + e.icon + "</span>" + esc(e.label) + "</a>"; }).join("") +
       "</div></div>" +
@@ -220,6 +221,7 @@
     document.getElementById("gv-task-reload").addEventListener("click", loadTasks);
     bindNotice();
     document.getElementById("gv-dash-reload").addEventListener("click", function () { loadState(); loadTasks(); loadToday(); loadGames(); });
+    if (window.HA_QL) window.HA_QL.mount(document.getElementById("gv-ql"));
     document.getElementById("gv-game-reload").addEventListener("click", loadGames);
     loadState();
     loadLops();
