@@ -98,7 +98,9 @@ self.addEventListener("fetch", function (e) {
 
   // Mở trang
   if (req.mode === "navigate") {
-    e.respondWith(networkFirst(req, SHELL, keyOf(req.url), false).catch(function () {
+    // hỏi lại máy chủ mỗi lần (không dùng bản trình duyệt giữ 10 phút) để cô sửa xong là thấy ngay, không cần Cmd + Shift + R
+    var fresh = new Request(req.url, { cache: "no-cache", credentials: "same-origin" });
+    e.respondWith(networkFirst(fresh, SHELL, keyOf(req.url), false).catch(function () {
       return fromCache(SHELL, keyOf(req.url), true).then(function (r) { return r || offlinePage(); });
     }));
     return;
