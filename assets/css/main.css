@@ -1307,3 +1307,6 @@ summary.bt-kind { margin: 0; padding: 6px 0; }
 details.bt-group[open] > summary.bt-kind { margin-bottom: 12px; }
 .bt-course details.bt-group { padding-top: 18px; }
 .gv-zone-head.ha-fold::before { font-size: 1.3rem; }
+
+/* Điểm danh: dòng trống gọn (05/12) */
+.dd-empty { margin: 10px 0; color: var(--muted, #9aa3b8); font-weight: 500; letter-spacing: .04em; font-size: 1.1rem; }

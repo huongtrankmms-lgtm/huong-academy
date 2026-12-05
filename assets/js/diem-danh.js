@@ -190,7 +190,7 @@
       all.map(function (r, i) {
         return "<tr><td>" + (all.length - i) + "</td><td>" + esc(r.mssv) + "</td><td>" + esc(r.ten) + (r.may === "GV" ? ' <small class="muted">(tay)</small>' : "") + "</td><td>" + hm(r.t) + '</td><td><button type="button" class="dd-del" data-pin="' + esc(r.pin) + '" data-mssv="' + esc(r.mssv) + '" data-ten="' + esc(r.ten) + '">XÓA</button></td></tr>';
       }).join("") + "</tbody></table>"
-      : '<div class="state"><h3>Hôm nay bài này chưa có ai điểm danh</h3><p style="margin:0">Cuối buổi cô bấm <b>QR CUỐI BUỔI</b>, tên sinh viên sẽ hiện ở đây.</p></div>';
+      : '<p class="dd-empty">CHƯA CÓ AI ĐIỂM DANH</p>';
     if (lastRoster.length) {
       var absent = lastRoster.filter(function (s) { return !seen[s.mssv]; });
       html += '<h3 class="dd-absent-h">VẮNG <span class="hl">' + absent.length + "</span></h3>" +
@@ -254,8 +254,8 @@
     var st = calcStats(), n = st.plist.length, cName = courseName(statCid + "/");
     var head = '<div class="dd-stats-head"><h2>THỐNG KÊ CẢ MÔN <span class="hl">' + esc(cName) + "</span></h2>" +
       (st.lops.length ? '<label class="gv-field dd-stats-lop"><span>LỚP</span><select id="dd-stat-lop">' + st.lops.map(function (l) { return '<option value="' + esc(l) + '"' + (l === statLop ? " selected" : "") + ">" + (l ? esc(l) : "(chưa ghi lớp)") + "</option>"; }).join("") + "</select></label>" : "") + "</div>" +
-      '<p class="muted dd-stats-note">Sĩ số lớp tính theo các bạn đã từng điểm danh' + (lastRoster.length ? " và danh sách lớp (tab DANH_SACH)" : "") + ": <b>" + n + "</b> bạn · <b>" + st.order.length + "</b> buổi.</p>" + RULE_HTML;
-    if (!st.order.length) { statBox.innerHTML = head + '<div class="state"><h3>Môn này chưa có buổi điểm danh nào</h3></div>'; bindLop(); return; }
+      RULE_HTML;
+    if (!st.order.length) { statBox.innerHTML = head + '<p class="dd-empty">CHƯA CÓ BUỔI ĐIỂM DANH</p>'; bindLop(); return; }
     statBox.innerHTML = head + '<div class="dd-stats-grid">' +
       '<section class="dd-sess-card"><h3 class="dd-sess">MỖI BUỔI</h3><table class="gv-table"><thead><tr><th>Buổi</th><th>Ngày</th><th>Bài</th><th>Đi học</th><th>Vắng</th></tr></thead><tbody>' +
       st.order.map(function (s, i) { var c = Object.keys(s.ids).length; return "<tr><td>" + (i + 1) + "</td><td>" + day(s.t) + "</td><td>" + esc(lessonName(s.lesson)) + '</td><td><b class="dd-ok">' + c + '</b></td><td><b class="dd-miss">' + (n - c) + "</b></td></tr>"; }).join("") + "</tbody></table></section>" +
