@@ -11,7 +11,7 @@
     { id: "vung-bai-tap", icon: "📝", title: "BÀI TẬP & ĐIỂM", sub: "Mở nộp bài · Xem bài nộp · Chấm · Công bố điểm" },
     { id: "vung-thong-bao", icon: "📣", title: "THÔNG BÁO", sub: "Đăng tin cho lớp · Sửa · Ẩn · Xóa" },
     { id: "vung-quan-ly", icon: "✏️", title: "QUẢN LÝ NỘI DUNG", sub: "Thêm · Sửa · Xóa bài học" },
-    { id: "vung-khac", icon: "🔗", title: "LINK & GOOGLE", sub: "Link sinh viên · Thoát · Sheet, Drive (ít dùng)", closed: true }
+    { id: "vung-khac", icon: "🔗", title: "LINK & GOOGLE", sub: "Link sinh viên · Thoát · Sheet, Drive (ít dùng)" }
   ];
   window.HA_ZONES_DEFAULT = true; // cô duyệt 05/12/2026 12:03
   function enabled() {
@@ -34,6 +34,14 @@
     }
     return last;
   }
+  var KEY = "ha.gvZonesOpen", openSet;
+  try { openSet = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { openSet = null; }
+  if (!openSet || typeof openSet !== "object") openSet = { "vung-tren-lop": true };
+  function saveOpen() { try { localStorage.setItem(KEY, JSON.stringify(openSet)); } catch (e) {} }
+  function reveal(el) {
+    var z = el && el.closest && el.closest("details.gv-zone");
+    if (z && !z.open) z.open = true;
+  }
   function apply(root) {
     if (!root || !enabled() || root.querySelector(".gv-zones")) return;
     var kids = Array.prototype.slice.call(root.children), last = "vung-tren-lop", buckets = {}, top = [];
@@ -51,14 +59,21 @@
     var wrap = document.createElement("div");
     wrap.className = "gv-zones";
     ZONES.forEach(function (z, i) {
-      var sec = document.createElement(z.closed ? "details" : "section");
+      // vùng nào cũng đóng / mở được; máy nhớ vùng cô đang mở (lần đầu: chỉ mở vùng 1)
+      var sec = document.createElement("details");
       sec.className = "gv-zone"; sec.id = z.id;
+      if (openSet[z.id]) sec.open = true;
+      sec.addEventListener("toggle", function () { openSet[z.id] = sec.open; saveOpen(); });
       var headHTML = '<span class="gv-zone-n">' + (i + 1) + '</span><span class="gv-zone-t"><b>' + z.icon + " " + z.title + "</b><small>" + z.sub + "</small></span>";
-      var head = document.createElement(z.closed ? "summary" : "div");
-      head.className = "gv-zone-head"; head.innerHTML = headHTML + (z.closed ? '<span class="gv-zone-more">BẤM ĐỂ MỞ</span>' : "");
+      var head = document.createElement("summary");
+      head.className = "gv-zone-head"; head.innerHTML = headHTML + '<span class="gv-zone-more"></span>';
       sec.appendChild(head);
       var body = document.createElement("div"); body.className = "gv-zone-body";
       buckets[z.id].forEach(function (el) { body.appendChild(el); });
+      var foot = document.createElement("div"); foot.className = "gv-zone-foot";
+      foot.innerHTML = '<button type="button" class="btn btn-ghost gv-zone-close">▲ THU GỌN</button>';
+      foot.firstChild.addEventListener("click", function () { sec.open = false; sec.scrollIntoView({ block: "start" }); });
+      body.appendChild(foot);
       sec.appendChild(body);
       wrap.appendChild(sec);
     });
@@ -66,11 +81,12 @@
     top.forEach(function (el) { root.appendChild(el); });
     root.appendChild(nav);
     root.appendChild(wrap);
-    nav.addEventListener("click", function (e) {
-      var a = e.target.closest("a[data-zone]"); if (!a) return;
-      var t = document.getElementById(a.getAttribute("data-zone"));
-      if (t && t.tagName === "DETAILS") t.open = true;
-    });
+    // bấm link tới một chỗ nằm trong vùng đang đóng (thanh chọn vùng, ô số liệu, nút THÊM · SỬA · XÓA…): tự mở vùng đó
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return;
+      reveal(document.getElementById(a.getAttribute("href").slice(1)));
+    }, true);
+    if (location.hash) reveal(document.getElementById(location.hash.slice(1)));
     // tô sáng vùng đang xem trên thanh chọn vùng
     if ("IntersectionObserver" in window) {
       var io = new IntersectionObserver(function (es) {
@@ -82,5 +98,5 @@
       Array.prototype.forEach.call(wrap.children, function (s) { io.observe(s); });
     }
   }
-  window.HA_ZONES = { apply: apply, enabled: enabled };
+  window.HA_ZONES = { apply: apply, enabled: enabled, reveal: reveal };
 })();

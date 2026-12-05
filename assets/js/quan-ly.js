@@ -258,6 +258,7 @@
     if (!box || !KINDS[kind]) return;
     state.kind = kind; state.data = null;
     H.$all(".ql-tabs button", box).forEach(function (x) { x.setAttribute("aria-pressed", String(x.getAttribute("data-ql-kind") === kind)); });
+    if (window.HA_ZONES && window.HA_ZONES.reveal) window.HA_ZONES.reveal(box);
     list(true); box.scrollIntoView({ block: "start" });
   }
   window.HA_QL = { mount: mount, show: show, stale: function () { if (state.kind === "THONG_BAO" && box && box.querySelector(".ql-list, .ql-group")) list(true); else state.data = null; } };
