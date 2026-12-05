@@ -171,7 +171,8 @@
         '<label class="gv-field gv-lop-field"><span>Lớp</span><select id="gv-lop"><option value="">Đang tải lớp…</option></select></label>' +
         '<label class="gv-field"><span>Mã dùng trong (ngắn hơn = khó gửi mã cho bạn vắng)</span><select id="gv-min"><option value="2">2 phút</option><option value="3">3 phút</option><option value="5">5 phút</option><option value="10">10 phút</option></select></label>' +
         '<button class="btn btn-lime gv-qr-go" type="button" id="gv-qr-go" disabled>📱 TẠO QR CUỐI BUỔI</button>' +
-        '<p style="margin:12px 0 0;text-align:center"><a href="' + esc(H.url("diem-danh/index.html")) + '">Xem ai đã có mặt hôm nay →</a></p>' +
+        '<p class="gv-qr-today" id="gv-qr-today"></p>' +
+        '<a class="btn btn-ghost gv-qr-list" href="' + esc(H.url("diem-danh/index.html")) + '">📋 DANH SÁCH · THỐNG KÊ · TẢI EXCEL CỦA BÀI NÀY →</a>' +
       "</div>" +
       '<div class="gv-share card">' +
         '<div><span class="eyebrow">Gửi cho sinh viên</span><p class="gv-url">' + esc(STUDENT_URL) + '</p><p class="muted" style="margin:0">Sinh viên chỉ thấy bài cô đã mở. Link trang này (' + esc(TEACHER_URL) + ") đừng gửi cho sinh viên.</p></div>" +
@@ -230,10 +231,20 @@
   }
 
   /* số bạn có mặt hôm nay (cổng: op today, như trang Điểm danh) */
-  var todayTimer = null;
+  var todayTimer = null, todayRows = null;
+  /* thẻ TẠO QR: số bạn đã điểm danh HÔM NAY của đúng bài đang chọn (giống trang Điểm danh) */
+  function drawQrToday() {
+    var el = document.getElementById("gv-qr-today"), sel = document.getElementById("gv-pick");
+    if (!el || !sel || !todayRows) return;
+    var key = sel.value, seen = {}, n = 0;
+    todayRows.forEach(function (r) { if (r.lesson === key && !seen[r.mssv]) { seen[r.mssv] = 1; n++; } });
+    var name = sel.selectedOptions && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.split(" – ")[0] : "";
+    el.innerHTML = "Hôm nay " + esc(name) + ': <b class="hl">' + n + "</b> bạn đã điểm danh";
+  }
   function loadToday() {
     if (!window.HA_SHEET || !window.HA_SHEET.gate) { setTile("today", "–"); return; }
     gate("today").then(function (d) {
+      todayRows = d.rows || []; drawQrToday();
       var seen = {}, n = 0;
       (d.rows || []).forEach(function (r) { if (!seen[r.mssv]) { seen[r.mssv] = 1; n++; } });
       setTile("today", n + (d.roster && d.roster.length ? "/" + d.roster.length : ""));
@@ -319,7 +330,8 @@
     var lopSel = document.getElementById("gv-lop");
     function fillLop() { if (!lopSel) return; var cid = (sel.value || "").split("/")[0]; lopSel.innerHTML = lopOptions(cid); lopSel.onchange = function () { setLop(cid, lopSel.value); drawLessons(); }; }
     fillLop();
-    sel.onchange = function () { H.store.set("gvLast", sel.value); fillLop(); };
+    sel.onchange = function () { H.store.set("gvLast", sel.value); fillLop(); drawQrToday(); };
+    drawQrToday();
     go.onclick = function () {
       var key = sel.value; H.store.set("gvLast", key);
       var p = pins[key];
@@ -504,7 +516,7 @@
     }
     timer = setInterval(tick, 1000); tick();
     poll = setInterval(function () { if (pin.exp > Date.now() - 2000) refresh(); }, 5000); refresh();
-    function bye() { clearInterval(timer); clearInterval(poll); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} el.remove(); document.removeEventListener("keydown", esc1); drawLessons(); }
+    function bye() { clearInterval(timer); clearInterval(poll); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} el.remove(); document.removeEventListener("keydown", esc1); drawLessons(); loadToday(); }
     function esc1(e) { if (e.key === "Escape") bye(); }
     document.addEventListener("keydown", esc1);
     el.querySelector("[data-x]").addEventListener("click", bye);

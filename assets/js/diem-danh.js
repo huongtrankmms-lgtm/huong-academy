@@ -44,6 +44,7 @@
   card.classList.remove("pin-card");
   card.classList.add("dd-gv");
   card.innerHTML =
+    '<div class="dd-tabs" id="dd-tabs" role="tablist"></div>' +
     '<div class="dd-qr">' +
       '<label class="gv-field"><span>Bài vừa dạy</span><select id="dd-pick" disabled><option>Đang tải…</option></select></label>' +
       '<label class="gv-field"><span>Mã dùng trong</span><select id="dd-min"><option value="2">2 phút</option><option value="3">3 phút</option><option value="5">5 phút</option><option value="10">10 phút</option></select></label>' +
@@ -56,7 +57,17 @@
 
   var pick = document.getElementById("dd-pick"), minSel = document.getElementById("dd-min"), go = document.getElementById("dd-go");
   var listBox = document.getElementById("dd-list"), countEl = document.getElementById("dd-count"), updEl = document.getElementById("dd-upd");
-  var state = null, pins = {};
+  var state = null, pins = {}, courseOpts = {}, tabsBox = document.getElementById("dd-tabs");
+  function setCourse(cid, want, quiet) {
+    if (!cid || !courseOpts[cid]) { pick.innerHTML = "<option>Chưa có bài học</option>"; return; }
+    pick.innerHTML = courseOpts[cid];
+    var keep = want && want.split("/")[0] === cid ? want : H.store.get("gvLast:" + cid, "");
+    if (keep && pick.querySelector('option[value="' + keep.replace(/"/g, "") + '"]')) pick.value = keep;
+    H.$all(".dd-tab", tabsBox).forEach(function (b) { var on = b.getAttribute("data-cid") === cid; b.classList.toggle("is-on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+    H.store.set("gvLast", pick.value); H.store.set("gvLast:" + cid, pick.value);
+    if (!quiet) { drawList(); loadStats(); }
+  }
+  tabsBox.addEventListener("click", function (e) { var b = e.target.closest(".dd-tab"); if (b) setCourse(b.getAttribute("data-cid")); });
   function gate(op, extra) { return S.fetchGate(op, extra); }
   function hm(t) { return new Date(t).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }); }
   function lessonName(key) {
@@ -75,31 +86,34 @@
     var info = S.teacherInfo && S.teacherInfo();
     if (info) info.pins.forEach(function (p) { pins[p.lesson] = p; });
     if (!d) throw new Error("Chưa đọc được danh sách bài");
+    /* CHIA THEO MÔN (05/12): chọn môn ở hàng nút trên cùng → ô bài, danh sách, thống kê, Excel chỉ của môn đó */
     var html = "";
     d.courses.forEach(function (c) {
       var ls = [];
       (d.detail[c.id].chapters || []).forEach(function (ch) { (ch.lessons || []).forEach(function (l) { ls.push(l); }); });
       if (!ls.length) return;
-      html += '<optgroup label="' + esc(c.title) + '">' + ls.map(function (l) {
+      courseOpts[c.id] = ls.map(function (l) {
         return '<option value="' + esc((c.id + "/" + l.id).toLowerCase()) + '">' + esc((l.number ? "Bài " + l.number + " – " : "") + l.title) + "</option>";
-      }).join("") + "</optgroup>";
+      }).join("");
+      html += '<button type="button" class="dd-tab" role="tab" data-mf="' + esc(c.id) + '" data-cid="' + esc(c.id) + '">' + esc(c.title) + "</button>";
     });
-    pick.innerHTML = html || "<option>Chưa có bài học</option>";
-    var last = H.store.get("gvLast") || "";
-    if (last && pick.querySelector('option[value="' + last.replace(/"/g, "") + '"]')) pick.value = last;
+    tabsBox.innerHTML = html;
+    var last = H.store.get("gvLast") || "", cid0 = last.split("/")[0];
+    setCourse(courseOpts[cid0] ? cid0 : Object.keys(courseOpts)[0], last, true);
     pick.disabled = !html; go.disabled = !html;
     if (!info) { go.disabled = true; go.textContent = "MÃ GIẢNG VIÊN CHƯA ĐÚNG"; }
     drawList(); loadStats();
   }).catch(function (e) { pick.innerHTML = "<option>" + esc(e.message) + "</option>"; });
   minSel.value = H.store.get("gvMinutes", "5");
   minSel.onchange = function () { H.store.set("gvMinutes", minSel.value); };
-  pick.onchange = function () { H.store.set("gvLast", pick.value); drawList(); loadStats(); };
+  pick.onchange = function () { H.store.set("gvLast", pick.value); H.store.set("gvLast:" + pick.value.split("/")[0], pick.value); drawList(); loadStats(); };
   go.onclick = function () {
     var key = pick.value, p = pins[key];
     H.store.set("gvLast", key);
     if (p && p.exp > Date.now()) { showPin(key); return; }
     go.disabled = true; go.textContent = "ĐANG MỞ…";
-    gate("open", "&lesson=" + encodeURIComponent(key) + "&minutes=" + encodeURIComponent(minSel.value)).then(function (d) {
+    var lop = H.store.get("gvLop:" + key.split("/")[0], ""); // cùng LỚP cô đã chọn ở Góc giảng viên
+    gate("open", "&lesson=" + encodeURIComponent(key) + "&minutes=" + encodeURIComponent(minSel.value) + (lop ? "&lop=" + encodeURIComponent(lop) : "")).then(function (d) {
       pins[key] = d; showPin(key);
     }).catch(function (e) { H.toast("Không mở được: " + e.message, "err"); })
       .then(function () { go.disabled = false; go.textContent = "📱 QR CUỐI BUỔI"; });
@@ -182,14 +196,15 @@
     listBox.innerHTML = html;
   }
   document.getElementById("dd-csv").onclick = function () {
-    if (!lastRows || !lastRows.length) { H.toast("Hôm nay chưa có ai điểm danh.", "err"); return; }
+    var cidNow = (pick.value || "").split("/")[0], todayC = (lastRows || []).filter(function (r) { return r.lesson.split("/")[0] === cidNow; });
+    if (!todayC.length) { H.toast("Hôm nay môn này chưa có ai điểm danh.", "err"); return; }
     var q = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
-    var lines = [["STT", "MSSV", "Họ và tên", "Lớp", "Môn", "Bài", "Ngày", "Giờ", "Cách"].map(q).join(",")].concat(lastRows.map(function (r, i) {
+    var lines = [["STT", "MSSV", "Họ và tên", "Lớp", "Môn", "Bài", "Ngày", "Giờ", "Cách"].map(q).join(",")].concat(todayC.map(function (r, i) {
       return [i + 1, r.mssv, r.ten, r.lop || "", courseName(r.lesson), lessonName(r.lesson), new Date(r.t).toLocaleDateString("vi-VN"), hm(r.t), r.may === "GV" ? "Tay" : "Quét QR"].map(q).join(",");
     }));
     var blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = "diem-danh-hom-nay-" + new Date().toISOString().slice(0, 10) + ".csv";
+    a.download = "diem-danh-hom-nay-" + cidNow + "-" + new Date().toISOString().slice(0, 10) + ".csv";
     document.body.appendChild(a); a.click(); a.remove();
   };
 
