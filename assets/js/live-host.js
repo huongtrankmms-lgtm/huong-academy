@@ -164,10 +164,16 @@
   }
   function go(act) {
     if (busy || !R) return; busy = true;
-    var btn = $("#lv-next"); if (btn) { btn.disabled = true; }
+    var btn = $("#lv-next"); if (btn) { btn.disabled = true; btn.textContent = "• • •"; }
     clearTimeout(pollT);
+    // bấm là đổi màn ngay (chờ máy chủ phía sau), không để màn hình đứng yên
+    if ((act === "next" || act === "start") && R.n) {
+      var nq = act === "start" ? 1 : (R.qi || 0) + 2;
+      shown = "splash"; Mu.stop(); Mu.fx("go");
+      render('<div class="lv-splash"><small>CÂU</small><b>' + nq + '</b><i>/ ' + R.n + '</i><div class="lv-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>');
+    }
     return gate("lvgo", q_({ pin: R.pin, act: act }), 2).then(function (d) { busy = false; apply(d); poll(); })
-      .catch(function (e) { busy = false; if (btn) btn.disabled = false; H.toast("Mạng chậm: " + (e.message || "thử lại"), "err"); poll(); });
+      .catch(function (e) { busy = false; if (shown === "splash") { shown = ""; apply(R); } else if (btn) btn.disabled = false; H.toast("Mạng chậm: " + (e.message || "thử lại"), "err"); poll(); });
   }
 
   /* ---------- 1) phòng chờ ---------- */

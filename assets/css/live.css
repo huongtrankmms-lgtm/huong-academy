@@ -229,3 +229,7 @@ body.lv .gate-down { display: none; }
 .lv-form input.pin { letter-spacing: .08em; }
 .lv-wait { font: 800 clamp(1.2rem, 2vw, 2rem) var(--font-head); letter-spacing: .12em; color: #fff; margin-top: 18px; padding: .5em 1.2em; border-radius: 12px; background: rgba(255,255,255,.08); animation: lv-dot 1.6s infinite; }
 .lv-wait[hidden] { display: none; }
+.lv-splash { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; animation: lv-pop .3s ease-out both; }
+.lv-splash small { font: 800 clamp(1.4rem, 2.4vw, 2.6rem) var(--font-head); letter-spacing: .3em; color: #9fb0d0; }
+.lv-splash > b { font: 900 clamp(8rem, 18vw, 16rem)/1 var(--font-body); color: var(--lime); text-shadow: 0 0 80px rgba(212,255,36,.45); }
+.lv-splash > i { font: 800 clamp(1.4rem, 2.4vw, 2.6rem) var(--font-body); font-style: normal; color: #cfd6e6; margin-bottom: 18px; }
