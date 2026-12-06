@@ -31,7 +31,7 @@
     render(top() + '<div class="lv-title" style="text-align:center;font-size:2rem;margin:26px 0 0">JOIN GAME</div>' +
       '<form class="lv-form" id="lv-form" autocomplete="off">' +
       '<label for="f-pin">GAME PIN (6 SỐ TRÊN MÀN CHIẾU)</label><input id="f-pin" class="pin" inputmode="numeric" maxlength="7" placeholder="000 000" value="' + esc(pin) + '">' +
-      '<label for="f-ten">TÊN CỦA EM</label><input id="f-ten" maxlength="40" autocomplete="name" placeholder="VD: Nguyễn Thị Lan" value="' + esc(H.store.get("ten", "")) + '">' +
+      '<label for="f-ten">TÊN CỦA BẠN</label><input id="f-ten" maxlength="40" autocomplete="name" placeholder="VD: Nguyễn Thị Lan" value="' + esc(H.store.get("ten", "")) + '">' +
       '<label for="f-mssv">MSSV</label><input id="f-mssv" maxlength="15" inputmode="numeric" autocapitalize="off" spellcheck="false" placeholder="VD: 22158001" value="' + esc(H.store.get("mssv", "")) + '">' +
       '<button class="lv-btn" type="submit" id="f-go">ENTER ▶</button><p class="lv-err" id="f-err" role="alert">' + esc(err || "") + "</p></form>");
     var f = $("#lv-form");
@@ -41,8 +41,8 @@
       var p = $("#f-pin").value.replace(/\D/g, ""), ten = $("#f-ten").value.replace(/\s+/g, " ").trim(), mssv = $("#f-mssv").value.replace(/\s+/g, "").toUpperCase();
       var er = $("#f-err");
       if (p.length !== 6) { er.textContent = "Mã phòng gồm 6 số trên màn chiếu."; $("#f-pin").focus(); return; }
-      if (ten.length < 2) { er.textContent = "Em nhập tên nhé."; $("#f-ten").focus(); return; }
-      if (mssv.replace(/[^A-Z0-9]/g, "").length < 5) { er.textContent = "Em nhập MSSV (ít nhất 5 ký tự)."; $("#f-mssv").focus(); return; }
+      if (ten.length < 2) { er.textContent = "Bạn nhập tên nhé."; $("#f-ten").focus(); return; }
+      if (mssv.replace(/[^A-Z0-9]/g, "").length < 5) { er.textContent = "Bạn nhập MSSV (ít nhất 5 ký tự)."; $("#f-mssv").focus(); return; }
       H.store.set("ten", ten); H.store.set("mssv", mssv);
       var b = $("#f-go"); b.disabled = true; b.textContent = "ĐANG VÀO…"; er.textContent = "";
       gate("lvjoin", { pin: p, ten: ten, mssv: mssv }, 3).then(function (d) {
@@ -50,7 +50,7 @@
         me = { pin: p, u: d.u, ten: d.ten };
         try { sessionStorage.setItem("ha.lvMe", JSON.stringify(me)); } catch (x) {}
         S = null; waitLobby(d.title); poll(0);
-      }).catch(function (e2) { b.disabled = false; b.textContent = "ENTER ▶"; er.textContent = e2.message || "Mạng chậm, em thử lại."; });
+      }).catch(function (e2) { b.disabled = false; b.textContent = "ENTER ▶"; er.textContent = e2.message || "Mạng chậm, bạn thử lại."; });
     });
   }
 
@@ -90,7 +90,7 @@
   /* ---------- 2) chờ ---------- */
   function waitLobby(title) {
     shown = "lobby";
-    render(top(me.ten) + '<div class="lv-center"><div class="lv-big">EM ĐÃ VÀO PHÒNG!</div>' +
+    render(top(me.ten) + '<div class="lv-center"><div class="lv-big">BẠN ĐÃ VÀO PHÒNG!</div>' +
       (title ? '<div class="lv-H lv-muted" style="font-size:1.2rem">' + esc(title) + "</div>" : "") +
       '<div class="lv-dots" aria-hidden="true"><i></i><i></i><i></i></div><p class="lv-H" style="font-size:1.1rem">NHÌN LÊN MÀN CHIẾU<br>CHỜ GIẢNG VIÊN BẮT ĐẦU</p></div>');
   }
@@ -131,7 +131,7 @@
     }).catch(function (e) {
       sending = false; picked = -1;
       H.$all("#lv-pg button", root).forEach(function (b) { b.disabled = false; b.classList.remove("picked"); });
-      var h = $("#lv-hint"); if (h) h.textContent = "CHƯA GỬI ĐƯỢC (" + (e.message || "mạng yếu") + "). EM BẤM LẠI!";
+      var h = $("#lv-hint"); if (h) h.textContent = "CHƯA GỬI ĐƯỢC (" + (e.message || "mạng yếu") + "). BẠN BẤM LẠI!";
     });
   }
   function sent(qi, msg) {
@@ -150,7 +150,7 @@
       '<div style="font-size:4.4rem;line-height:1">' + (r.ok ? "✓" : "✗") + '</div><div class="lv-big">' + title + "</div>" +
       (r.ok ? '<div class="lv-gain">+' + fmt(r.gain) + "</div>" : '<div class="lv-H lv-muted" style="font-size:1.1rem">XEM ĐÁP ÁN TRÊN MÀN CHIẾU</div>') +
       (r.ok && d.streak >= 2 ? '<div class="lv-streak">🔥 ' + d.streak + " CÂU ĐÚNG LIÊN TIẾP</div>" : "") +
-      (d.rank ? '<div class="lv-rank" style="margin-top:16px">EM ĐANG HẠNG ' + d.rank + " / " + d.of + "</div>" : "") +
+      (d.rank ? '<div class="lv-rank" style="margin-top:16px">BẠN ĐANG HẠNG ' + d.rank + " / " + d.of + "</div>" : "") +
       '<div class="lv-H" style="font-size:1.1rem">' + fmt(d.score) + " ĐIỂM</div></div>");
     if (navigator.vibrate) navigator.vibrate(r.ok ? [40, 60, 40] : 120);
   }
@@ -160,10 +160,10 @@
     if (shown === "end") return; shown = "end"; clearTimeout(pollT); clearTimeout(barT); forget();
     var medal = ["🥇", "🥈", "🥉"][d.rank - 1] || "🎉";
     render(top(d.ten) + '<div class="lv-center"><div style="font-size:5rem;line-height:1">' + medal + '</div><div class="lv-big">KẾT THÚC!</div>' +
-      (d.rank ? '<div class="lv-rank" style="font-size:2rem;color:var(--lime)">EM XẾP HẠNG ' + d.rank + " / " + d.of + "</div>" : "") +
+      (d.rank ? '<div class="lv-rank" style="font-size:2rem;color:var(--lime)">BẠN XẾP HẠNG ' + d.rank + " / " + d.of + "</div>" : "") +
       '<div class="lv-gain">' + fmt(d.score) + " ĐIỂM</div>" +
       (d.right != null ? '<div class="lv-H" style="font-size:1.2rem">' + d.right + " / " + d.n + " CÂU ĐÚNG</div>" : "") +
-      '<p class="lv-muted">Điểm của em đã được ghi lại cho giảng viên.</p><a class="lv-btn ghost" href="index.html" style="margin-top:12px">VỀ GAMES</a></div>');
+      '<p class="lv-muted">Điểm của bạn đã được ghi lại cho giảng viên.</p><a class="lv-btn ghost" href="index.html" style="margin-top:12px">VỀ GAMES</a></div>');
     if (d.rank && d.rank <= 3 && window.HA_GAMES) window.HA_GAMES.confetti(d.rank === 1);
   }
 

@@ -88,8 +88,8 @@
     // đã nhập trên máy này: chỉ hiện 1 dòng gọn, bấm "Đổi" mới hiện ô nhập
     var known = ten.length >= 2 && mssv.replace(/[^A-Za-z0-9]/g, "").length >= 5;
     return '<div class="lb-name">' +
-      (known ? '<p class="lb-known" id="lb-known">Em chơi với tên <b>' + esc(ten) + "</b> · MSSV <b>" + esc(mssv) + '</b> <button type="button" class="link-btn" id="lb-change">Đổi</button></p>' : '<p class="lb-step">Nhập tên và MSSV, rồi chọn chế độ chơi bên dưới</p>') +
-      '<div id="lb-fields"' + (known ? " hidden" : "") + '><label for="lb-ten">Tên của em (hiện trên bảng xếp hạng)</label>' +
+      (known ? '<p class="lb-known" id="lb-known">Bạn chơi với tên <b>' + esc(ten) + "</b> · MSSV <b>" + esc(mssv) + '</b> <button type="button" class="link-btn" id="lb-change">Đổi</button></p>' : '<p class="lb-step">Nhập tên và MSSV, rồi chọn chế độ chơi bên dưới</p>') +
+      '<div id="lb-fields"' + (known ? " hidden" : "") + '><label for="lb-ten">Tên của bạn (hiện trên bảng xếp hạng)</label>' +
       '<input id="lb-ten" class="lb-input" maxlength="40" autocomplete="name" placeholder="VD: Nguyễn Thị Lan" value="' + esc(ten) + '">' +
       '<label for="lb-mssv">MSSV (để giảng viên ghi nhận điểm)</label>' +
       '<input id="lb-mssv" class="lb-input" maxlength="15" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="VD: 22158001" value="' + esc(mssv) + '"></div>' +
@@ -99,8 +99,8 @@
     var t = $("#lb-ten"); if (!t) return { skip: true };
     var ten = t.value.replace(/\s+/g, " ").trim(), mssv = ($("#lb-mssv").value || "").replace(/\s+/g, "").toUpperCase();
     var showF = function () { var f = $("#lb-fields"), k = $("#lb-known"); if (f) f.hidden = false; if (k) k.hidden = true; };
-    if (ten.length < 2) { showF(); $("#lb-err").textContent = "Em nhập tên trước khi chơi nhé."; t.focus(); return null; }
-    if (mssv.replace(/[^A-Z0-9]/g, "").length < 5) { showF(); $("#lb-err").textContent = "Em nhập MSSV (ít nhất 5 ký tự) để giảng viên ghi nhận điểm."; $("#lb-mssv").focus(); return null; }
+    if (ten.length < 2) { showF(); $("#lb-err").textContent = "Bạn nhập tên trước khi chơi nhé."; t.focus(); return null; }
+    if (mssv.replace(/[^A-Z0-9]/g, "").length < 5) { showF(); $("#lb-err").textContent = "Bạn nhập MSSV (ít nhất 5 ký tự) để giảng viên ghi nhận điểm."; $("#lb-mssv").focus(); return null; }
     H.store.set("ten", ten); if (mssv) H.store.set("mssv", mssv);
     return { ten: ten, mssv: mssv };
   }
@@ -287,11 +287,11 @@
       var top = (x.d && x.d.top) || [], mine = -1;
       if (me) top.forEach(function (r, i) { if (mine < 0 && r.ten === me.ten && r.diem === (x.sv ? x.sv.score : -1)) mine = i; });
       box.innerHTML = '<h3>🏆 BẢNG XẾP HẠNG · ' + (run.mode === "timed" ? "THỬ THÁCH" : "LUYỆN TẬP") + "</h3>" +
-        (x.sv && x.sv.ok ? '<p class="lb-me">Điểm của em đã được ghi: <b>' + x.sv.score.toLocaleString("vi-VN") + "</b> điểm · " + x.sv.right + "/" + x.sv.total + " câu đúng</p>" :
+        (x.sv && x.sv.ok ? '<p class="lb-me">Điểm của bạn đã được ghi: <b>' + x.sv.score.toLocaleString("vi-VN") + "</b> điểm · " + x.sv.right + "/" + x.sv.total + " câu đúng</p>" :
           me ? '<p class="lb-me muted">Chưa ghi được điểm lên bảng (mạng chậm). Điểm trên máy vẫn còn.</p>' : "") +
         (top.length ? '<ol class="lb-list">' + top.map(function (r, i) {
           return '<li class="' + (i === mine ? "is-me" : "") + '"><span class="lb-rank">' + (["🥇", "🥈", "🥉"][i] || i + 1) + '</span><span class="lb-n">' + esc(r.ten) + '</span><span class="lb-s">' + r.diem.toLocaleString("vi-VN") + "</span></li>";
-        }).join("") + "</ol>" : '<p class="muted">Chưa có ai trên bảng. Em là người đầu tiên!</p>') +
+        }).join("") + "</ol>" : '<p class="muted">Chưa có ai trên bảng. Bạn là người đầu tiên!</p>') +
         '<a class="btn btn-ghost" href="bang-xep-hang.html?bo=' + encodeURIComponent(run.set.id) + "&mode=" + run.mode + '">Xem bảng xếp hạng toàn màn hình</a>';
     }).catch(function () {
       if (box.isConnected) box.innerHTML = '<h3>🏆 BẢNG XẾP HẠNG</h3><p class="muted">Không tải được bảng xếp hạng (mạng chậm).</p>';
