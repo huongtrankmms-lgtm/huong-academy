@@ -116,8 +116,8 @@
   });
 
   function setup(set) {
-    var cur = H.store.get("quizSec", "0");
-    var opts = [["0", "THEO BỘ CÂU HỎI (TRỐNG = 20 GIÂY)"], ["10", "10 GIÂY"], ["15", "15 GIÂY"], ["20", "20 GIÂY"], ["30", "30 GIÂY"], ["45", "45 GIÂY"], ["60", "60 GIÂY"]];
+    var cur = H.store.get("quizSec", "20"); if (cur === "0" || !cur) cur = "20";
+    var opts = [["10", "10 GIÂY"], ["15", "15 GIÂY"], ["20", "20 GIÂY"], ["30", "30 GIÂY"], ["45", "45 GIÂY"], ["60", "60 GIÂY"]];
     render('<div class="lv-top"><a class="lv-pill" href="index.html">← GAMES</a><span class="lv-sp"></span>' + fullBtn() + "</div>" +
       '<div class="lv-center" style="gap:22px"><div class="lv-kicker">LIVE · ' + set.questions.length + " CÂU</div>" +
       '<div class="lv-title" style="text-align:center">' + esc(set.title) + "</div>" +

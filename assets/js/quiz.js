@@ -75,8 +75,8 @@
   /* Giảng viên chọn số giây mỗi câu (chiếu lên lớp). "Theo Sheet" = cột giay của từng câu, trống thì 20 giây. */
   function secPickHTML() {
     if (!G.isTeacher || !G.isTeacher()) return "";
-    var cur = H.store.get("quizSec", "0");
-    var opts = [["0", "Theo Sheet (cột giay, trống = " + DEFAULT_TIME + " giây)"], ["10", "10 giây"], ["15", "15 giây"], ["20", "20 giây"], ["30", "30 giây"], ["45", "45 giây"], ["60", "60 giây"], ["90", "90 giây"]];
+    var cur = H.store.get("quizSec", "20"); if (cur === "0" || !cur) cur = "20";
+    var opts = [["10", "10 giây"], ["15", "15 giây"], ["20", "20 giây"], ["30", "30 giây"], ["45", "45 giây"], ["60", "60 giây"], ["90", "90 giây"]];
     return '<div class="opt-row"><label class="switch" for="opt-sec">⏱ Giây mỗi câu:</label> <select id="opt-sec" class="input" style="width:auto">' +
       opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>";
   }
