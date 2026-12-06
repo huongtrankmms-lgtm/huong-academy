@@ -27,7 +27,18 @@
   G.find(setId).then(function (set) {
     H.done(stage);
     if (!set) {
+      if (setId !== "__thu" && !(G.isTeacher && G.isTeacher())) { location.replace("vao.html"); return; }
       render('<div class="g-center"><h2>🔒 Bộ này chưa mở</h2><p class="lead">Giảng viên chưa mở bộ câu hỏi này cho lớp (hoặc bộ đã đổi tên).</p><a class="btn btn-gold" href="index.html">Về danh sách trò chơi</a></div>');
+      return;
+    }
+    // 06/12 (cô chốt): bỏ chế độ tự chơi (Luyện tập / Thử thách) — chỉ còn kiểu Kahoot. Code cũ giữ nguyên, chỉ ẩn.
+    // Riêng bản "Chơi thử" từ trang chuyển đổi (__thu) vẫn mở như cũ.
+    if (setId !== "__thu") {
+      if (!(G.isTeacher && G.isTeacher())) { location.replace("vao.html"); return; }
+      document.title = set.title + " · Games · HUONG ACADEMY";
+      render('<div class="g-center"><h1>' + esc(set.title) + '</h1><div class="btn-row" style="justify-content:center;margin-top:18px">' +
+        '<a class="btn btn-lime" href="live.html?bo=' + encodeURIComponent(set.id) + '">▶ LIVE</a>' +
+        '<a class="btn btn-ghost" href="thu-live.html?bo=' + encodeURIComponent(set.id) + '">👁 PREVIEW</a></div></div>');
       return;
     }
     document.title = set.title + " · Games · HUONG ACADEMY";

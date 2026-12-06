@@ -322,6 +322,7 @@
     Promise.all([G.load(), H.getCourses().catch(function () { return []; })]).then(function (res) {
       H.done(box);
       var sets = (res[0] && res[0].sets) || [], courses = res[1] || [];
+      var SOLO_GAMES = false; // 06/12: chỉ còn kiểu Kahoot (LIVE / PREVIEW); chế độ tự chơi cũ ẩn đi, code giữ nguyên
       var cname = function (id) { var c = courses.filter(function (x) { return x.id === id; })[0]; return c ? c.title : (id === "chung" ? "Chung" : id); };
       setTile("games", sets.filter(function (x) { return x.open; }).length + "/" + sets.length);
       if (!sets.length) { box.innerHTML = '<div class="state"><h3>Chưa có bộ câu hỏi nào</h3><p style="margin:0">Thêm câu hỏi vào tab TRO_CHOI của Sheet trò chơi.</p></div>'; return; }
@@ -330,9 +331,11 @@
       box.innerHTML = order.map(function (cid) {
         return folderOpen("game", cid, cname(cid), groups[cid].length + " BỘ") + '<ul class="gv-lessons">' + groups[cid].map(function (x) {
           return '<li><span class="gv-no">🎮</span><span class="gv-t">' + esc(x.title) + ' <small class="muted">· ' + x.questions.length + ' câu</small></span><span class="gv-act">' +
-            '<span class="st-switch game-switch" role="group" aria-label="Cho sinh viên chơi bộ ' + esc(x.title) + '" data-bo="' + esc(x.id) + '">' +
+            (SOLO_GAMES ? '<span class="st-switch game-switch" role="group" aria-label="Cho sinh viên chơi bộ ' + esc(x.title) + '" data-bo="' + esc(x.id) + '">' +
             '<button type="button" data-on="1" aria-pressed="' + !!x.open + '">🔓 Mở cho SV</button><button type="button" data-on="0" aria-pressed="' + !x.open + '">🔒 Khóa</button></span>' +
-            '<a class="btn btn-ghost btn-sm" href="' + esc(H.url("games/play.html?bo=" + encodeURIComponent(x.id))) + '">XEM / CHIẾU</a></span></li>';
+            '<a class="btn btn-ghost btn-sm" href="' + esc(H.url("games/play.html?bo=" + encodeURIComponent(x.id))) + '">XEM / CHIẾU</a>' :
+            '<a class="btn btn-lime btn-sm" href="' + esc(H.url("games/live.html?bo=" + encodeURIComponent(x.id))) + '">▶ LIVE</a>' +
+            '<a class="btn btn-ghost btn-sm" href="' + esc(H.url("games/thu-live.html?bo=" + encodeURIComponent(x.id))) + '">👁 PREVIEW</a>') + '</span></li>';
         }).join("") + "</ul></details>";
       }).join("");
     }).catch(function () { setTile("games", "?"); H.showError(box, "Không tải được danh sách trò chơi.", loadGames); });

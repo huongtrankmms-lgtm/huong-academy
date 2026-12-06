@@ -8,6 +8,14 @@
     Promise.all([G.load(), H.getCourses().catch(function () { return []; })]).then(function (res) {
       H.done(box);
       var teacher = G.isTeacher(), sets = res[0].sets || [], courses = res[1];
+      // 06/12 (cô chốt): sinh viên chỉ vào game bằng GAME PIN / QR → trang Games bên SV chỉ còn nút JOIN GAME.
+      // Chế độ tự chơi cũ (Luyện tập / Thử thách) được ẩn, code vẫn giữ: đặt SOLO = true để hiện lại.
+      var SOLO = false;
+      if (!teacher && !SOLO) {
+        var hd = document.querySelector(".section-head"), br = box.previousElementSibling;
+        if (hd) hd.style.display = "none"; if (br && br.classList.contains("btn-row")) br.style.display = "none";
+        box.innerHTML = ""; return;
+      }
       if (!sets.length && !teacher) {
         if (teacher) { box.innerHTML = '<div class="state soon"><h3>Chưa có bộ câu hỏi nào</h3><p style="margin:0">Thêm câu hỏi vào tab TRO_CHOI của Sheet trò chơi.</p></div>'; return; }
         // sinh viên, chưa có bộ nào mở: chỉ 1 dòng thông báo (cô duyệt 04/12), không nút bảng xếp hạng
@@ -44,6 +52,10 @@
               (teacher ? '<div class="meta"><span>' + n + " câu</span><span>" + kind + "</span>" + (best ? "<span>🏆 " + best.toLocaleString("vi-VN") + "</span>" : "") + "</div>" : "") +
               '<span class="go">' + (teacher ? "Xem / chiếu →" : "Chơi ngay →") + "</span></a>";
             if (!teacher) return card;
+            if (!SOLO) return '<div class="set-wrap"><div class="card set-card"><h3>' + esc(s.title) + '</h3><div class="meta"><span>' + n + " câu</span><span>" + kind + "</span></div></div>" +
+              '<a class="btn btn-lime btn-sm gm-live" href="live.html?bo=' + encodeURIComponent(s.id) + '">▶ LIVE</a>' +
+              '<a class="btn btn-ghost btn-sm gm-live" href="thu-live.html?bo=' + encodeURIComponent(s.id) + '">👁 PREVIEW</a>' +
+              '<button type="button" class="btn btn-ghost btn-sm gm-del" data-del="' + esc(s.id) + '" data-t="' + esc(s.title) + '">🗑 GỠ BỘ</button></div>';
             // máy giảng viên: công tắc MỞ | KHÓA cho sinh viên
             return '<div class="set-wrap">' + card + '<div class="st-switch game-switch" role="group" aria-label="Cho sinh viên chơi bộ ' + esc(s.title) + '" data-bo="' + esc(s.id) + '">' +
               '<button type="button" data-on="1" aria-pressed="' + !!s.open + '">🔓 Mở cho SV</button><button type="button" data-on="0" aria-pressed="' + !s.open + '">🔒 Khóa</button></div>' +
