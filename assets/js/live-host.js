@@ -175,7 +175,7 @@
       }
       return;
     }
-    if (d.st === "rev" && shown !== "rev" + d.qi) reveal(d);
+    if (d.st === "rev" && shown !== "rev" + d.qi && shown !== "board" + d.qi) reveal(d);
     if (d.st === "end" && shown !== "end") podium(d);
   }
   function go(act) {
@@ -209,6 +209,7 @@
   function lobbyNames(was) {
     var box = $("#lv-names"), c = $("#lv-count"); if (!box) return;
     if (c) c.textContent = R.players + " PLAYERS"; var pn = $("#lv-pnum"); if (pn) pn.textContent = R.players; var wt = $("#lv-wait"); if (wt) wt.hidden = R.players > 0;
+    var lb = box.parentNode; if (lb) { lb.classList.toggle("many", R.players > 12); lb.classList.toggle("lots", R.players > 30); lb.classList.toggle("packed", R.players > 44); }
     var names = R.names || [], before = was && was.names ? was.names.length : 0;
     if (names.length > before && before) Mu.fx("join");
     // chỉ thêm tên mới (tên cũ đứng yên, không nháy lại)
@@ -283,25 +284,30 @@
   /* ---------- 3) đáp án + TOP 5 ---------- */
   function reveal(d) {
     shown = "rev" + d.qi; clearTimeout(tickT); Mu.stop(); Mu.fx("gong");
-    var q = d.q || { opts: [] }, tf = q.tf, dist = d.dist || [0, 0, 0, 0], total = dist.reduce(function (a, b) { return a + b; }, 0) || 1, mx = Math.max.apply(null, dist) || 1;
+    var q = d.q || { opts: [] }, tf = q.tf, dist = d.dist || [0, 0, 0, 0];
     var right = dist[q.correct] || 0, pct = Math.round(right / Math.max(1, d.players) * 100), last = d.qi + 1 >= d.n;
-    render('<div class="lv-top"><span class="lv-pill">CÂU ' + (d.qi + 1) + " / " + d.n + '</span>' + pinPill() + '<span class="lv-sp"></span><span class="lv-pill l">ĐÁP ÁN: ' +
-      (tf ? esc(q.opts[q.correct] || "") : KEYS[q.correct]) + "</span>" + resetBtns() + musicBtn() + fullBtn() + "</div>" +
-      // cả câu hỏi + 4 đáp án (đúng sáng, sai mờ, số người chọn) để giảng viên giảng vì sao đúng/sai
+    render('<div class="lv-top"><span class="lv-pill">CÂU ' + (d.qi + 1) + " / " + d.n + '</span>' + pinPill() + '<span class="lv-sp"></span>' + resetBtns() + musicBtn() + fullBtn() + "</div>" +
+      // cả câu hỏi + 4 đáp án cùng cỡ chữ (đúng sáng, sai mờ, số người chọn) để giảng viên giảng vì sao đúng/sai
       '<div class="lv-q lv-q-rev">' + H.rich(q.q || "") + "</div>" +
-      '<div class="lv-res lv-res2"><div class="lv-dist">' +
-      '<div class="lv-ans lv-ans-rev">' + q.opts.map(function (o, k) {
+      '<div class="lv-ans lv-ans-rev' + (tf ? " tf" : "") + '">' + q.opts.map(function (o, k) {
         var ok = k === q.correct;
         return '<div class="lv-t c' + k + (ok ? " ok" : " dim") + '"><span class="k">' + (tf ? (k ? "S" : "Đ") : KEYS[k]) + '</span><span class="tx">' + esc(o) + '</span><span class="lv-n">' + (ok ? "✓ " : "") + dist[k] + "</span></div>";
       }).join("") + "</div>" +
-      '<div class="lv-ok-line">' + pct + "% CẢ LỚP TRẢ LỜI ĐÚNG</div>" +
+      '<div class="lv-rev-foot"><div class="lv-ok-line">' + pct + "% CẢ LỚP TRẢ LỜI ĐÚNG</div>" +
       (q.explain ? '<div class="lv-explain">' + H.rich(q.explain) + "</div>" : "") + "</div>" +
-      '<div class="lv-board"><h3>TOP 5 SAU CÂU ' + (d.qi + 1) + "</h3>" + board(d.top || []) + "</div></div>" +
-      '<div class="lv-foot"><button type="button" class="lv-btn" id="lv-next">' + (last ? "PODIUM 🏆" : "NEXT ▶") + "</button></div>");
-    $("#lv-next").addEventListener("click", function () { stopTalk(); go(last ? "end" : "next"); });
+      '<div class="lv-foot"><button type="button" class="lv-btn" id="lv-next">' + (last ? "PODIUM 🏆" : "SCOREBOARD ▶") + "</button></div>");
+    $("#lv-next").addEventListener("click", function () { if (last) go("end"); else scoreboard(d); });
     $("#lv-next").focus({ preventScroll: true });
-    if (!last && (d.qi + 1) % 5 === 0) cheer(d.top || [], d.qi);
-    void total;
+  }
+  /* bảng xếp hạng riêng (sau màn đáp án, trước câu tiếp theo) */
+  function scoreboard(d) {
+    shown = "board" + d.qi;
+    render('<div class="lv-top"><span class="lv-pill">CÂU ' + (d.qi + 1) + " / " + d.n + '</span>' + pinPill() + '<span class="lv-sp"></span>' + resetBtns() + musicBtn() + fullBtn() + "</div>" +
+      '<div class="lv-sb"><div class="lv-board lv-board-big"><h3>SCOREBOARD · TOP 5</h3>' + board(d.top || []) + "</div></div>" +
+      '<div class="lv-foot"><button type="button" class="lv-btn" id="lv-next">NEXT ▶</button></div>');
+    $("#lv-next").addEventListener("click", function () { stopTalk(); go("next"); });
+    $("#lv-next").focus({ preventScroll: true });
+    if ((d.qi + 1) % 5 === 0) cheer(d.top || [], d.qi);
   }
   /* cứ 5 câu: chúc mừng 3 bạn dẫn đầu (chữ to + đọc tên bằng giọng máy nếu đang bật NHẠC) */
   var CHEER = [
