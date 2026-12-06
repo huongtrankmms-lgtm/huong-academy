@@ -217,15 +217,32 @@
       '<div class="lv-bar" id="lv-bar"><i></i></div>' +
       '<div class="lv-qrow">' +
       '<div class="lv-mid">' + (q.img ? '<img class="lv-q-img" src="' + esc(imgUrl(q.img)) + '" alt="Hình minh họa" referrerpolicy="no-referrer">' : '<div class="lv-logo">HUONG<i>ACADEMY</i></div>') + "</div>" +
-      '<div class="lv-cnt"><b id="lv-acount">' + (d.answered || 0) + '</b><small>ANSWERS</small><em>📱 TRẢ LỜI TRÊN ĐIỆN THOẠI</em></div></div>' +
+      '<div class="lv-cnt"><b id="lv-acount">' + (d.answered || 0) + '</b><small>ANSWERS</small></div></div>' +
       '<div class="lv-ans hide" id="lv-ans">' + q.opts.map(function (o, k) {
-        return '<div class="lv-t c' + k + '"><span class="k">' + (tf ? (k ? "S" : "Đ") : KEYS[k]) + '</span><span class="tx">' + esc(o) + "</span></div>";
+        return '<div class="lv-t c' + k + '" data-k="' + k + '" role="button" tabindex="0"><span class="k">' + (tf ? (k ? "S" : "Đ") : KEYS[k]) + '</span><span class="tx">' + esc(o) + "</span></div>";
       }).join("") + "</div>" +
       '<div class="lv-foot"><button type="button" class="lv-btn ghost" id="lv-next">SKIP ▶</button></div>');
     $("#lv-next").addEventListener("click", function () { go("rev"); });
-    $("#lv-ans").addEventListener("click", function () { H.toast("Sinh viên bấm đáp án trên điện thoại (quét QR để vào). Màn chiếu chỉ để xem.", "info"); });
+    $("#lv-ans").addEventListener("click", function (e) { var t = e.target.closest(".lv-t[data-k]"); if (t) hostAnswer(d.qi, Number(t.getAttribute("data-k"))); });
     Mu.stop(); Mu.fx("go");
     tick();
+  }
+  /* máy giảng viên cũng bấm chọn được (vào phòng như một người chơi tên GIẢNG VIÊN) */
+  var host = { u: "", pin: "", qi: -1 };
+  function hostAnswer(qi, k) {
+    if (!R || R.st !== "q" || R.qi !== qi || host.qi === qi) return;
+    if (Date.now() < local.t0) return;
+    host.qi = qi;
+    H.$all("#lv-ans .lv-t", root).forEach(function (t) { var me = Number(t.getAttribute("data-k")) === k; t.classList.toggle("mine", me); t.classList.toggle("dim", !me); });
+    var join = host.u && host.pin === R.pin ? Promise.resolve() : gate("lvjoin", q_({ pin: R.pin, ten: "🎓 GIẢNG VIÊN", mssv: "GIANGVIEN01" }), 2).then(function (j) {
+      if (!j.ok) throw new Error(j.error || "Chưa vào được"); host.u = j.u; host.pin = R.pin;
+    });
+    join.then(function () { return gate("lvans", q_({ pin: R.pin, u: host.u, qi: qi, a: k }), 2); }).then(function (r) {
+      if (r && !r.ok && !r.late) throw new Error(r.error || "Chưa gửi được");
+    }).catch(function (err) {
+      host.qi = -1; H.$all("#lv-ans .lv-t", root).forEach(function (t) { t.classList.remove("mine", "dim"); });
+      H.toast("Chưa ghi được đáp án: " + (err.message || "mạng chậm"), "err");
+    });
   }
   function tick() {
     clearTimeout(tickT);

@@ -263,3 +263,7 @@ body.lv .gate-down { display: none; }
 .lv-top .lv-clock.low { background: conic-gradient(#ff8a5c calc(var(--p) * 360deg), rgba(255,255,255,.08) 0); }
 .lv-top .lv-clock.low b { animation: none; color: #ffb38f; }
 .lv-qrow { grid-template-columns: 1fr auto; }
+.lv-ans .lv-t[data-k] { cursor: pointer; }
+.lv-ans .lv-t[data-k]:hover { filter: brightness(1.08); }
+.lv-t.mine { transform: scale(1.02); box-shadow: 0 0 0 6px #fff, 0 6px 0 rgba(0,0,0,.35); }
+.lv-t.mine::before { content: "✓"; position: absolute; right: 22px; top: 50%; transform: translateY(-50%); font: 900 clamp(2rem, 3vw, 3rem) var(--font-body); }
