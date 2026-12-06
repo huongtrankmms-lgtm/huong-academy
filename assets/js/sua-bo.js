@@ -173,6 +173,21 @@
       return d.rows.map(function (r) { var o = obj(d.head, r.v); return { r: r.r, h: r.h, o: o, sig: sig(o) }; });
     });
   }
+  // ĐỌC LẠI Sheet sau khi lưu/xóa: chỉ báo ĐÃ LƯU / ĐÃ XÓA khi Sheet thật sự khớp với màn hình
+  function verify(saved, gone) {
+    status("ĐANG KIỂM TRA LẠI SHEET…");
+    return fresh().then(function (rows) {
+      var has = {}; rows.forEach(function (x) { has[x.sig] = (has[x.sig] || 0) + 1; });
+      saved.forEach(function (q) {
+        if (!has[q.sig]) throw new Error("Sheet chưa nhận câu \"" + String(q.o.cau_hoi || "").slice(0, 40) + "\". Bấm LƯU THAY ĐỔI lần nữa.");
+      });
+      var keep = {}; S.list.forEach(function (q) { if (!q.del && !q.gone && q.sig) keep[q.sig] = (keep[q.sig] || 0) + 1; });
+      gone.forEach(function (q) {
+        if ((has[q.sig] || 0) > (keep[q.sig] || 0)) throw new Error("Câu \"" + String(q.o0 || "").slice(0, 40) + "\" vẫn còn trong Sheet. Bấm TẢI LẠI rồi xóa lại.");
+      });
+      return true;
+    });
+  }
   function fail(er, what) {
     S.busy = false;
     var m = (er && er.message) || "mạng chậm", st = $("#sb-st");
@@ -208,7 +223,7 @@
           });
         });
       }, Promise.resolve());
-    }).then(function () {
+    }).then(function () { return verify(todo, []); }).then(function () {
       S.busy = false; G.reset(); dropCache();
       if (rename) { S.name = rename; id = G.slugify(rename); history.replaceState(null, "", "sua-bo.html?bo=" + encodeURIComponent(id)); }
       H.toast("✓ Đã lưu " + k + " câu"); draw(); status("✓ ĐÃ LƯU " + k + " CÂU · " + countNow() + " CÂU");
@@ -233,7 +248,13 @@
     var q = S.list.filter(function (x) { return x.del && !x.gone; })[0];
     if (!q) {
       var n = S.list.filter(function (x) { return x.gone; }).length;
-      if (n) { S.list = S.list.filter(function (x) { return !x.gone; }); G.reset(); dropCache(); drawList(); H.toast("✓ Đã xóa " + n + " câu"); status("✓ ĐÃ XÓA " + n + " CÂU · " + countNow() + " CÂU"); }
+      if (n) {
+        var gone = S.list.filter(function (x) { return x.gone; });
+        S.list = S.list.filter(function (x) { return !x.gone; }); G.reset(); dropCache(); drawList();
+        S.delBusy = true;
+        verify([], gone).then(function () { S.delBusy = false; H.toast("✓ Đã xóa " + n + " câu"); status("✓ ĐÃ XÓA " + n + " CÂU · " + countNow() + " CÂU"); pump(); })
+          .catch(function (er) { S.delBusy = false; fail(er, "XÓA"); });
+      }
       return;
     }
     // còn chữ sửa dở ở câu khác → lưu trước, rồi xóa

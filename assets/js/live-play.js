@@ -10,6 +10,7 @@
   var me = null;   // { pin, u, ten }
   var S = null, shown = "", pollT = null, barT = null, fails = 0, sending = false, picked = -1, localEnds = 0, localT0 = 0;
 
+  // tries = số lần ĐÃ dùng (sheet.js thử lại tới lần thứ 3): 0 = được thử lại 3 lần, 3 = không thử lại
   function gate(op, o, tries) {
     var extra = Object.keys(o).map(function (k) { return "&" + k + "=" + encodeURIComponent(o[k]); }).join("") + "&t=" + Date.now();
     return window.HA_SHEET.fetchGate(op, extra, tries == null ? 3 : tries, { timeout: 12000 });
@@ -61,7 +62,7 @@
       else mssv = H.store.get("mssv", "") || guestId();
       H.store.set("ten", ten); H.store.set("avatar", ava);
       var b = $("#f-go"); b.disabled = true; b.textContent = "• • •"; er.textContent = "";
-      gate("lvjoin", { pin: p, ten: ava + " " + ten, mssv: mssv }, 3).then(function (d) {
+      gate("lvjoin", { pin: p, ten: ava + " " + ten, mssv: mssv }, 1).then(function (d) {
         if (!d.ok) throw new Error(d.error || "Chưa vào được");
         me = { pin: p, u: d.u, ten: d.ten };
         try { sessionStorage.setItem("ha.lvMe", JSON.stringify(me)); } catch (x) {}
@@ -97,14 +98,17 @@
     S = d;
     // giảng viên vừa bấm REPLAY / RESTART: làm lại câu (hoặc về phòng chờ)
     if (d.r != null) { if (lastR != null && d.r !== lastR) { shown = ""; picked = -1; sending = false; clearTimeout(barT); } lastR = d.r; }
-    if (d.st === "lobby") { if (shown !== "lobby") waitLobby(d.title); poll(900 + Math.random() * 400); return; }
+    if (d.st === "lobby") { if (shown !== "lobby") waitLobby(d.title); poll(1400 + Math.random() * 600); return; }
     if (d.st === "q") {
       if (shown !== "q" + d.qi && shown !== "sent" + d.qi) {
         localT0 = Date.now() + (d.wait || 0); localEnds = localT0 + (d.left || 0) - (d.wait || 0);
         if (d.done) sent(d.qi); else pad(d);
       }
-      // sắp mở câu: hỏi lại đúng lúc mở
-      poll(d.wait > 0 ? Math.min(d.wait + 150, 3200) : null); return;
+      // sắp mở câu: hỏi lại đúng lúc mở; đã bấm rồi thì hỏi thưa hơn (cả lớp đỡ dồn máy chủ)
+      if (d.wait > 0) poll(Math.min(d.wait + 150, 3200));
+      else if (d.done || shown === "sent" + d.qi) poll(Math.max(2000, Math.min(3000, localEnds - Date.now() + 400)) + Math.random() * 500);
+      else poll();
+      return;
     }
     if (d.st === "rev" && shown !== "rev" + d.qi) result(d);
     if (d.st === "end") { final(d); return; }
@@ -168,7 +172,7 @@
     var b = $('#lv-pg button[data-k="' + k + '"]'); if (b) b.classList.add("picked");
     if (navigator.vibrate) navigator.vibrate(30);
     setTimeout(function () { if (picked === k) sent(qi); }, 120); // đổi màn ngay, không chờ máy chủ
-    gate("lvans", { pin: me.pin, u: me.u, qi: qi, a: k }, 3).then(function (d) {
+    gate("lvans", { pin: me.pin, u: me.u, qi: qi, a: k }, 0).then(function (d) {
       sending = false;
       if (!d.ok) { if (d.late) { sent(qi, "TIME’S UP!"); return; } throw new Error(d.error); }
     }).catch(function (e) {

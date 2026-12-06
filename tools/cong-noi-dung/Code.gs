@@ -1543,7 +1543,15 @@ function lvRowMap_(bo) {
   });
   return map;
 }
+/* Bản chụp bộ câu hỏi lúc mở phòng (06/12): sửa/xóa câu hoặc đổi tên bộ trong lúc đang chơi không làm hỏng ván */
+function lvSnap_(pin) { return lvGet_('lvs:' + pin); }
 function lvQ_(room, qi, withAns) {
+  var sn = lvSnap_(room.pin), y = sn && sn[qi];
+  if (y) {
+    var oy = { q: y.q, img: y.img || '', tf: !!y.tf, opts: y.opts.slice() };
+    if (withAns) { oy.correct = y.c; oy.explain = y.e || ''; }
+    return oy;
+  }
   var x = lvRowMap_(room.bo)[room.qids[qi]];
   if (!x) return null;
   var r = x.r, o = { q: String(r.cau_hoi || '').trim(), img: String(r.hinh || '').trim(), tf: x.k.tf };
@@ -1554,7 +1562,12 @@ function lvQ_(room, qi, withAns) {
 function lvNew_(who, p) {
   var bo = lbClean_(p.bo); if (!bo) return { ok: false, error: 'Thiếu bộ câu hỏi' };
   var rows = gameRowsAll_().filter(function (r) { return lbSlug_(r.ten_bo) === bo; }), qs = [];
-  rows.forEach(function (r) { var k = answerKey_(r); if (k) qs.push({ id: k.qid, tf: k.tf, n: k.tf ? 2 : [r.dap_an_a, r.dap_an_b, r.dap_an_c, r.dap_an_d].filter(function (s) { return String(s || '').trim(); }).length, giay: parseInt(r.giay, 10) }); });
+  rows.forEach(function (r) {
+    var k = answerKey_(r); if (!k) return;
+    var opts = k.tf ? ['Đúng', 'Sai'] : [r.dap_an_a, r.dap_an_b, r.dap_an_c, r.dap_an_d].map(function (s) { return String(s || '').trim(); }).filter(String);
+    qs.push({ id: k.qid, tf: k.tf, n: opts.length, giay: parseInt(r.giay, 10), c: k.correct,
+      s: { q: String(r.cau_hoi || '').trim(), img: String(r.hinh || '').trim(), tf: k.tf ? 1 : 0, opts: opts, c: k.correct, e: String(r.giai_thich || '').trim() } });
+  });
   if (!qs.length) return { ok: false, error: 'Bộ này chưa có câu hỏi đủ đáp án' };
   if (String(p.mix) === '1') for (var i = qs.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = qs[i]; qs[i] = qs[j]; qs[j] = t; }
   var sec = parseInt(p.sec, 10) || 0, c = lvC_(), pin = '';
@@ -1562,7 +1575,10 @@ function lvNew_(who, p) {
   if (!pin) return { ok: false, error: 'Chưa tạo được phòng, thử lại' };
   var room = { pin: pin, bo: bo, title: cleanName_(p.title || rows[0].ten_bo), st: 'lobby', qi: -1, t0: 0, ends: 0, made: Date.now(), saved: false,
     qids: qs.map(function (q) { return q.id; }), tf: qs.map(function (q) { return q.tf ? 1 : 0; }), nopt: qs.map(function (q) { return q.n; }),
-    sec: qs.map(function (q) { var s = sec || q.giay; return s >= 5 && s <= 240 ? s : 20; }), prev: {} };
+    sec: qs.map(function (q) { var s = sec || q.giay; return s >= 5 && s <= 240 ? s : 20; }), prev: {},
+    ans: qs.map(function (q) { return q.c; }) }; // đáp án đúng chỉ nằm trong máy chủ, không bao giờ gửi xuống điện thoại
+  var snap = JSON.stringify(qs.map(function (q) { return q.s; }));
+  if (snap.length < 90000) lvC_().put('lvs:' + pin, snap, LV_TTL);
   lvPut_('lvr:' + pin, room); lvPut_('lvp:' + pin, []);
   // chỉ 1 phòng mở một lúc: mở phòng mới thì phòng cũ đóng (điện thoại còn ở phòng cũ được báo vào lại bằng PIN mới)
   var old = c.get('lvlast');
@@ -1635,10 +1651,10 @@ function lvAns_(p) {
   if (me.a[qi]) return { ok: true, dup: true };
   if (now < room.t0 - 300) return { ok: false, error: 'Chưa tới giờ bấm' };
   if (now > room.ends + 1500) return { ok: false, late: true, error: 'Hết giờ rồi' };
-  var x = lvRowMap_(room.bo)[room.qids[qi]];
-  if (!x) return { ok: false, error: 'Câu hỏi vừa bị sửa, chờ câu sau' };
+  var correct = room.ans ? room.ans[qi] : -1;
+  if (!(correct >= 0)) { var x = lvRowMap_(room.bo)[room.qids[qi]]; if (!x) return { ok: false, error: 'Câu hỏi vừa bị sửa, chờ câu sau' }; correct = x.k.correct; }
   var limit = room.sec[qi] * 1000, used = Math.min(limit, Math.max(0, now - room.t0 - LV_LAG_MS));
-  var right = k === x.k.correct, gain = 0;
+  var right = k === correct, gain = 0;
   var prevOk = qi === 0 || (me.a[qi - 1] && me.a[qi - 1][1]);
   if (right) {
     me.streak = prevOk ? (me.streak || 0) + 1 : 1; me.right++;
