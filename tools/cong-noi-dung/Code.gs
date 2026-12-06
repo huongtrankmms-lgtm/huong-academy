@@ -85,6 +85,11 @@ function doGet(e) {
       case 'delsub': teacherOnly_(who); return json_(delSub_(p.id));
       case 'notice': teacherOnly_(who); return json_(addNotice_(p.text, p.link));
       case 'publish': teacherOnly_(who); return json_(publish_(p.task, p.on, p.hours));
+      // ĐIỂM CỘNG (xem phần "ĐIỂM CỘNG" cuối file)
+      case 'dclog': teacherOnly_(who); return json_({ ok: true, log: dcLog_(mon_(p.mon)) });
+      case 'dcadd': teacherOnly_(who); return json_(dcAdd_(p.mon, p.lop, p.list));
+      case 'dcdel': teacherOnly_(who); return json_(dcDel_(p.ma));
+      case 'mydc': if (who.guest) return json_({ ok: true, list: [] }); return json_(myDc_(who.dev));
     }
     return json_({ error: 'op?' });
   } catch (err) {
@@ -1734,4 +1739,92 @@ function lvSave_(room, pl) {
   sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows); // đang giữ khóa của lvGo_
   SpreadsheetApp.flush();
   lvC_().remove('lbtop:' + room.bo + ':live');
+}
+
+/* ================= ĐIỂM CỘNG (06/12/2026) =================
+ * Cô bấm "+" cạnh tên sinh viên ở bảng MỖI BẠN (trang Điểm danh, máy giảng viên): +1 phát biểu, +4/+3/+2 game.
+ * Mỗi lần cộng = 1 dòng tab DIEM_CONG (ngày giờ + lý do) → sinh viên tự xem lịch sử của mình, hết cãi nhau.
+ * Bấm nhầm: HOÀN TÁC / XÓA → dòng chép sang tab DIEM_CONG_DA_XOA rồi mới xóa (không mất dấu).
+ * Đi học đủ: web KHÔNG tự cộng (cô dặn 06/12), chỉ hiện ĐỦ; cuối khóa cô tự xét.
+ */
+var DC_TAB = 'DIEM_CONG';
+var DC_HEAD = ['thoi_gian', 'ma_mon', 'lop', 'mssv', 'ho_ten', 'loai', 'diem', 'ly_do', 'ma'];
+function dcSheet_(name, head) {
+  var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name); sh.appendRow(head); sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm:ss');
+  }
+  return sh;
+}
+function dcStr_(v) { return String(v == null ? '' : v).replace(/^'/, ''); }
+/* Nhật ký điểm cộng (mon rỗng = mọi môn) */
+function dcLog_(mon) {
+  var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(DC_TAB), out = [];
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, DC_HEAD.length).getValues().forEach(function (r) {
+    if (mon && mon_(r[1]) !== mon) return;
+    out.push({ t: r[0] instanceof Date ? r[0].getTime() : 0, mon: mon_(r[1]), lop: dcStr_(r[2]), mssv: dcStr_(r[3]), ten: dcStr_(r[4]), loai: String(r[5]),
+      diem: Number(r[6]) || 0, ly_do: dcStr_(r[7]), ma: String(r[8]) });
+  });
+  return out;
+}
+/* Cộng điểm: list = [{m: mssv, t: họ tên, d: điểm, l: loại, r: lý do}] */
+function dcAdd_(mon, lop, list) {
+  mon = mon_(mon); lop = cleanLop_(lop);
+  if (!/^[a-z0-9-]{1,30}$/.test(mon)) throw new Error('Mã môn không đúng');
+  var arr = []; try { arr = JSON.parse(list || '[]'); } catch (e) { throw new Error('Dữ liệu cộng điểm không đúng'); }
+  if (!Array.isArray(arr) || !arr.length || arr.length > 200) throw new Error('Chưa chọn sinh viên');
+  var rows = [], out = [], now = new Date();
+  arr.forEach(function (x) {
+    var mssv = cleanId_(x.m), d = Math.round(Number(x.d)), loai = String(x.l || 'KHAC').toUpperCase().replace(/[^A-Z_]/g, '').slice(0, 12) || 'KHAC';
+    if (mssv.length < 3 || !isFinite(d) || d === 0 || Math.abs(d) > 20) return;
+    var ten = cleanName_(x.t || ''), lyDo = cleanName_(x.r || '') || 'Cộng điểm', ma = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+    rows.push([now, mon, lop, "'" + mssv, "'" + ten, loai, d, "'" + lyDo, ma]);
+    out.push({ t: now.getTime(), mon: mon, lop: lop, mssv: mssv, ten: ten, loai: loai, diem: d, ly_do: lyDo, ma: ma });
+  });
+  if (!rows.length) throw new Error('Số điểm không đúng');
+  var sh = dcSheet_(DC_TAB, DC_HEAD), lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) throw new Error('Máy chủ đang bận, cô bấm lại nhé');
+  try { sh.getRange(sh.getLastRow() + 1, 1, rows.length, DC_HEAD.length).setValues(rows); SpreadsheetApp.flush(); }
+  finally { lock.releaseLock(); }
+  return { ok: true, added: out };
+}
+/* Xóa 1 lần cộng (bấm nhầm): chép sang DIEM_CONG_DA_XOA rồi mới xóa */
+function dcDel_(ma) {
+  ma = String(ma || '').replace(/[^a-f0-9]/g, '').slice(0, 12);
+  if (ma.length < 8) throw new Error('Thiếu mã');
+  var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(DC_TAB);
+  if (!sh || sh.getLastRow() < 2) return { ok: true, n: 0 };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) throw new Error('Máy chủ đang bận, cô bấm lại nhé');
+  try {
+    var v = sh.getRange(2, 1, sh.getLastRow() - 1, DC_HEAD.length).getValues(), n = 0;
+    for (var i = v.length - 1; i >= 0; i--) {
+      if (String(v[i][8]) !== ma) continue;
+      dcSheet_(DC_TAB + '_DA_XOA', ['gio_xoa'].concat(DC_HEAD)).appendRow([new Date()].concat(v[i]));
+      sh.deleteRow(i + 2); n++;
+    }
+    SpreadsheetApp.flush();
+    return { ok: true, n: n };
+  } finally { lock.releaseLock(); }
+}
+/* Sinh viên xem điểm cộng CỦA MÌNH: chỉ MSSV đã từng điểm danh trên CHÍNH máy này (giống myatt) */
+function myDc_(dev) {
+  dev = String(dev || '').replace(/[^\w-]/g, '').slice(0, 40);
+  if (dev.length < 16) return { ok: true, list: [] };
+  var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(ATTEND_TAB), ids = {};
+  if (sh && sh.getLastRow() >= 2) {
+    var nc = Math.min(Math.max(sh.getLastColumn(), 6), 8), d8 = dev.slice(0, 8);
+    sh.getRange(2, 1, sh.getLastRow() - 1, nc).getValues().forEach(function (r) { if (String(r[6] || '') === d8) ids[cleanId_(dcStr_(r[3]))] = 1; });
+  }
+  var by = {};
+  dcLog_('').forEach(function (x) {
+    if (!ids[x.mssv]) return;
+    var k = x.mssv + '|' + x.mon;
+    if (!by[k]) by[k] = { mssv: x.mssv, ten: x.ten, mon: x.mon, lop: x.lop, tong: 0, rows: [] };
+    by[k].tong += x.diem; by[k].rows.push({ t: x.t, ly_do: x.ly_do, diem: x.diem });
+  });
+  var list = []; for (var key in by) if (by.hasOwnProperty(key)) { by[key].rows.sort(function (a, b) { return b.t - a.t; }); list.push(by[key]); }
+  return { ok: true, list: list };
 }

@@ -19,7 +19,7 @@
     /* Sinh viên: nhắc quy định nghỉ tối đa 30% + số buổi đã đi / đã nghỉ của CHÍNH MÌNH (máy này) */
     var mine = document.createElement("div");
     mine.className = "dd-mine";
-    mine.innerHTML = RULE_HTML + '<div id="dd-mine-list"></div>';
+    mine.innerHTML = RULE_HTML + '<div id="dd-mine-list"></div><div id="dc-mine-list"></div>';
     (box.closest(".pin-card") || box).insertAdjacentElement("afterend", mine);
     Promise.all([S.fetchGate("myatt"), S.load().catch(function () { return null; })]).then(function (res) {
       var list = (res[0] && res[0].mon) || [], d = res[1];
@@ -32,6 +32,19 @@
           '<div class="dd-mine-n"><span>ĐÃ ĐI <b class="dd-ok">' + m.di + "/" + m.tong + '</b> buổi</span><span>ĐÃ NGHỈ <b class="dd-miss">' + m.vang + "</b> buổi (" + Math.round(pct * 100) + "%)</span></div>" +
           (over ? '<p class="dd-mine-warn">Bạn đã nghỉ QUÁ 30% số buổi. Gặp Giảng viên ngay.</p>' : "") + "</div>";
       }).join("") + '<p class="muted" style="margin-top:10px">Số buổi tính theo các buổi Giảng viên đã điểm danh đến hôm nay.</p>';
+    }).catch(function () {});
+    /* ĐIỂM CỘNG CỦA BẠN (06/12): mỗi lần Giảng viên cộng = 1 dòng ngày + lý do. Chỉ thấy điểm của mình. */
+    Promise.all([S.fetchGate("mydc"), S.load().catch(function () { return null; })]).then(function (res) {
+      var list = (res[0] && res[0].list) || [], d = res[1];
+      if (!list.length) return;
+      function cname(id) { var c = d && d.courses.filter(function (x) { return x.id === id; })[0]; return c ? c.title : id; }
+      function dm(t) { var x = new Date(t); return ("0" + x.getDate()).slice(-2) + "/" + ("0" + (x.getMonth() + 1)).slice(-2); }
+      document.getElementById("dc-mine-list").innerHTML = '<h2 class="dd-mine-h">ĐIỂM CỘNG CỦA BẠN</h2>' + list.map(function (m) {
+        return '<div class="dc-mine-card"><div class="dd-mine-t">' + esc(cname(m.mon)) + (m.lop ? " · LỚP " + esc(m.lop) : "") + "</div>" +
+          '<div class="dd-mine-who">' + esc(m.ten) + " · " + esc(m.mssv) + "</div>" +
+          '<div class="dc-mine-tot">' + (m.tong > 0 ? "+" : "") + m.tong + "</div>" +
+          '<table class="dc-mine-tbl"><tbody>' + m.rows.map(function (r) { return "<tr><td>" + dm(r.t) + "</td><td>" + esc(r.ly_do) + "</td><td>" + (r.diem > 0 ? "+" : "") + r.diem + "</td></tr>"; }).join("") + "</tbody></table></div>";
+      }).join("") + '<p class="muted" style="margin-top:10px">Chỉ Giảng viên cộng hoặc sửa được điểm cộng.</p>';
     }).catch(function () {});
     return;
   }
@@ -224,8 +237,16 @@
     var cid = pick.value.split("/")[0];
     if (cid !== statCid) { statAll = null; statLop = null; statBox.innerHTML = '<div class="state" role="status">Đang tải thống kê…</div>'; }
     statCid = cid; statBusy = true;
+    var dcP = gate("dclog", "&mon=" + encodeURIComponent(cid)).then(function (d) { return d.log || []; }).catch(function () { return null; });
     Promise.all(lessonsOf(cid).map(function (k) { return gate("attendance", "&lesson=" + encodeURIComponent(k)).then(function (d) { return d.rows || []; }); }))
-      .then(function (lists) { if (cid === statCid) { statAll = [].concat.apply([], lists); drawStats(); } })
+      .then(function (lists) { return dcP.then(function (log) { return [lists, log]; }); })
+      .then(function (res) {
+        if (cid !== statCid) return;
+        statAll = [].concat.apply([], res[0]);
+        if (res[1]) { if (dcCid !== cid) dcLog = []; dcCid = cid; dcLog = res[1].concat(dcLog.filter(function (x) { return /^tmp/.test(x.ma); })); dcOk = true; }
+        else if (dcCid !== cid) { dcLog = []; dcCid = cid; dcOk = false; }
+        drawStats();
+      })
       .catch(function (e) { if (!statAll) statBox.innerHTML = '<div class="state error"><h3>Chưa tải được thống kê</h3><p style="margin:0">' + esc(e.message) + "</p></div>"; })
       .then(function () { statBusy = false; });
   }
@@ -259,25 +280,112 @@
     statBox.innerHTML = head + '<div class="dd-stats-grid">' +
       '<section class="dd-sess-card"><h3 class="dd-sess">MỖI BUỔI</h3><table class="gv-table"><thead><tr><th>Buổi</th><th>Ngày</th><th>Bài</th><th>Đi học</th><th>Vắng</th></tr></thead><tbody>' +
       st.order.map(function (s, i) { var c = Object.keys(s.ids).length; return "<tr><td>" + (i + 1) + "</td><td>" + day(s.t) + "</td><td>" + esc(lessonName(s.lesson)) + '</td><td><b class="dd-ok">' + c + '</b></td><td><b class="dd-miss">' + (n - c) + "</b></td></tr>"; }).join("") + "</tbody></table></section>" +
-      '<section class="dd-sess-card"><h3 class="dd-sess">MỖI BẠN</h3><table class="gv-table"><thead><tr><th>MSSV</th><th>Họ và tên</th><th>Đi</th><th>Vắng</th></tr></thead><tbody>' +
-      st.plist.map(function (p) { return "<tr><td>" + esc(p.mssv) + "</td><td>" + esc(p.ten) + '</td><td><b class="dd-ok">' + p.count + "</b>/" + st.order.length + "</td><td>" + (p.miss ? '<b class="dd-miss">' + p.miss + " buổi</b>" + (p.miss / st.order.length > MAX_MISS ? ' <span class="dd-over">QUÁ 30%</span>' : "") : '<span class="tag tag-lime">ĐỦ</span>') + "</td></tr>"; }).join("") + "</tbody></table></section></div>";
+      '<section class="dd-sess-card"><h3 class="dd-sess">MỖI BẠN</h3><table class="gv-table"><thead><tr><th>MSSV</th><th>Họ và tên</th><th>Đi</th><th>Vắng</th><th>ĐIỂM CỘNG</th></tr></thead><tbody>' +
+      st.plist.map(function (p) {
+        var pt = dcSum(p.mssv);
+        return "<tr><td>" + esc(p.mssv) + "</td><td>" + esc(p.ten) + '</td><td><b class="dd-ok">' + p.count + "</b>/" + st.order.length + "</td><td>" + (p.miss ? '<b class="dd-miss">' + p.miss + " buổi</b>" + (p.miss / st.order.length > MAX_MISS ? ' <span class="dd-over">QUÁ 30%</span>' : "") : '<span class="tag tag-lime">ĐỦ</span>') + "</td>" +
+          '<td class="dc-cell">' + (dcOk ? '<button type="button" class="dc-num' + (pt ? "" : " is-zero") + '" data-dch="' + esc(p.mssv) + '" data-ten="' + esc(p.ten) + '" title="Xem lịch sử">' + (pt > 0 ? "+" : "") + pt + '</button><button type="button" class="dc-plus" data-dcp="' + esc(p.mssv) + '" data-ten="' + esc(p.ten) + '" aria-label="Cộng điểm cho ' + esc(p.ten) + '">+</button>' : '<span class="muted">…</span>') + "</td></tr>";
+      }).join("") + "</tbody></table></section></div>";
     bindLop();
   }
   function bindLop() { var sel = document.getElementById("dd-stat-lop"); if (sel) sel.onchange = function () { statLop = sel.value; drawStats(); }; }
   document.getElementById("dd-xls").onclick = function () {
     if (!statAll) { H.toast("Thống kê đang tải, cô chờ chút nhé.", "err"); return; }
     var st = calcStats(), q = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
-    var head = ["STT", "MSSV", "Họ và tên", "Lớp"].concat(st.order.map(function (s, i) { return "Buổi " + (i + 1) + " (" + day(s.t) + " · " + lessonName(s.lesson) + ")"; })).concat(["Số buổi đi học", "Số buổi vắng", "Tổng số buổi"]);
+    var head = ["STT", "MSSV", "Họ và tên", "Lớp"].concat(st.order.map(function (s, i) { return "Buổi " + (i + 1) + " (" + day(s.t) + " · " + lessonName(s.lesson) + ")"; })).concat(["Số buổi đi học", "Số buổi vắng", "Tổng số buổi", "Đi đủ", "Điểm cộng"]);
     var lines = [head.map(q).join(",")].concat(st.plist.map(function (p, i) {
-      return [i + 1, p.mssv, p.ten, p.lop].concat(st.order.map(function (s) { return p.n[s.pin] ? "x" : "vắng"; })).concat([p.count, p.miss, st.order.length]).map(q).join(",");
+      return [i + 1, p.mssv, p.ten, p.lop].concat(st.order.map(function (s) { return p.n[s.pin] ? "x" : "vắng"; })).concat([p.count, p.miss, st.order.length, p.miss ? "" : "Đủ", dcSum(p.mssv)]).map(q).join(",");
     }));
     lines.push(["", "", "Số bạn đi học", ""].concat(st.order.map(function (s) { return Object.keys(s.ids).length; })).map(q).join(","));
     lines.push(["", "", "Số bạn vắng", ""].concat(st.order.map(function (s) { return st.plist.length - Object.keys(s.ids).length; })).map(q).join(","));
+    var ids = {}; st.plist.forEach(function (p) { ids[p.mssv] = 1; });
+    var hist = dcLog.filter(function (x) { return ids[x.mssv] && !/^tmp/.test(x.ma); }).sort(function (a, b) { return a.t - b.t; });
+    if (hist.length) {
+      lines.push(""); lines.push(["", "LỊCH SỬ ĐIỂM CỘNG"].map(q).join(","));
+      lines.push(["", "MSSV", "Họ và tên", "Ngày", "Giờ", "Lý do", "Điểm"].map(q).join(","));
+      hist.forEach(function (x) { lines.push(["", x.mssv, x.ten, day(x.t), hm(x.t), x.ly_do, x.diem].map(q).join(",")); });
+    }
     var blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
     a.download = "thong-ke-diem-danh-" + statCid + (statLop ? "-" + statLop.replace(/[^\w-]/g, "") : "") + "-" + new Date().toISOString().slice(0, 10) + ".csv";
     document.body.appendChild(a); a.click(); a.remove();
   };
+  /* ---- ĐIỂM CỘNG (06/12): nút + cạnh tên ở bảng MỖI BẠN. Mỗi lần cộng = 1 dòng ngày + lý do (tab DIEM_CONG).
+     Sinh viên tự xem điểm của mình ở trang này. Đi học đủ: chỉ hiện ĐỦ, web không tự cộng. ---- */
+  var dcLog = [], dcCid = "", dcOk = false, dcTmp = 0, dcToastT = null;
+  var DC_OPTS = [[1, "PHAT_BIEU", "Phát biểu"], [4, "GAME", "Game · Nhất"], [3, "GAME", "Game · Nhì"], [2, "GAME", "Game · Ba"]];
+  function dcSum(mssv) { return dcLog.reduce(function (n, x) { return x.mssv === mssv ? n + x.diem : n; }, 0); }
+  function dcAdd(mssv, ten, d, loai, lyDo) {
+    var cid = statCid, tmp = { t: Date.now(), mon: cid, lop: statLop || "", mssv: mssv, ten: ten, loai: loai, diem: d, ly_do: lyDo, ma: "tmp" + (++dcTmp) };
+    dcLog.push(tmp); drawStats();
+    var p = gate("dcadd", "&mon=" + encodeURIComponent(cid) + "&lop=" + encodeURIComponent(statLop || "") + "&list=" + encodeURIComponent(JSON.stringify([{ m: mssv, t: ten, d: d, l: loai, r: lyDo }]))).then(function (r) {
+      dcLog = dcLog.filter(function (x) { return x !== tmp; }).concat(r.added || []); if (statCid === cid) drawStats();
+      return r.added || [];
+    }).catch(function (e) {
+      dcLog = dcLog.filter(function (x) { return x !== tmp; }); if (statCid === cid) drawStats();
+      H.toast("Chưa cộng được: " + e.message, "err"); throw e;
+    });
+    dcUndo((d > 0 ? "+" : "") + d + " " + lyDo + " · " + ten, p);
+    return p;
+  }
+  function dcDel(ma) { return gate("dcdel", "&ma=" + encodeURIComponent(ma)).then(function () { dcLog = dcLog.filter(function (x) { return x.ma !== ma; }); drawStats(); }); }
+  function dcUndo(msg, p) {
+    var t = document.getElementById("dc-toast");
+    if (!t) { t = document.createElement("div"); t.id = "dc-toast"; t.className = "dc-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.innerHTML = "<span>" + esc(msg) + '</span><button type="button">HOÀN TÁC</button>'; t.hidden = false;
+    clearTimeout(dcToastT); dcToastT = setTimeout(function () { t.hidden = true; }, 7000);
+    t.querySelector("button").onclick = function () {
+      t.hidden = true;
+      p.then(function (added) { return Promise.all(added.map(function (x) { return dcDel(x.ma); })); })
+        .then(function () { H.toast("Đã hoàn tác", "ok"); }, function (e) { if (e && e.message) H.toast("Chưa hoàn tác được: " + e.message, "err"); });
+    };
+  }
+  function dcPopClose() { var o = document.getElementById("dc-pop"); if (o) o.remove(); document.removeEventListener("mousedown", dcOutside, true); }
+  function dcOutside(e) { var o = document.getElementById("dc-pop"); if (o && !o.contains(e.target) && !e.target.closest("[data-dcp]")) dcPopClose(); }
+  function dcPop(btn) {
+    var open = document.getElementById("dc-pop"), same = open && open.getAttribute("data-for") === btn.getAttribute("data-dcp");
+    dcPopClose(); if (same) return;
+    var mssv = btn.getAttribute("data-dcp"), ten = btn.getAttribute("data-ten"), o = document.createElement("div");
+    o.id = "dc-pop"; o.className = "dc-pop"; o.setAttribute("data-for", mssv);
+    o.innerHTML = '<div class="dc-pop-h">' + esc(ten) + "</div>" + DC_OPTS.map(function (x, i) { return '<button type="button" data-i="' + i + '"><b>+' + x[0] + "</b>" + esc(x[2]) + "</button>"; }).join("");
+    document.body.appendChild(o);
+    var r = btn.getBoundingClientRect(), w = o.offsetWidth, h = o.offsetHeight;
+    var left = Math.max(10, Math.min(window.innerWidth - w - 10, r.right - w)), top = r.bottom + 8;
+    if (top + h > window.innerHeight - 90) top = Math.max(10, r.top - h - 8); // không bị thanh Dock che
+    o.style.left = (left + window.scrollX) + "px"; o.style.top = (top + window.scrollY) + "px";
+    o.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-i]"); if (!b) return;
+      var x = DC_OPTS[Number(b.getAttribute("data-i"))]; dcPopClose();
+      dcAdd(mssv, ten, x[0], x[1], x[2]).catch(function () {});
+    });
+    document.addEventListener("mousedown", dcOutside, true);
+  }
+  function dcHistory(mssv, ten) {
+    var rows = dcLog.filter(function (x) { return x.mssv === mssv; }).sort(function (a, b) { return b.t - a.t; }), sum = dcSum(mssv);
+    var m = H.modal("Điểm cộng · " + ten + " · " + mssv,
+      '<div class="dc-hsum">TỔNG <b>' + (sum > 0 ? "+" : "") + sum + "</b></div>" +
+      '<div class="dc-other"><label><span>CỘNG KHÁC</span><input id="dc-o-d" type="number" min="-20" max="20" step="1" value="1"></label><label class="dc-o-r"><span>LÝ DO</span><input id="dc-o-r" maxlength="60" placeholder="Ví dụ: Đi học đủ cả khóa"></label><button type="button" class="btn btn-lime" id="dc-o-go">CỘNG</button></div>' +
+      (rows.length ? '<table class="dc-htbl"><thead><tr><th>NGÀY</th><th>LÝ DO</th><th>ĐIỂM</th><th></th></tr></thead><tbody>' + rows.map(function (x) {
+        return "<tr><td>" + day(x.t) + " " + hm(x.t) + "</td><td>" + esc(x.ly_do) + '</td><td class="dc-d">' + (x.diem > 0 ? "+" : "") + x.diem + "</td><td>" + (/^tmp/.test(x.ma) ? "" : '<button type="button" class="btn btn-ghost btn-sm" data-del="' + esc(x.ma) + '">XÓA</button>') + "</td></tr>";
+      }).join("") + "</tbody></table>" : '<p class="muted">Chưa có điểm cộng.</p>'));
+    m.querySelector("#dc-o-go").onclick = function () {
+      var d = Math.round(Number(m.querySelector("#dc-o-d").value)), r = m.querySelector("#dc-o-r").value.trim();
+      if (!d || Math.abs(d) > 20) { H.toast("Số điểm từ -20 đến 20", "err"); return; }
+      if (r.length < 2) { H.toast("Cô gõ lý do để sinh viên xem được nhé", "err"); m.querySelector("#dc-o-r").focus(); return; }
+      H.closeModal(); dcAdd(mssv, ten, d, "KHAC", r).catch(function () {});
+    };
+    H.$all("[data-del]", m).forEach(function (b) {
+      b.onclick = function () {
+        b.disabled = true; b.textContent = "…";
+        dcDel(b.getAttribute("data-del")).then(function () { H.toast("Đã xóa", "ok"); dcHistory(mssv, ten); }, function (e) { b.disabled = false; b.textContent = "XÓA"; H.toast("Chưa xóa được: " + e.message, "err"); });
+      };
+    });
+  }
+  statBox.addEventListener("click", function (e) {
+    var p = e.target.closest("[data-dcp]"); if (p) { dcPop(p); return; }
+    var h = e.target.closest("[data-dch]"); if (h) dcHistory(h.getAttribute("data-dch"), h.getAttribute("data-ten"));
+  });
+  window.addEventListener("scroll", dcPopClose, { passive: true });
   setInterval(function () { if (!document.hidden) loadStats(); }, 30000);
   /* XÓA 1 lượt điểm danh (bạn điểm danh xong rồi về). Máy chủ chép dòng sang tab DIEM_DANH_DA_XOA, không mất dấu. */
   listBox.addEventListener("click", function (e) {

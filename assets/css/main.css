@@ -1321,3 +1321,39 @@ details.bt-group[open] > summary.bt-kind { margin-bottom: 12px; }
 .gm-folder .set-wrap .gm-del { width: auto; align-self: flex-start; justify-self: start; margin: 10px 0 0 0; }
 .gm-folder .set-list { margin-bottom: 18px; }
 .gm-folder .gm-add { margin: 4px 0 18px; }
+
+/* ================= ĐIỂM CỘNG (06/12/2026): bảng MỖI BẠN trang Điểm danh ================= */
+.dc-cell { white-space: nowrap; }
+.dc-num { min-width: 52px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(212,255,36,.45); background: transparent; color: var(--lime); font: 800 1.15rem var(--font-body); cursor: pointer; }
+.dc-num.is-zero { color: var(--muted); border-color: rgba(255,255,255,.15); }
+.dc-plus { margin-left: 8px; width: 44px; height: 40px; border-radius: 10px; border: 0; background: var(--lime); color: #030407; font: 800 1.5rem/1 var(--font-body); cursor: pointer; vertical-align: middle; }
+.dc-plus:hover { filter: brightness(1.08); }
+.dc-pop { position: absolute; z-index: 80; display: grid; gap: 8px; padding: 12px; border-radius: 16px; background: #0b1122; border: 2px solid var(--lime); box-shadow: 0 16px 50px rgba(0,0,0,.6); min-width: 250px; }
+.dc-pop-h { font-weight: 800; letter-spacing: .04em; text-transform: uppercase; font-size: 1rem; margin-bottom: 2px; }
+.dc-pop button { text-align: left; padding: 12px 14px; border-radius: 12px; border: 2px solid #2a3a60; background: #121b33; color: #fff; font: 700 1.1rem var(--font-body); letter-spacing: .04em; text-transform: uppercase; cursor: pointer; }
+.dc-pop button:hover { border-color: var(--lime); }
+.dc-pop button b { color: var(--lime); display: inline-block; min-width: 46px; }
+.dc-toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 18px; background: var(--lime); color: #030407; padding: 14px 20px; border-radius: 14px; font-weight: 700; font-size: 1.15rem; letter-spacing: .03em; box-shadow: 0 10px 40px rgba(0,0,0,.5); text-transform: uppercase; }
+.dc-toast[hidden] { display: none; }
+.dc-toast button { background: #030407; color: var(--lime); border: 0; border-radius: 10px; padding: 8px 14px; font: 800 1rem var(--font-body); letter-spacing: .05em; cursor: pointer; }
+.dc-hsum { font-size: 1.2rem; letter-spacing: .05em; margin-bottom: 12px; }
+.dc-hsum b { color: var(--lime); font-size: 1.8rem; margin-left: 8px; }
+.dc-other { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,.04); }
+.dc-other label { display: grid; gap: 4px; font-weight: 700; letter-spacing: .05em; font-size: .95rem; }
+.dc-other input { font: 600 1.1rem var(--font-body); padding: 10px 12px; border-radius: 10px; background: #111a30; color: #fff; border: 1px solid #34466f; }
+.dc-other input[type=number] { width: 90px; }
+.dc-o-r { flex: 1; min-width: 200px; }
+.dc-htbl { width: 100%; border-collapse: collapse; font-size: 1.05rem; }
+.dc-htbl th { text-align: left; color: var(--muted); font-size: .95rem; letter-spacing: .05em; padding: 8px; border-bottom: 2px solid #2a3a60; }
+.dc-htbl td { padding: 9px 8px; border-bottom: 1px solid #1d2846; }
+.dc-htbl td.dc-d { font-weight: 800; color: var(--lime); white-space: nowrap; }
+/* sinh viên: điểm cộng của mình */
+.dc-mine-card { padding: 16px 18px; margin-bottom: 14px; border: 2px solid rgba(21,88,201,.6); border-radius: 16px; background: rgba(255,255,255,.035); }
+.dc-mine-tot { font-size: 2rem; font-weight: 800; color: var(--lime); margin: 4px 0 8px; }
+.dc-mine-tbl { width: 100%; border-collapse: collapse; font-size: 1.05rem; }
+.dc-mine-tbl td { padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.dc-mine-tbl td:last-child { text-align: right; font-weight: 800; white-space: nowrap; }
+.dc-mine-tbl, .dc-htbl { min-width: 0; }
+.dc-mine-tbl td:first-child { width: 58px; color: var(--muted); }
+.dc-htbl th { background: transparent; }
+.dc-htbl td:first-child { white-space: nowrap; color: var(--muted); }
