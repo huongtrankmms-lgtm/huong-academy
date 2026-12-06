@@ -94,7 +94,8 @@
   // Máy giảng viên bấm "Xem như sinh viên": gửi lên như một máy sinh viên mới (không mã giảng viên, không vé)
   // để cô thấy đúng màn hình sinh viên. Góc giảng viên và Trình chiếu luôn dùng quyền giảng viên.
   var PAGE_ID = document.documentElement.getAttribute("data-page") || "";
-  function asStudent() { return PAGE_ID !== "giao-vien" && PAGE_ID !== "present" && !!ls("ha.gv") && ls("ha.asStudent") === "1"; }
+  // màn chiếu game (live.html, thu-live.html) luôn là máy giảng viên: không theo nút "xem như sinh viên"
+  function asStudent() { return !window.HA_FORCE_GV && PAGE_ID !== "giao-vien" && PAGE_ID !== "present" && !!ls("ha.gv") && ls("ha.asStudent") === "1"; }
   function whoPasses() { return asStudent() ? {} : passes(); }
   function who() {
     var q = "&dev=" + encodeURIComponent(device());

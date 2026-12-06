@@ -4,6 +4,7 @@
    Chạy hoàn toàn trên máy này: KHÔNG gọi máy chủ phòng game, KHÔNG ghi điểm / bảng xếp hạng.
    ========================================================= */
 (function () {
+  window.HA_FORCE_GV = true; // màn chiếu: luôn gửi mã giảng viên
   "use strict";
   var H = window.HA, G = window.HA_GAMES, $ = H.$, esc = H.esc;
   var root = $("#pv"), setId = H.param("bo") || "";

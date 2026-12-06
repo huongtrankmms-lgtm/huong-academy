@@ -6,6 +6,7 @@
    Máy chủ (Cổng nội dung: lvnew / lvgo / lvstat) chấm điểm và tính giờ. Kết quả ghi vào tab BANG_XEP_HANG (chế độ "Cả lớp").
    ========================================================= */
 (function () {
+  window.HA_FORCE_GV = true; // màn chiếu: luôn gửi mã giảng viên
   "use strict";
   var H = window.HA, G = window.HA_GAMES, $ = H.$, esc = H.esc;
   var root = $("#lv"), setId = H.param("bo") || "";
@@ -156,7 +157,7 @@
     var n = document.getElementById("lv-net");
     if (fails >= 3) {
       if (!n) { n = document.createElement("div"); n.id = "lv-net"; n.className = "lv-net"; document.body.appendChild(n); }
-      n.textContent = "MẠNG CHẬM, ĐANG THỬ LẠI… " + (e && e.gate ? "(" + e.message + ")" : "");
+      n.textContent = e && e.gate && /Mã giảng viên|sai mã/i.test(e.message) ? "MÁY NÀY CHƯA ĐĂNG NHẬP GÓC GIẢNG VIÊN (" + e.message + "). MỞ GÓC GIẢNG VIÊN, NHẬP MÃ RỒI TẢI LẠI TRANG NÀY." : "MẠNG CHẬM, ĐANG THỬ LẠI… " + (e && e.gate ? "(" + e.message + ")" : "");
     } else if (n) n.remove();
   }
   function pinPill() { return R && R.pin ? '<span class="lv-pill lv-pinpill" title="Sinh viên vào muộn: nhập PIN này">PIN <b>' + R.pin + "</b></span>" : ""; }
