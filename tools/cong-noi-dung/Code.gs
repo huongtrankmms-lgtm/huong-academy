@@ -272,8 +272,11 @@ function unlock_(pin, dev, mssv, ten) {
   if (devHas && devHas !== mssv) return { ok: false, error: 'Máy này đã điểm danh cho MSSV ' + devHas + ' trong buổi này' };
   if (idHas && idHas !== dev) return { ok: false, error: 'MSSV ' + mssv + ' đã điểm danh trên một máy khác' };
   if (!devHas) {
-    writeAttend_(hit.lesson, mssv, ten, pin, dev.slice(0, 8), lop); // ghi xong mới đánh dấu (lỗi thì bấm lại vẫn ghi được)
+    // đánh dấu TRƯỚC khi ghi (06/12/2026): máy gửi lại lần 2 khi lần 1 còn đang xếp hàng sẽ không ghi thêm dòng trùng.
+    // Ghi lỗi thì gỡ dấu để bấm lại vẫn ghi được.
     c.put(byDev, mssv, 21600); c.put(byId, dev, 21600);
+    try { writeAttend_(hit.lesson, mssv, ten, pin, dev.slice(0, 8), lop); }
+    catch (err) { c.remove(byDev); c.remove(byId); throw err; }
   }
   return { ok: true, lesson: hit.lesson, pass: pass, mssv: mssv, ten: ten };
 }
@@ -751,16 +754,19 @@ function setup() {
 }
 
 /* ================= Sao lưu hằng tuần (Chủ nhật 22 giờ) ================= */
-// Tạo bản sao Sheet nội dung (gồm cả tab DIEM_DANH) trong thư mục riêng, giữ 10 bản gần nhất.
+// Tạo bản sao Sheet NỘI DUNG (gồm cả tab DIEM_DANH) và Sheet TRÒ CHƠI (TRO_CHOI + BANG_XEP_HANG, từ 06/12/2026)
+// trong thư mục riêng, mỗi loại giữ 10 bản gần nhất.
 function backupWeekly() {
   var it = DriveApp.getFoldersByName(BACKUP_FOLDER);
   var folder = it.hasNext() ? it.next() : DriveApp.createFolder(BACKUP_FOLDER);
-  var name = 'Sao lưu nội dung ' + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
-  DriveApp.getFileById(CONTENT_SHEET_ID).makeCopy(name, folder);
-  var files = [], fs = folder.getFiles();
-  while (fs.hasNext()) files.push(fs.next());
-  files.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
-  files.slice(10).forEach(function (f) { f.setTrashed(true); });
+  var day = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
+  [['Sao lưu nội dung ', CONTENT_SHEET_ID], ['Sao lưu trò chơi ', GAMES_SHEET_ID]].forEach(function (k) {
+    DriveApp.getFileById(k[1]).makeCopy(k[0] + day, folder);
+    var files = [], fs = folder.getFiles();
+    while (fs.hasNext()) { var f = fs.next(); if (f.getName().indexOf(k[0]) === 0) files.push(f); }
+    files.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+    files.slice(10).forEach(function (f) { f.setTrashed(true); });
+  });
 }
 
 /* =====================================================================

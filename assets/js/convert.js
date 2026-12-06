@@ -15,6 +15,7 @@
 
   /* ---------- đọc bảng (dán từ Excel/Sheets = tab; file CSV = dấu phẩy) ---------- */
   function table(text) {
+    text = String(text || "").replace(/^\ufeff/, "");
     if (/\t/.test(text)) return G_parseTSV(text);
     return window.HA_SHEET._parseCSV(text);
   }
@@ -205,8 +206,11 @@
     if (!name) { H.toast("Cô gõ tên bộ trò chơi trước nhé.", "err"); $("#set-name").focus(); return; }
     if (!rows.length) return;
     btn.disabled = true; btn.textContent = "ĐANG KIỂM TRA…";
+    // file chỉ có 1 bộ: lưu theo tên cô gõ. Nhiều bộ (mỗi dòng 1 tên): giữ tên từng dòng, kiểm tra từng tên.
+    var names = {}; rows.forEach(function (r) { if (r.ten_bo) names[r.ten_bo] = 1; });
+    if (Object.keys(names).length <= 1) { rows.forEach(function (r) { r.ten_bo = name; }); names = {}; names[name] = 1; }
     G.setNames().then(function (have) {
-      if (have[G.slugify(name)]) throw new Error("Tên bộ \"" + name + "\" đã có. Cô đặt tên khác nhé.");
+      Object.keys(names).forEach(function (n) { if (have[G.slugify(n)]) throw new Error("Tên bộ \"" + n + "\" đã có. Cô đặt tên khác nhé."); });
       return G.addRows(rows, function (i, n) { btn.textContent = "ĐANG LƯU " + i + "/" + n + "…"; });
     }).then(function (n) {
       btn.textContent = "✓ ĐÃ LƯU " + n + " CÂU";
@@ -230,7 +234,16 @@
     var f = e.target.files[0]; if (!f) return;
     if (/\.xlsx?$/i.test(f.name)) { H.toast("File Excel: hãy mở file, chọn hết (Cmd+A / Ctrl+A), sao chép rồi dán vào ô bên dưới.", "error"); e.target.value = ""; return; }
     var rd = new FileReader();
-    rd.onload = function () { src.value = String(rd.result || ""); if (!$("#set-name").value) $("#set-name").value = f.name.replace(/\.\w+$/, "").replace(/[_-]+/g, " "); convert(); };
+    rd.onload = function () {
+      src.value = String(rd.result || "");
+      // file bản sao (cột ten_bo, 1 bộ): lấy đúng tên bộ trong file
+      var rows = fromTable(table(src.value), {}), names = {};
+      if (Array.isArray(rows)) rows.forEach(function (r) { if (r.ten_bo) names[r.ten_bo] = 1; });
+      var one = Object.keys(names);
+      if (one.length === 1) $("#set-name").value = one[0];
+      else if (!$("#set-name").value) $("#set-name").value = f.name.replace(/\.\w+$/, "").replace(/[_-]+/g, " ");
+      convert();
+    };
     rd.readAsText(f, "utf-8");
   });
   $("#convert").addEventListener("click", convert);

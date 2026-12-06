@@ -47,6 +47,7 @@
       '<div id="sb-list"></div>' +
       '<button type="button" class="btn btn-ghost sb-add" id="sb-add">＋ THÊM CÂU</button>' +
       '<div class="sb-bar"><span class="sb-st" id="sb-st"></span>' +
+      '<button type="button" class="btn btn-ghost" id="sb-dl">⬇ TẢI BẢN SAO</button>' +
       '<a class="btn btn-ghost" href="thu-live.html?bo=' + encodeURIComponent(id) + '" id="sb-pv">👁 PREVIEW</a>' +
       '<button type="button" class="btn btn-lime" id="sb-save" disabled>💾 LƯU THAY ĐỔI</button></div>';
     $("#sb-name").addEventListener("input", function () { status(); });
@@ -56,6 +57,7 @@
       last.scrollIntoView({ block: "center" }); last.querySelector("textarea").focus();
     });
     $("#sb-save").addEventListener("click", function () { save(); });
+    $("#sb-dl").addEventListener("click", function () { backup(); });
     $("#sb-pv").addEventListener("click", function (e) { if (dirtyCount()) { e.preventDefault(); H.toast("Bấm LƯU THAY ĐỔI trước, rồi xem PREVIEW", "err"); } });
     drawList();
   }
@@ -97,6 +99,24 @@
       });
     });
     el.querySelector(".sb-del").addEventListener("click", function () { del(S.list.indexOf(q)); });
+  }
+  /* TẢI BẢN SAO cả bộ về máy (file .csv đúng mẫu TRO_CHOI).
+     Khôi phục: Games → CHUYỂN ĐỔI → chọn file này → LƯU LÊN WEB. */
+  var COLS = ["ten_bo", "ma_mon", "loai", "cau_hoi", "dap_an_a", "dap_an_b", "dap_an_c", "dap_an_d", "dap_an_dung", "giay", "giai_thich", "hinh", "hien"];
+  function backup() {
+    if (dirtyCount()) { H.toast("Bấm LƯU THAY ĐỔI trước, rồi tải bản sao", "err"); return; }
+    var rows = S.list.filter(function (q) { return q.r && !q.del; });
+    if (!rows.length) return;
+    var cell = function (v) { v = String(v == null ? "" : v); return /[,\n\r"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var csv = "\ufeff" + [COLS.join(",")].concat(rows.map(function (q) {
+      return COLS.map(function (k) { return cell(k === "ten_bo" ? S.name : q.o[k]); }).join(",");
+    })).join("\r\n");
+    var d = new Date(), p = function (n) { return ("0" + n).slice(-2); };
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = id + "-ban-sao-" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + ".csv";
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    H.toast("Đã tải bản sao " + rows.length + " câu về máy", "success");
   }
   function byU(u) { return S.list.filter(function (q) { return q.u === u; })[0]; }
   function countNow() { return S.list.filter(function (q) { return !q.del; }).length; }
