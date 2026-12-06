@@ -1559,8 +1559,8 @@ function lvJoin_(who, p) {
   var pin = lvPin_(p.pin), room = lvRoom_(pin);
   if (room.st === 'end') return { ok: false, error: 'Phòng này đã kết thúc' };
   var ten = cleanName_(p.ten), mssv = cleanId_(p.mssv);
-  if (ten.length < 2) return { ok: false, error: 'Em nhập tên trước nhé' };
-  if (mssv.length < 5) return { ok: false, error: 'Em nhập MSSV (ít nhất 5 ký tự)' };
+  if (ten.length < 2) return { ok: false, error: 'Bạn nhập tên trước nhé' };
+  if (mssv.length < 5) return { ok: false, error: 'Bạn nhập MSSV (ít nhất 5 ký tự)' };
   var roster = roster_();
   if (roster.count) {
     if (!roster.byId[mssv]) return { ok: false, error: 'MSSV ' + mssv + ' không có trong danh sách lớp' };
@@ -1587,11 +1587,15 @@ function lvJoin_(who, p) {
 /* Điện thoại hỏi: phòng đang ở bước nào, em đã trả lời chưa, kết quả câu vừa rồi */
 function lvMe_(p) {
   var pin = lvPin_(p.pin), room = lvRoom_(pin), u = lvPid_(p.u), me = lvGet_('lvu:' + pin + ':' + u);
-  if (!me) return { ok: false, error: 'Em chưa vào phòng này', gone: true };
+  if (!me) return { ok: false, error: 'Bạn chưa vào phòng này', gone: true };
   var now = Date.now(), qi = room.qi, o = { ok: true, st: room.st, qi: qi, n: room.qids.length, score: me.score, ten: me.ten, title: room.title };
   if (qi >= 0 && qi < room.qids.length) {
     o.tf = room.tf[qi]; o.nopt = room.nopt[qi]; o.sec = room.sec[qi];
     o.wait = Math.max(0, room.t0 - now); o.left = Math.max(0, room.ends - now);
+    // điện thoại hiện cả câu hỏi + 4 đáp án (KHÔNG có đáp án đúng); lưu đệm theo phòng/câu để cả lớp hỏi không phải đọc Sheet
+    var qk = 'lvq:' + pin + ':' + qi, qq = lvGet_(qk);
+    if (!qq) { qq = lvQ_(room, qi, false) || { q: '', opts: [] }; lvPut_(qk, { q: qq.q, opts: qq.opts, img: qq.img || '' }); }
+    o.q = qq.q; o.opts = qq.opts; o.img = qq.img || '';
     var a = me.a[qi]; o.done = !!a;
     if (room.st === 'rev' || room.st === 'end') {
       o.res = a ? { k: a[0], ok: !!a[1], gain: a[2] } : { k: -1, ok: false, gain: 0 };
@@ -1603,7 +1607,7 @@ function lvMe_(p) {
 }
 function lvAns_(p) {
   var pin = lvPin_(p.pin), room = lvRoom_(pin), u = lvPid_(p.u), key = 'lvu:' + pin + ':' + u, me = lvGet_(key);
-  if (!me) return { ok: false, error: 'Em chưa vào phòng này', gone: true };
+  if (!me) return { ok: false, error: 'Bạn chưa vào phòng này', gone: true };
   var qi = Number(p.qi), k = Number(p.a), now = Date.now();
   if (room.st !== 'q' || qi !== room.qi) return { ok: false, late: true, error: 'Câu này đã đóng' };
   if (me.a[qi]) return { ok: true, dup: true };

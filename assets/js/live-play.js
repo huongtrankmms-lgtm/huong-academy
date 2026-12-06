@@ -122,14 +122,18 @@
   }
   function readyScreen(d) {
     shown = "q" + d.qi; root.setAttribute("data-mode", "ready");
-    render(top("CÂU " + (d.qi + 1) + " / " + d.n) + '<div class="lv-ready"><small>GET READY</small><b id="lv-rd">' + Math.max(1, Math.ceil((localT0 - Date.now()) / 1000)) + "</b><p>ĐỌC CÂU HỎI TRÊN MÀN CHIẾU</p></div>");
+    render(top("CÂU " + (d.qi + 1) + " / " + d.n) + '<div class="lv-ready' + (d.q ? " has-q" : "") + '"><small>GET READY</small><b id="lv-rd">' + Math.max(1, Math.ceil((localT0 - Date.now()) / 1000)) + "</b>" +
+      (d.q ? '<div class="lv-pq">' + H.rich(d.q) + "</div>" : "<p>ĐỌC CÂU HỎI TRÊN MÀN CHIẾU</p>") + "</div>");
   }
   function tiles(d) {
     shown = "q" + d.qi; root.setAttribute("data-mode", "tiles");
     var n = d.tf ? 2 : Math.max(2, d.nopt || 4);
+    var txt = !d.tf && d.opts && d.opts.length >= n; // máy chủ gửi kèm chữ đáp án (không có đáp án đúng)
     render(top("CÂU " + (d.qi + 1) + " / " + d.n) + '<div class="lv-pbar" id="lv-pbar"><i></i></div>' +
-      '<div class="lv-pg big' + (d.tf ? " tf" : "") + '" id="lv-pg">' + Array.apply(null, { length: n }).map(function (_, k) {
-        return '<button type="button" class="c' + k + '" data-k="' + k + '" aria-label="Đáp án ' + lbl(k, d.tf) + '">' + lbl(k, d.tf) + "</button>";
+      (d.q ? '<div class="lv-pq">' + H.rich(d.q) + "</div>" : "") +
+      '<div class="lv-pg big' + (d.tf ? " tf" : "") + (txt ? " txt" : "") + (d.q ? " has-q" : "") + '" id="lv-pg">' + Array.apply(null, { length: n }).map(function (_, k) {
+        return '<button type="button" class="c' + k + '" data-k="' + k + '" aria-label="Đáp án ' + lbl(k, d.tf) + (txt ? ": " + esc(d.opts[k]) : "") + '">' +
+          (txt ? '<i>' + lbl(k, d.tf) + "</i><span>" + esc(d.opts[k]) + "</span>" : lbl(k, d.tf)) + "</button>";
       }).join("") + "</div>");
     var pg = $("#lv-pg");
     function hit(e) { var b = e.target.closest("button[data-k]"); if (!b) return; e.preventDefault(); send(d.qi, Number(b.getAttribute("data-k"))); }

@@ -281,3 +281,20 @@ body.lv .pv-root { min-height: 100vh; display: flex; flex-direction: column; bac
 .pv-ph .lv-sent, .pv-ph .lv-ready, .pv-ph .lv-center { min-height: 600px; }
 @media (max-width: 1100px) { .pv-stage { flex-direction: column; } .pv-host-slot { width: 94vw; height: calc(94vw * 9 / 16); } .pv-host { zoom: .94; } }
 .pv-root a.lv-btn, .pv-root a.lv-pill { text-decoration: none; }
+/* phòng chờ: số người to + đủ tên (40+ người) */
+.lv-pcount { display: flex; align-items: baseline; gap: 12px; justify-content: center; margin-top: 6px; }
+.lv-pcount b { font: 900 clamp(3rem, 6vw, 6rem)/1 var(--font-body); color: var(--lime); }
+.lv-pcount small { font: 800 clamp(1rem, 1.6vw, 1.6rem) var(--font-head); letter-spacing: .14em; color: #9fb0d0; }
+.lv-lobby .lv-names { max-height: none; overflow: visible; gap: 8px; margin-top: 12px; max-width: 1500px; }
+.lv-lobby .lv-names span { font-size: clamp(1.05rem, 1.6vw, 1.75rem); padding: .4em .9em; }
+.lv-lobby { overflow-y: auto; }
+/* điện thoại hiện cả câu hỏi + chữ đáp án (06/12) */
+.lv-pq { background: #fff; color: #0b1020; border-radius: 14px; padding: 12px 14px; margin-top: 10px; font: 800 clamp(1.05rem, 4.6vw, 1.3rem)/1.3 var(--font-body); text-align: center; overflow-wrap: anywhere; }
+.lv-ready.has-q { gap: 10px; }
+.lv-ready.has-q b { font-size: clamp(5rem, 28vw, 8rem); }
+.lv-ready.has-q .lv-pq { align-self: stretch; }
+.lv-pg.big.has-q { height: auto; min-height: 46dvh; }
+.lv-pg.big.txt button { font-size: clamp(1rem, 4.4vw, 1.25rem); line-height: 1.25; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px 10px; text-align: center; overflow-wrap: anywhere; }
+.lv-pg.big.txt button i { font: 900 clamp(1.4rem, 6vw, 2rem)/1 var(--font-head); font-style: normal; opacity: .9; }
+.lv-pg.big.txt button span { display: block; font-weight: 800; }
+.pv-ph .lv-pg.big.has-q { height: auto; min-height: 520px; }

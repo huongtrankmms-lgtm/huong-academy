@@ -69,12 +69,13 @@
     tick();
   }
   function phReady() {
-    $("#pv-ph").innerHTML = phTop("CÂU " + (P.qi + 1) + " / " + set.questions.length) + '<div class="lv-ready"><small>GET READY</small><b id="pv-rd">3</b><p>ĐỌC CÂU HỎI TRÊN MÀN CHIẾU</p></div>';
+    $("#pv-ph").innerHTML = phTop("CÂU " + (P.qi + 1) + " / " + set.questions.length) + '<div class="lv-ready has-q"><small>GET READY</small><b id="pv-rd">3</b><div class="lv-pq">' + H.rich(set.questions[P.qi].q) + "</div></div>";
   }
   function phTiles() {
     var q = set.questions[P.qi], tf = q.type === "tf";
     $("#pv-ph").innerHTML = phTop("CÂU " + (P.qi + 1) + " / " + set.questions.length) + '<div class="lv-pbar" id="pv-pbar"><i></i></div>' +
-      '<div class="lv-pg big' + (tf ? " tf" : "") + '" id="pv-pg">' + q.options.map(function (_, k) { return '<button type="button" class="c' + k + '" data-k="' + k + '">' + lbl(k, tf) + "</button>"; }).join("") + "</div>";
+      '<div class="lv-pq">' + H.rich(q.q) + "</div>" +
+      '<div class="lv-pg big has-q' + (tf ? " tf" : " txt") + '" id="pv-pg">' + q.options.map(function (o, k) { return '<button type="button" class="c' + k + '" data-k="' + k + '">' + (tf ? lbl(k, tf) : "<i>" + lbl(k, tf) + "</i><span>" + esc(o) + "</span>") + "</button>"; }).join("") + "</div>";
     var pg = $("#pv-pg");
     function hit(e) { var b = e.target.closest("button[data-k]"); if (!b) return; e.preventDefault(); answer(Number(b.getAttribute("data-k"))); }
     pg.addEventListener("pointerdown", hit); pg.addEventListener("click", hit);

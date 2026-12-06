@@ -141,7 +141,7 @@
   function poll() {
     clearTimeout(pollT);
     if (!R || R.st === "end") return;
-    var wait = R.st === "q" ? 1200 : R.st === "lobby" ? 2000 : 4000;
+    var wait = R.st === "q" ? 1200 : R.st === "lobby" ? 1000 : 4000;
     pollT = setTimeout(function () {
       if (busy) return poll();
       gate("lvstat", q_({ pin: R.pin }), 1).then(function (d) { if (!busy) apply(d); }).catch(function () {}).then(poll);
@@ -164,7 +164,7 @@
   }
   function go(act) {
     if (busy || !R) return; busy = true;
-    var btn = $("#lv-next"); if (btn) { btn.disabled = true; btn.textContent = "• • •"; }
+    var btn = $("#lv-next"), btnTx = btn ? btn.textContent : ""; if (btn) { btn.disabled = true; btn.textContent = "• • •"; }
     clearTimeout(pollT);
     // bấm là đổi màn ngay (chờ máy chủ phía sau), không để màn hình đứng yên
     if ((act === "next" || act === "start") && R.n) {
@@ -173,7 +173,7 @@
       render('<div class="lv-splash"><small>CÂU</small><b>' + nq + '</b><i>/ ' + R.n + '</i><div class="lv-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>');
     }
     return gate("lvgo", q_({ pin: R.pin, act: act }), 2).then(function (d) { busy = false; apply(d); poll(); })
-      .catch(function (e) { busy = false; if (shown === "splash") { shown = ""; apply(R); } else if (btn) btn.disabled = false; H.toast("Mạng chậm: " + (e.message || "thử lại"), "err"); poll(); });
+      .catch(function (e) { busy = false; if (shown === "splash") { shown = ""; apply(R); } else if (btn) { btn.disabled = false; btn.textContent = btnTx; } H.toast("Mạng chậm: " + (e.message || "thử lại"), "err"); poll(); });
   }
 
   /* ---------- 1) phòng chờ ---------- */
@@ -185,19 +185,19 @@
       '<div class="lv-bpin"><small>GAME PIN</small><b class="lv-pin">' + R.pin + "</b></div>" +
       '<div class="lv-qr">' + qrSVG(url) + "</div></div>" +
       '<div class="lv-lobby"><div class="lv-title">' + esc(R.title) + '</div><div class="lv-kicker">' + R.n + " CÂU · QUÉT QR HOẶC NHẬP GAME PIN</div>" +
-      '<div class="lv-wait" id="lv-wait">WAITING FOR PLAYERS…</div><div class="lv-names" id="lv-names"></div></div>' +
+      '<div class="lv-pcount"><b id="lv-pnum">' + R.players + '</b><small>PLAYERS</small></div><div class="lv-wait" id="lv-wait">WAITING FOR PLAYERS…</div><div class="lv-names" id="lv-names"></div></div>' +
       '<div class="lv-foot"><button type="button" class="lv-btn ghost" data-act="huy">END</button><button type="button" class="lv-btn" id="lv-next">LET’S GO ▶</button></div>');
     lobbyNames(null);
     $("#lv-next").addEventListener("click", function () { if (!R.players && !window.confirm("Chưa có sinh viên nào vào phòng. Vẫn bắt đầu?")) return; Mu.fx("go"); go("start"); });
   }
   function lobbyNames(was) {
     var box = $("#lv-names"), c = $("#lv-count"); if (!box) return;
-    if (c) c.textContent = R.players + " PLAYERS"; var wt = $("#lv-wait"); if (wt) wt.hidden = R.players > 0;
+    if (c) c.textContent = R.players + " PLAYERS"; var pn = $("#lv-pnum"); if (pn) pn.textContent = R.players; var wt = $("#lv-wait"); if (wt) wt.hidden = R.players > 0;
     var names = R.names || [], before = was && was.names ? was.names.length : 0;
     if (names.length > before && before) Mu.fx("join");
     // chỉ thêm tên mới (tên cũ đứng yên, không nháy lại)
     var have = {}; H.$all("span[data-n]", box).forEach(function (sp) { have[sp.getAttribute("data-n")] = sp; });
-    var show = names.slice(-24), keep = {};
+    var show = names.slice(-60), keep = {};
     show.forEach(function (n) {
       var key = String(n); keep[key] = 1;
       if (!have[key]) { var sp = document.createElement("span"); sp.setAttribute("data-n", key); var w = key.split(" "), av = /^[^\wÀ-ỹ]+$/.test(w[0]) && w.length > 1 ? w.shift() + " " : ""; sp.textContent = av + w.slice(-2).join(" "); box.insertBefore(sp, $("#lv-more")); }
