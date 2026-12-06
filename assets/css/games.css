@@ -251,3 +251,6 @@ body.pseudo-full .stage { position: fixed; inset: 0; z-index: 90; border-radius:
 .sb-tfo:has(input:checked) { background: rgba(212,255,36,.18); outline: 2px solid var(--lime); }
 .sb-st.err { color: #ff8a8a; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sb-del.sure { background: #ff5a5a !important; color: #fff !important; border-color: #ff5a5a !important; }
+.sb-count { color: var(--lime); white-space: nowrap; }
+.sb-q.sb-gone { padding: 14px 22px; opacity: .55; font: 800 1.1rem var(--font-body); letter-spacing: .05em; border-style: dashed; }
+.sb-q.sb-gone b { color: #ff8a8a; }

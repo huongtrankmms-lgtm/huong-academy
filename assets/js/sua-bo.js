@@ -7,7 +7,7 @@
   var H = window.HA, G = window.HA_GAMES, $ = H.$, esc = H.esc;
   var box = $("#ed"), id = H.param("bo") || "";
   var KEYS = ["a", "b", "c", "d"], LET = ["A", "B", "C", "D"];
-  var S = { head: [], list: [], name: "", base: {}, busy: false };
+  var S = { head: [], list: [], name: "", base: {}, busy: false, uid: 0 };
 
   function adm(op, body) {
     body = body || {}; body.op = op; body.tab = "TRO_CHOI";
@@ -49,7 +49,7 @@
       '<div class="sb-bar"><span class="sb-st" id="sb-st"></span>' +
       '<a class="btn btn-ghost" href="thu-live.html?bo=' + encodeURIComponent(id) + '" id="sb-pv">👁 PREVIEW</a>' +
       '<button type="button" class="btn btn-lime" id="sb-save" disabled>💾 LƯU THAY ĐỔI</button></div>';
-    $("#sb-name").addEventListener("input", status);
+    $("#sb-name").addEventListener("input", function () { status(); });
     $("#sb-add").addEventListener("click", function () {
       S.list.push({ r: 0, h: "", o: { cau_hoi: "", dap_an_a: "", dap_an_b: "", dap_an_c: "", dap_an_d: "", dap_an_dung: "A", giai_thich: "" }, tf: false, dirty: true });
       drawList(); var all = H.$all(".sb-q", box), last = all[all.length - 1];
@@ -72,7 +72,9 @@
       : KEYS.map(function (k, j) {
           return '<label class="sb-opt c' + j + '"><input type="radio" name="' + n + '" value="' + LET[j] + '"' + (ok.toUpperCase() === LET[j] ? " checked" : "") + ' title="Chọn làm đáp án đúng">' +
             '<i>' + LET[j] + '</i><input type="text" class="sb-o" data-k="' + k + '" value="' + esc(o["dap_an_" + k] || "") + '" placeholder="' + (j < 2 ? "Đáp án " + LET[j] : "Đáp án " + LET[j] + " (có thể bỏ trống)") + '"></label>'; }).join("");
-    return '<div class="sb-q' + (q.dirty ? " dirty" : "") + '" data-i="' + i + '">' +
+    if (!q.u) q.u = ++S.uid;
+    if (q.del) return '<div class="sb-q sb-gone" data-i="' + i + '" data-u="' + q.u + '"><b>CÂU ' + (i + 1) + "</b> · ĐANG XÓA…</div>";
+    return '<div class="sb-q' + (q.dirty ? " dirty" : "") + '" data-i="' + i + '" data-u="' + q.u + '">' +
       '<div class="sb-qh"><b>CÂU ' + (i + 1) + '</b>' +
       '<span class="sb-type" role="group"><button type="button" data-tf="0" aria-pressed="' + !q.tf + '">4 ĐÁP ÁN</button><button type="button" data-tf="1" aria-pressed="' + q.tf + '">ĐÚNG / SAI</button></span>' +
       '<span class="sb-sp"></span><button type="button" class="btn btn-ghost btn-sm sb-del">🗑 XÓA CÂU</button></div>' +
@@ -81,7 +83,8 @@
       '<label class="ql-field"><span>GIẢI THÍCH (KHÔNG BẮT BUỘC)</span><textarea rows="2" class="sb-exp">' + esc(o.giai_thich || "") + "</textarea></label></div>";
   }
   function wire(el) {
-    var i = +el.getAttribute("data-i"), q = S.list[i];
+    var u = +el.getAttribute("data-u"), q = byU(u);
+    if (!q || q.del) return;
     function mark() { q.dirty = true; el.classList.add("dirty"); status(); }
     el.querySelector(".sb-text").addEventListener("input", function () { q.o.cau_hoi = this.value; mark(); });
     el.querySelector(".sb-exp").addEventListener("input", function () { q.o.giai_thich = this.value; mark(); });
@@ -93,15 +96,22 @@
         q.tf = tf; q.o.dap_an_dung = tf ? "Đúng" : "A"; q.dirty = true; drawList();
       });
     });
-    el.querySelector(".sb-del").addEventListener("click", function () { del(i); });
+    el.querySelector(".sb-del").addEventListener("click", function () { del(S.list.indexOf(q)); });
   }
-  function dirtyCount() { return S.list.filter(function (q) { return q.dirty; }).length + (nameNow() !== S.name ? 1 : 0); }
+  function byU(u) { return S.list.filter(function (q) { return q.u === u; })[0]; }
+  function countNow() { return S.list.filter(function (q) { return !q.del; }).length; }
+  function title() {
+    var t = $("#sb-title"), n = nameNow() || S.name, c = countNow();
+    if (t) t.innerHTML = esc(n) + ' <span class="sb-count">· ' + c + " CÂU</span>";
+  }
+  function dirtyCount() { return S.list.filter(function (q) { return q.dirty && !q.del; }).length + (nameNow() !== S.name ? 1 : 0); }
   function nameNow() { var n = $("#sb-name"); return n ? n.value.replace(/\s+/g, " ").trim() : S.name; }
   function status(msg) {
     var n = dirtyCount(), b = $("#sb-save"), st = $("#sb-st"); if (!b) return;
     st.classList.remove("err");
     b.disabled = S.busy || !n;
-    st.textContent = msg || (n ? n + " THAY ĐỔI CHƯA LƯU" : S.list.length + " CÂU · ĐÃ LƯU");
+    st.textContent = msg || (n ? n + " THAY ĐỔI CHƯA LƯU" : countNow() + " CÂU · ĐÃ LƯU");
+    title();
     st.classList.toggle("warn", !!n && !msg);
   }
   window.addEventListener("beforeunload", function (e) { if (dirtyCount()) { e.preventDefault(); e.returnValue = ""; } });
@@ -152,14 +162,15 @@
   // trả về Promise: true = đã lưu xong (hoặc không có gì để lưu)
   function save() {
     if (S.busy) return Promise.resolve(false);
+    if (S.delBusy) return new Promise(function (ok) { setTimeout(function () { ok(save()); }, 400); });
     var nm = nameNow();
     if (nm.length < 2) { H.toast("Bộ cần có tên", "err"); $("#sb-name").focus(); return Promise.resolve(false); }
     for (var i = 0; i < S.list.length; i++) {
-      var e = S.list[i].dirty || !S.list[i].r ? check(S.list[i], i) : "";
+      var e = !S.list[i].del && (S.list[i].dirty || !S.list[i].r) ? check(S.list[i], i) : "";
       if (e) { H.toast(e, "err"); status("⚠️ " + e.toUpperCase()); var el = box.querySelector('.sb-q[data-i="' + i + '"]'); if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("bad"); } return Promise.resolve(false); }
     }
     var rename = nm !== S.name ? nm : "";
-    var todo = S.list.filter(function (q) { return q.dirty || rename; });
+    var todo = S.list.filter(function (q) { return !q.del && (q.dirty || rename); });
     if (!todo.length) return Promise.resolve(true);
     todo.sort(function (a, b) { return (a.r ? 0 : 1) - (b.r ? 0 : 1); }); // sửa trước, thêm mới sau
     var k = 0;
@@ -180,33 +191,45 @@
     }).then(function () {
       S.busy = false; G.reset(); dropCache();
       if (rename) { S.name = rename; id = G.slugify(rename); history.replaceState(null, "", "sua-bo.html?bo=" + encodeURIComponent(id)); }
-      H.toast("✓ Đã lưu " + k + " câu"); draw(); status("✓ ĐÃ LƯU " + k + " CÂU · " + S.list.length + " CÂU");
+      H.toast("✓ Đã lưu " + k + " câu"); draw(); status("✓ ĐÃ LƯU " + k + " CÂU · " + countNow() + " CÂU");
       return true;
     }).catch(function (er) { S.busy = false; drawList(); fail(er, "LƯU"); return false; });
   }
   function dropCache() { try { if (window.HA_OFFLINE && window.HA_OFFLINE.drop) window.HA_OFFLINE.drop("games"); } catch (e) {} }
+  /* XÓA: bấm 1 lần là xóa (vào THÙNG RÁC, khôi phục được). Bấm nhiều câu liền nhau: xếp hàng, xóa lần lượt. */
   function del(i) {
     var q = S.list[i];
-    if (S.busy) return;
+    if (!q || q.del) return;
     if (!q.r) { S.list.splice(i, 1); drawList(); return; }
-    if (S.list.filter(function (x) { return x.r; }).length <= 1) { H.toast("Bộ phải còn ít nhất 1 câu. Muốn bỏ cả bộ thì dùng GỠ BỘ.", "err"); return; }
-    // bấm 2 lần (không dùng hộp thoại của trình duyệt — có máy chặn hộp thoại)
-    var btn = box.querySelector('.sb-q[data-i="' + i + '"] .sb-del');
-    if (btn && !btn.classList.contains("sure")) {
-      btn.classList.add("sure"); btn.textContent = "BẤM LẦN NỮA ĐỂ XÓA";
-      setTimeout(function () { if (btn.isConnected) { btn.classList.remove("sure"); btn.textContent = "🗑 XÓA CÂU"; } }, 5000);
+    if (S.list.filter(function (x) { return x.r && !x.del; }).length <= 1) { H.toast("Bộ phải còn ít nhất 1 câu. Muốn bỏ cả bộ thì dùng GỠ BỘ.", "err"); return; }
+    q.del = true;
+    var el = box.querySelector('.sb-q[data-u="' + q.u + '"]');
+    if (el) { el.outerHTML = card(q, i); }
+    status(); pump();
+  }
+  function pump() {
+    if (S.delBusy) return;
+    if (S.busy) { setTimeout(pump, 400); return; }
+    var q = S.list.filter(function (x) { return x.del && !x.gone; })[0];
+    if (!q) {
+      var n = S.list.filter(function (x) { return x.gone; }).length;
+      if (n) { S.list = S.list.filter(function (x) { return !x.gone; }); G.reset(); dropCache(); drawList(); H.toast("✓ Đã xóa " + n + " câu"); status("✓ ĐÃ XÓA " + n + " CÂU · " + countNow() + " CÂU"); }
       return;
     }
-    // còn thay đổi chưa lưu ở câu khác → tự lưu trước rồi mới xóa
-    (dirtyCount() ? save() : Promise.resolve(true)).then(function (ok) {
-      if (!ok) return;
-      S.busy = true; status("ĐANG XÓA…");
-      return fresh().then(function (rows) {
-        locate(rows, {})(q);
-        return adm("admdel", { r: q.r, h: q.h });
-      }).then(function () { S.busy = false; G.reset(); dropCache(); H.toast("✓ Đã xóa câu " + (i + 1)); load(); })
-        .catch(function (er) { fail(er, "XÓA"); });
-    });
+    // còn chữ sửa dở ở câu khác → lưu trước, rồi xóa
+    if (dirtyCount()) { save().then(function (ok) { if (ok) pump(); else { S.list.forEach(function (x) { if (x.del && !x.gone) x.del = false; }); drawList(); } }); return; }
+    S.delBusy = true; status("ĐANG XÓA…");
+    fresh().then(function (rows) {
+      var used = {}; S.list.forEach(function (x) { if (x.gone) used[x.r] = 1; });
+      locate(rows, {})(q);
+      return adm("admdel", { r: q.r, h: q.h });
+    }).then(function () { q.gone = true; S.delBusy = false; pump(); })
+      .catch(function (er) {
+        S.delBusy = false;
+        S.list.forEach(function (x) { if (x.del && !x.gone) x.del = false; });
+        S.list = S.list.filter(function (x) { return !x.gone; });
+        drawList(); fail(er, "XÓA");
+      });
   }
 
   load();
