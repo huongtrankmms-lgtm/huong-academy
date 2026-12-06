@@ -96,11 +96,11 @@
   G.find(setId).then(function (set) {
     H.done(root);
     if (!G.isTeacher()) {
-      render('<div class="lv-center"><div class="lv-title">PHÒNG GAME CẢ LỚP</div><p class="lv-muted lv-H" style="font-size:1.3rem">Trang này dành cho máy giảng viên.</p><a class="lv-btn" href="vao.html">EM VÀO PHÒNG GAME</a></div>');
+      render('<div class="lv-center"><div class="lv-title">LIVE GAME</div><p class="lv-muted lv-H" style="font-size:1.3rem">Trang này dành cho máy giảng viên.</p><a class="lv-btn" href="vao.html">JOIN GAME</a></div>');
       return;
     }
     if (!set) { render('<div class="lv-center"><div class="lv-title">KHÔNG TÌM THẤY BỘ CÂU HỎI</div><a class="lv-btn" href="index.html">VỀ GAMES</a></div>'); return; }
-    document.title = set.title + " · Chơi cả lớp · HUONG ACADEMY";
+    document.title = set.title + " · Live · HUONG ACADEMY";
     // lỡ tải lại trang giữa chừng: quay lại đúng phòng đang chơi
     var old = null; try { old = JSON.parse(sessionStorage.getItem("ha.lvRoom") || "null"); } catch (x) {}
     if (old && old.bo === set.id && old.pin) {
@@ -119,12 +119,12 @@
     var cur = H.store.get("quizSec", "0");
     var opts = [["0", "THEO BỘ CÂU HỎI (TRỐNG = 20 GIÂY)"], ["10", "10 GIÂY"], ["15", "15 GIÂY"], ["20", "20 GIÂY"], ["30", "30 GIÂY"], ["45", "45 GIÂY"], ["60", "60 GIÂY"]];
     render('<div class="lv-top"><a class="lv-pill" href="index.html">← GAMES</a><span class="lv-sp"></span>' + fullBtn() + "</div>" +
-      '<div class="lv-center" style="gap:22px"><div class="lv-kicker">CHƠI CẢ LỚP · ' + set.questions.length + " CÂU</div>" +
+      '<div class="lv-center" style="gap:22px"><div class="lv-kicker">LIVE · ' + set.questions.length + " CÂU</div>" +
       '<div class="lv-title" style="text-align:center">' + esc(set.title) + "</div>" +
       '<label class="lv-H lv-muted" for="lv-sec" style="font-size:1.3rem">⏱ GIÂY MỖI CÂU</label>' +
       '<select id="lv-sec" class="input" style="width:auto;font-size:1.3rem;padding:12px 16px">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>" +
       '<label class="switch" style="font-size:1.2rem"><input type="checkbox" id="lv-mix" checked> TRỘN THỨ TỰ CÂU</label>' +
-      '<button class="lv-btn" type="button" id="lv-open">MỞ PHÒNG ▶</button><p class="lv-err" id="lv-err"></p></div>');
+      '<button class="lv-btn" type="button" id="lv-open">START ▶</button><p class="lv-err" id="lv-err"></p></div>');
     $("#lv-open").addEventListener("click", function () {
       var b = this, sec = $("#lv-sec").value; H.store.set("quizSec", sec); Mu.unlock();
       b.disabled = true; b.textContent = "ĐANG MỞ PHÒNG…";
@@ -133,7 +133,7 @@
         try { sessionStorage.setItem("ha.lvRoom", JSON.stringify({ pin: d.pin, bo: set.id })); } catch (x) {}
         R = { pin: d.pin, st: "lobby", title: d.title, n: d.n, players: 0, names: [] };
         lobby(); poll();
-      }).catch(function (e) { b.disabled = false; b.textContent = "MỞ PHÒNG ▶"; $("#lv-err").textContent = e.message || "Mạng chậm, thử lại"; });
+      }).catch(function (e) { b.disabled = false; b.textContent = "START ▶"; $("#lv-err").textContent = e.message || "Mạng chậm, thử lại"; });
     });
   }
 
@@ -153,7 +153,7 @@
     if (d.st === "q") {
       if (shown !== "q" + d.qi) question(d);
       else {
-        var a = $("#lv-answered"); if (a) a.textContent = d.answered + " / " + d.players + " ĐÃ TRẢ LỜI";
+        var a = $("#lv-answered"); if (a) a.textContent = d.answered + " / " + d.players + " ĐÃ TRẢ LỜI"; var ac = $("#lv-acount"); if (ac) ac.textContent = d.answered;
         // cả lớp đã trả lời: hiện đáp án luôn, không chờ hết giờ
         if (d.players > 0 && d.answered >= d.players && Date.now() >= local.t0) go("rev");
       }
@@ -174,21 +174,19 @@
   function lobby() {
     shown = "lobby"; Mu.start("lobby");
     var url = playURL(R.pin);
-    render('<div class="lv-top"><span class="lv-pill">' + esc(R.title) + '</span><span class="lv-sp"></span><span class="lv-pill l" id="lv-count">' + R.players + " SINH VIÊN ĐÃ VÀO</span>" + musicBtn() + fullBtn() + "</div>" +
-      '<div class="lv-lobby"><div class="l"><div class="lv-kicker">GAME TRẮC NGHIỆM · ' + R.n + " CÂU</div>" +
-      '<div class="lv-title">' + esc(R.title) + "</div>" +
-      '<div class="lv-kicker" style="color:#fff">QUÉT MÃ QR HOẶC VÀO TRANG GAMES → NHẬP MÃ PHÒNG</div>' +
-      '<div class="lv-pin">' + R.pin.slice(0, 3) + " " + R.pin.slice(3) + "</div>" +
-      '<div class="lv-link">' + esc(url.replace(/^https?:\/\//, "")) + "</div>" +
-      '<div class="lv-names" id="lv-names"></div></div>' +
+    render('<div class="lv-top"><span class="lv-pill">' + esc(R.title) + '</span><span class="lv-sp"></span><span class="lv-pill l" id="lv-count">' + R.players + " PLAYERS</span>" + musicBtn() + fullBtn() + "</div>" +
+      '<div class="lv-banner"><div class="lv-bjoin"><small>JOIN AT</small><b>' + esc(url.replace(/^https?:\/\//, "").replace(/\?pin=\d+$/, "")) + "</b></div>" +
+      '<div class="lv-bpin"><small>GAME PIN</small><b class="lv-pin">' + R.pin.slice(0, 3) + " " + R.pin.slice(3) + "</b></div>" +
       '<div class="lv-qr">' + qrSVG(url) + "</div></div>" +
-      '<div class="lv-foot"><button type="button" class="lv-btn ghost" data-act="huy">HỦY PHÒNG</button><button type="button" class="lv-btn" id="lv-next">BẮT ĐẦU ▶</button></div>');
+      '<div class="lv-lobby"><div class="lv-title">' + esc(R.title) + '</div><div class="lv-kicker">' + R.n + " CÂU · QUÉT QR HOẶC NHẬP GAME PIN</div>" +
+      '<div class="lv-names" id="lv-names"></div></div>' +
+      '<div class="lv-foot"><button type="button" class="lv-btn ghost" data-act="huy">HỦY PHÒNG</button><button type="button" class="lv-btn" id="lv-next">LET'S GO ▶</button></div>');
     lobbyNames(null);
     $("#lv-next").addEventListener("click", function () { if (!R.players && !window.confirm("Chưa có sinh viên nào vào phòng. Vẫn bắt đầu?")) return; Mu.fx("go"); go("start"); });
   }
   function lobbyNames(was) {
     var box = $("#lv-names"), c = $("#lv-count"); if (!box) return;
-    if (c) c.textContent = R.players + " SINH VIÊN ĐÃ VÀO";
+    if (c) c.textContent = R.players + " PLAYERS";
     var names = R.names || [], before = was && was.names ? was.names.length : 0;
     if (names.length > before && before) Mu.fx("join");
     // chỉ thêm tên mới (tên cũ đứng yên, không nháy lại)
@@ -209,9 +207,11 @@
     local.t0 = Date.now() + (d.wait || 0); local.ends = local.t0 + d.sec * 1000; // giờ theo máy chủ, quy về đồng hồ máy này
     var q = d.q || { q: "(Câu hỏi vừa bị sửa)", opts: [] }, tf = q.tf;
     render('<div class="lv-top"><span class="lv-pill">CÂU ' + (d.qi + 1) + " / " + d.n + '</span><span class="lv-sp"></span><span class="lv-pill l" id="lv-answered">' + (d.answered || 0) + " / " + d.players + " ĐÃ TRẢ LỜI</span>" + musicBtn() + fullBtn() + "</div>" +
+      '<div class="lv-q">' + H.rich(q.q) + "</div>" +
       '<div class="lv-bar" id="lv-bar"><i></i></div>' +
-      '<div class="lv-qrow"><div class="lv-clock ready" id="lv-clock"><b>SẴN SÀNG</b></div><div class="lv-q">' + H.rich(q.q) + "</div>" +
-      (q.img ? '<img class="lv-q-img" src="' + esc(imgUrl(q.img)) + '" alt="Hình minh họa" referrerpolicy="no-referrer">' : "") + "</div>" +
+      '<div class="lv-qrow"><div class="lv-clock ready" id="lv-clock"><b>READY</b></div>' +
+      '<div class="lv-mid">' + (q.img ? '<img class="lv-q-img" src="' + esc(imgUrl(q.img)) + '" alt="Hình minh họa" referrerpolicy="no-referrer">' : '<div class="lv-logo">HUONG<i>ACADEMY</i></div>') + "</div>" +
+      '<div class="lv-cnt"><b id="lv-acount">' + (d.answered || 0) + '</b><small>ANSWERS</small></div></div>' +
       '<div class="lv-ans hide" id="lv-ans">' + q.opts.map(function (o, k) {
         return '<div class="lv-t c' + k + '"><span class="k">' + (tf ? (k ? "S" : "Đ") : KEYS[k]) + '</span><span class="tx">' + esc(o) + "</span></div>";
       }).join("") + "</div>" +
@@ -255,7 +255,7 @@
       '<div class="lv-ok-line">' + pct + "% CẢ LỚP TRẢ LỜI ĐÚNG</div>" +
       (q.explain ? '<div class="lv-explain">' + H.rich(q.explain) + "</div>" : "") + "</div>" +
       '<div class="lv-board"><h3>TOP 5 SAU CÂU ' + (d.qi + 1) + "</h3>" + board(d.top || []) + "</div></div>" +
-      '<div class="lv-foot"><button type="button" class="lv-btn" id="lv-next">' + (last ? "XEM BỤC VINH DANH 🏆" : "CÂU TIẾP ▶") + "</button></div>");
+      '<div class="lv-foot"><button type="button" class="lv-btn" id="lv-next">' + (last ? "XEM BỤC VINH DANH 🏆" : "NEXT ▶") + "</button></div>");
     setTimeout(function () { H.$all(".lv-dr .f", root).forEach(function (f) { f.style.width = f.getAttribute("data-w"); }); }, 60);
     $("#lv-next").addEventListener("click", function () { go(last ? "end" : "next"); });
     $("#lv-next").focus({ preventScroll: true });

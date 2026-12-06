@@ -28,12 +28,12 @@
     var saved = null; try { saved = JSON.parse(sessionStorage.getItem("ha.lvMe") || "null"); } catch (e) {}
     var pin = (H.param("pin") || (saved && saved.pin) || "").replace(/\D/g, "").slice(0, 6);
     shown = "join";
-    render(top() + '<div class="lv-title" style="text-align:center;font-size:2rem;margin:26px 0 0">VÀO PHÒNG GAME</div>' +
+    render(top() + '<div class="lv-title" style="text-align:center;font-size:2rem;margin:26px 0 0">JOIN GAME</div>' +
       '<form class="lv-form" id="lv-form" autocomplete="off">' +
-      '<label for="f-pin">MÃ PHÒNG (6 SỐ TRÊN MÀN CHIẾU)</label><input id="f-pin" class="pin" inputmode="numeric" maxlength="7" placeholder="000 000" value="' + esc(pin) + '">' +
+      '<label for="f-pin">GAME PIN (6 SỐ TRÊN MÀN CHIẾU)</label><input id="f-pin" class="pin" inputmode="numeric" maxlength="7" placeholder="000 000" value="' + esc(pin) + '">' +
       '<label for="f-ten">TÊN CỦA EM</label><input id="f-ten" maxlength="40" autocomplete="name" placeholder="VD: Nguyễn Thị Lan" value="' + esc(H.store.get("ten", "")) + '">' +
       '<label for="f-mssv">MSSV</label><input id="f-mssv" maxlength="15" inputmode="numeric" autocapitalize="off" spellcheck="false" placeholder="VD: 22158001" value="' + esc(H.store.get("mssv", "")) + '">' +
-      '<button class="lv-btn" type="submit" id="f-go">VÀO CHƠI</button><p class="lv-err" id="f-err" role="alert">' + esc(err || "") + "</p></form>");
+      '<button class="lv-btn" type="submit" id="f-go">ENTER ▶</button><p class="lv-err" id="f-err" role="alert">' + esc(err || "") + "</p></form>");
     var f = $("#lv-form");
     (pin.length === 6 ? (H.store.get("ten", "") ? $("#f-go") : $("#f-ten")) : $("#f-pin")).focus();
     f.addEventListener("submit", function (e) {
@@ -50,7 +50,7 @@
         me = { pin: p, u: d.u, ten: d.ten };
         try { sessionStorage.setItem("ha.lvMe", JSON.stringify(me)); } catch (x) {}
         S = null; waitLobby(d.title); poll(0);
-      }).catch(function (e2) { b.disabled = false; b.textContent = "VÀO CHƠI"; er.textContent = e2.message || "Mạng chậm, em thử lại."; });
+      }).catch(function (e2) { b.disabled = false; b.textContent = "ENTER ▶"; er.textContent = e2.message || "Mạng chậm, em thử lại."; });
     });
   }
 
