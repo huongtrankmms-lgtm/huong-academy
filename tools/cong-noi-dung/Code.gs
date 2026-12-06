@@ -1553,11 +1553,21 @@ function lvNew_(who, p) {
     qids: qs.map(function (q) { return q.id; }), tf: qs.map(function (q) { return q.tf ? 1 : 0; }), nopt: qs.map(function (q) { return q.n; }),
     sec: qs.map(function (q) { var s = sec || q.giay; return s >= 5 && s <= 240 ? s : 20; }), prev: {} };
   lvPut_('lvr:' + pin, room); lvPut_('lvp:' + pin, []);
+  // chỉ 1 phòng mở một lúc: mở phòng mới thì phòng cũ đóng (điện thoại còn ở phòng cũ được báo vào lại bằng PIN mới)
+  var old = c.get('lvlast');
+  if (old && old !== pin) {
+    var orm = lvGet_('lvr:' + old);
+    if (orm && orm.st !== 'end') {
+      if (orm.qi >= 0 && !orm.saved) { try { lvSave_(orm, lvPlayers_(old)); } catch (x) {} }
+      orm.st = 'end'; orm.closed = true; orm.saved = true; lvPut_('lvr:' + old, orm);
+    }
+  }
+  c.put('lvlast', pin, LV_TTL);
   return { ok: true, pin: pin, n: room.qids.length, title: room.title };
 }
 function lvJoin_(who, p) {
   var pin = lvPin_(p.pin), room = lvRoom_(pin);
-  if (room.st === 'end') return { ok: false, error: 'Phòng này đã kết thúc' };
+  if (room.st === 'end') return { ok: false, error: room.closed ? 'Phòng này đã đóng. Bạn nhập GAME PIN mới trên màn chiếu.' : 'Phòng này đã kết thúc' };
   var ten = cleanName_(p.ten), mssv = cleanId_(p.mssv);
   if (ten.length < 2) return { ok: false, error: 'Bạn nhập tên trước nhé' };
   if (mssv.length < 5) return { ok: false, error: 'Bạn nhập MSSV (ít nhất 5 ký tự)' };
@@ -1588,6 +1598,7 @@ function lvJoin_(who, p) {
 function lvMe_(p) {
   var pin = lvPin_(p.pin), room = lvRoom_(pin), u = lvPid_(p.u), me = lvGet_('lvu:' + pin + ':' + u);
   if (!me) return { ok: false, error: 'Bạn chưa vào phòng này', gone: true };
+  if (room.closed) return { ok: false, error: 'Phòng này đã đóng. Bạn nhập GAME PIN mới trên màn chiếu.', gone: true, closed: true };
   var now = Date.now(), qi = room.qi, o = { ok: true, st: room.st, qi: qi, r: room.r || 0, n: room.qids.length, score: me.score, ten: me.ten, title: room.title };
   if (qi >= 0 && qi < room.qids.length) {
     o.tf = room.tf[qi]; o.nopt = room.nopt[qi]; o.sec = room.sec[qi];
@@ -1706,7 +1717,7 @@ function lvGo_(p) {
       room.st = 'end';
       if (!room.saved) { lvSave_(room, lvPlayers_(pin)); room.saved = true; }
     }
-    if (act === 'huy') { room.st = 'end'; room.saved = true; }
+    if (act === 'huy') { room.st = 'end'; room.saved = true; room.closed = true; }
     lvPut_('lvr:' + pin, room);
   } finally { lock.releaseLock(); }
   return lvStat_(p);

@@ -145,10 +145,21 @@
     var wait = R.st === "q" ? 1200 : R.st === "lobby" ? 1000 : 4000;
     pollT = setTimeout(function () {
       if (busy) return poll();
-      gate("lvstat", q_({ pin: R.pin }), 1).then(function (d) { if (!busy) apply(d); }).catch(function () {}).then(poll);
+      gate("lvstat", q_({ pin: R.pin }), 1).then(function (d) { pollFail(false); if (!busy) apply(d); }).catch(function (e) { pollFail(true, e); }).then(poll);
     }, wait);
   }
   var lastR = null;
+  // hỏi máy chủ lỗi liên tục: hiện dòng báo nhỏ (không im lặng nữa)
+  var fails = 0;
+  function pollFail(bad, e) {
+    fails = bad ? fails + 1 : 0;
+    var n = document.getElementById("lv-net");
+    if (fails >= 3) {
+      if (!n) { n = document.createElement("div"); n.id = "lv-net"; n.className = "lv-net"; document.body.appendChild(n); }
+      n.textContent = "MẠNG CHẬM, ĐANG THỬ LẠI… " + (e && e.gate ? "(" + e.message + ")" : "");
+    } else if (n) n.remove();
+  }
+  function pinPill() { return R && R.pin ? '<span class="lv-pill lv-pinpill" title="Sinh viên vào muộn: nhập PIN này">PIN <b>' + R.pin + "</b></span>" : ""; }
   function apply(d) {
     var was = R; R = d;
     // vừa REPLAY / RESTART: vẽ lại màn hình từ đầu
@@ -216,7 +227,7 @@
     shown = "q" + d.qi; qShownAt = Date.now();
     local.t0 = Date.now() + (d.wait || 0); local.ends = local.t0 + d.sec * 1000; // giờ theo máy chủ, quy về đồng hồ máy này
     var q = d.q || { q: "(Câu hỏi vừa bị sửa)", opts: [] }, tf = q.tf;
-    render('<div class="lv-top"><div class="lv-clock ready" id="lv-clock"><b>…</b></div><span class="lv-pill">CÂU ' + (d.qi + 1) + " / " + d.n + '</span><span class="lv-sp"></span><span class="lv-pill l" id="lv-answered">' + (d.answered || 0) + " / " + d.players + " ĐÃ TRẢ LỜI</span>" + resetBtns() + musicBtn() + fullBtn() + "</div>" +
+    render('<div class="lv-top"><div class="lv-clock ready" id="lv-clock"><b>…</b></div><span class="lv-pill">CÂU ' + (d.qi + 1) + " / " + d.n + '</span>' + pinPill() + '<span class="lv-sp"></span><span class="lv-pill l" id="lv-answered">' + (d.answered || 0) + " / " + d.players + " ĐÃ TRẢ LỜI</span>" + resetBtns() + musicBtn() + fullBtn() + "</div>" +
       '<div class="lv-q">' + H.rich(q.q) + "</div>" +
       '<div class="lv-bar" id="lv-bar"><i></i></div>' +
       '<div class="lv-qrow">' +
@@ -273,7 +284,7 @@
     shown = "rev" + d.qi; clearTimeout(tickT); Mu.stop(); Mu.fx("gong");
     var q = d.q || { opts: [] }, tf = q.tf, dist = d.dist || [0, 0, 0, 0], total = dist.reduce(function (a, b) { return a + b; }, 0) || 1, mx = Math.max.apply(null, dist) || 1;
     var right = dist[q.correct] || 0, pct = Math.round(right / Math.max(1, d.players) * 100), last = d.qi + 1 >= d.n;
-    render('<div class="lv-top"><span class="lv-pill">CÂU ' + (d.qi + 1) + " / " + d.n + '</span><span class="lv-sp"></span><span class="lv-pill l">ĐÁP ÁN: ' +
+    render('<div class="lv-top"><span class="lv-pill">CÂU ' + (d.qi + 1) + " / " + d.n + '</span>' + pinPill() + '<span class="lv-sp"></span><span class="lv-pill l">ĐÁP ÁN: ' +
       (tf ? "" : KEYS[q.correct] + " · ") + esc(q.opts[q.correct] || "") + "</span>" + resetBtns() + musicBtn() + fullBtn() + "</div>" +
       '<div class="lv-res"><div class="lv-dist"><div class="lv-kicker">LỚP ĐÃ CHỌN</div>' +
       q.opts.map(function (o, k) {

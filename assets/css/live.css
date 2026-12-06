@@ -308,3 +308,5 @@ body.lv .pv-root { min-height: 100vh; display: flex; flex-direction: column; bac
 .lv-copy { display: inline-block; width: auto; align-self: flex-start; justify-self: start; margin-top: 8px; border: 2px solid #d4d9e6; background: #fff; color: #0b1020; border-radius: 10px; padding: .3em .8em; font: 800 clamp(.8rem, 1vw, 1rem) var(--font-head); letter-spacing: .1em; cursor: pointer; }
 .lv-copy:hover { background: #f2f4f8; } .lv-copy.done { background: #cdf52e; border-color: #cdf52e; }
 .lv-bpin small { display: block; margin-bottom: 6px; }
+.lv-pinpill { background: #fff; color: #0b1020; letter-spacing: .08em; }
+.lv-pinpill b { font: 900 1.15em var(--font-body); letter-spacing: .04em; }

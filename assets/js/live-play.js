@@ -30,18 +30,20 @@
   }
 
   /* ---------- 1) vào phòng ---------- */
-  function joinForm(err) {
+  function joinForm(err, fresh) {
     var saved = null; try { saved = JSON.parse(sessionStorage.getItem("ha.lvMe") || "null"); } catch (e) {}
-    var pin = (H.param("pin") || (saved && saved.pin) || "").replace(/\D/g, "").slice(0, 6);
+    // phòng cũ đã đóng: không điền sẵn PIN cũ (bỏ luôn ?pin= cũ trên đường link)
+    if (fresh) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
+    var pin = fresh ? "" : (H.param("pin") || (saved && saved.pin) || "").replace(/\D/g, "").slice(0, 6);
     shown = "join";
     var ava = H.store.get("avatar", "") || AVA[Math.floor(Math.random() * AVA.length)];
-    render(top() + '<div class="lv-title" style="text-align:center;font-size:2rem;margin:26px 0 0">JOIN GAME</div>' +
+    render(top() + '<div class="lv-title" style="text-align:center;font-size:2rem;margin:26px 0 0">JOIN GAME</div>' + (err && fresh ? '<p class="lv-err" style="margin:10px 0 0;font-size:1.15rem">' + esc(err) + "</p>" : "") +
       '<form class="lv-form" id="lv-form" autocomplete="off">' +
       '<label for="f-pin">GAME PIN (6 SỐ TRÊN MÀN CHIẾU)</label><input id="f-pin" class="pin" inputmode="numeric" maxlength="7" placeholder="000000" value="' + esc(pin) + '">' +
       '<label for="f-ten">TÊN CỦA BẠN</label><input id="f-ten" maxlength="40" autocomplete="name" placeholder="VD: Nguyễn Thị Lan" value="' + esc(H.store.get("ten", "")) + '">' +
       '<label>CHỌN AVATAR</label><div class="lv-ava" id="f-ava" role="radiogroup" aria-label="Chọn avatar">' + AVA.map(function (x) { return '<button type="button" role="radio" aria-checked="' + (x === ava) + '" data-a="' + x + '">' + x + "</button>"; }).join("") + "</div>" +
       '<div id="f-mssv-box" hidden><label for="f-mssv">MSSV</label><input id="f-mssv" maxlength="15" inputmode="numeric" autocapitalize="off" spellcheck="false" placeholder="VD: 22158001" value="' + esc(H.store.get("mssv", "")) + '"></div>' +
-      '<button class="lv-btn" type="submit" id="f-go">ENTER ▶</button><p class="lv-err" id="f-err" role="alert">' + esc(err || "") + "</p></form>");
+      '<button class="lv-btn" type="submit" id="f-go">ENTER ▶</button><p class="lv-err" id="f-err" role="alert">' + esc(fresh ? "" : err || "") + "</p></form>");
     var f = $("#lv-form");
     $("#f-ava").addEventListener("click", function (e) {
       var bt = e.target.closest("[data-a]"); if (!bt) return; ava = bt.getAttribute("data-a");
@@ -78,11 +80,11 @@
       if (!me) return;
       gate("lvme", { pin: me.pin, u: me.u }, 0).then(function (d) {
         fails = 0; net(false);
-        if (!d.ok) { if (d.gone) { forget(); joinForm(d.error); return; } throw new Error(d.error); }
+        if (!d.ok) { if (d.gone) { forget(); joinForm(d.error, true); if (navigator.vibrate) navigator.vibrate(120); return; } throw new Error(d.error); }
         apply(d);
       }).catch(function (e) {
         fails++; if (fails >= 2) net(true);
-        if (e && e.gate && /Không có phòng/.test(e.message)) { forget(); joinForm(e.message); return; }
+        if (e && e.gate && /Không có phòng|đã đóng|đã kết thúc|chưa vào phòng/i.test(e.message)) { forget(); joinForm(e.message, true); if (navigator.vibrate) navigator.vibrate(120); return; }
         poll(Math.min(6000, 1500 + fails * 800));
       });
     }, ms == null ? 1600 + Math.random() * 600 : ms);
@@ -114,6 +116,7 @@
     shown = "lobby";
     render(top(me.ten) + '<div class="lv-center"><div class="lv-big">YOU’RE IN!</div>' +
       (title ? '<div class="lv-H lv-muted" style="font-size:1.2rem">' + esc(title) + "</div>" : "") +
+      (me && me.pin ? '<div class="lv-H lv-muted" style="font-size:1rem;letter-spacing:.12em">GAME PIN ' + esc(me.pin) + "</div>" : "") +
       '<div class="lv-dots" aria-hidden="true"><i></i><i></i><i></i></div><p class="lv-H" style="font-size:1.1rem">NHÌN LÊN MÀN CHIẾU<br>CHỜ GIẢNG VIÊN BẮT ĐẦU</p></div>');
   }
 
