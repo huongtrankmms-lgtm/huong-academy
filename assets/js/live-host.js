@@ -212,17 +212,18 @@
     shown = "q" + d.qi; qShownAt = Date.now();
     local.t0 = Date.now() + (d.wait || 0); local.ends = local.t0 + d.sec * 1000; // giờ theo máy chủ, quy về đồng hồ máy này
     var q = d.q || { q: "(Câu hỏi vừa bị sửa)", opts: [] }, tf = q.tf;
-    render('<div class="lv-top"><span class="lv-pill">CÂU ' + (d.qi + 1) + " / " + d.n + '</span><span class="lv-sp"></span><span class="lv-pill l" id="lv-answered">' + (d.answered || 0) + " / " + d.players + " ĐÃ TRẢ LỜI</span>" + musicBtn() + fullBtn() + "</div>" +
+    render('<div class="lv-top"><div class="lv-clock ready" id="lv-clock"><b>…</b></div><span class="lv-pill">CÂU ' + (d.qi + 1) + " / " + d.n + '</span><span class="lv-sp"></span><span class="lv-pill l" id="lv-answered">' + (d.answered || 0) + " / " + d.players + " ĐÃ TRẢ LỜI</span>" + musicBtn() + fullBtn() + "</div>" +
       '<div class="lv-q">' + H.rich(q.q) + "</div>" +
       '<div class="lv-bar" id="lv-bar"><i></i></div>' +
-      '<div class="lv-qrow"><div class="lv-clock ready" id="lv-clock"><b>READY</b></div>' +
+      '<div class="lv-qrow">' +
       '<div class="lv-mid">' + (q.img ? '<img class="lv-q-img" src="' + esc(imgUrl(q.img)) + '" alt="Hình minh họa" referrerpolicy="no-referrer">' : '<div class="lv-logo">HUONG<i>ACADEMY</i></div>') + "</div>" +
-      '<div class="lv-cnt"><b id="lv-acount">' + (d.answered || 0) + '</b><small>ANSWERS</small></div></div>' +
+      '<div class="lv-cnt"><b id="lv-acount">' + (d.answered || 0) + '</b><small>ANSWERS</small><em>📱 TRẢ LỜI TRÊN ĐIỆN THOẠI</em></div></div>' +
       '<div class="lv-ans hide" id="lv-ans">' + q.opts.map(function (o, k) {
         return '<div class="lv-t c' + k + '"><span class="k">' + (tf ? (k ? "S" : "Đ") : KEYS[k]) + '</span><span class="tx">' + esc(o) + "</span></div>";
       }).join("") + "</div>" +
       '<div class="lv-foot"><button type="button" class="lv-btn ghost" id="lv-next">SKIP ▶</button></div>');
     $("#lv-next").addEventListener("click", function () { go("rev"); });
+    $("#lv-ans").addEventListener("click", function () { H.toast("Sinh viên bấm đáp án trên điện thoại (quét QR để vào). Màn chiếu chỉ để xem.", "info"); });
     Mu.stop(); Mu.fx("go");
     tick();
   }

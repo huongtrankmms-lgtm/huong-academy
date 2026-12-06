@@ -112,51 +112,67 @@
       '<div class="lv-dots" aria-hidden="true"><i></i><i></i><i></i></div><p class="lv-H" style="font-size:1.1rem">NHÌN LÊN MÀN CHIẾU<br>CHỜ GIẢNG VIÊN BẮT ĐẦU</p></div>');
   }
 
-  /* ---------- 3) bấm đáp án ---------- */
+  /* ---------- 3) bấm đáp án (kiểu game show: chuẩn bị → 4 ô to kín màn hình → bấm là đổi màn ngay) ---------- */
+  var curD = null;
+  function lbl(k, tf) { return tf ? (k ? "SAI" : "ĐÚNG") : KEYS[k]; }
   function pad(d) {
-    shown = "q" + d.qi; picked = -1;
+    curD = d; picked = -1;
+    if (Date.now() < localT0) { readyScreen(d); } else tiles(d);
+    bar();
+  }
+  function readyScreen(d) {
+    shown = "q" + d.qi; root.setAttribute("data-mode", "ready");
+    render(top("CÂU " + (d.qi + 1) + " / " + d.n) + '<div class="lv-ready"><small>GET READY</small><b id="lv-rd">' + Math.max(1, Math.ceil((localT0 - Date.now()) / 1000)) + "</b><p>ĐỌC CÂU HỎI TRÊN MÀN CHIẾU</p></div>");
+  }
+  function tiles(d) {
+    shown = "q" + d.qi; root.setAttribute("data-mode", "tiles");
     var n = d.tf ? 2 : Math.max(2, d.nopt || 4);
     render(top("CÂU " + (d.qi + 1) + " / " + d.n) + '<div class="lv-pbar" id="lv-pbar"><i></i></div>' +
-      '<div class="lv-hint" id="lv-hint">' + (d.wait > 0 ? "SẴN SÀNG… ĐỌC CÂU HỎI TRÊN MÀN CHIẾU" : "NHÌN CÂU HỎI TRÊN MÀN CHIẾU RỒI BẤM") + "</div>" +
-      '<div class="lv-pg' + (d.tf ? " tf" : "") + '" id="lv-pg">' + Array.apply(null, { length: n }).map(function (_, k) {
-        return '<button type="button" class="c' + k + '" data-k="' + k + '"' + (d.wait > 0 ? " disabled" : "") + ' aria-label="Đáp án ' + (d.tf ? (k ? "Sai" : "Đúng") : KEYS[k]) + '">' + (d.tf ? (k ? "SAI" : "ĐÚNG") : KEYS[k]) + "</button>";
+      '<div class="lv-pg big' + (d.tf ? " tf" : "") + '" id="lv-pg">' + Array.apply(null, { length: n }).map(function (_, k) {
+        return '<button type="button" class="c' + k + '" data-k="' + k + '" aria-label="Đáp án ' + lbl(k, d.tf) + '">' + lbl(k, d.tf) + "</button>";
       }).join("") + "</div>");
-    H.$all("#lv-pg button", root).forEach(function (b) { b.addEventListener("click", function () { send(d.qi, Number(b.getAttribute("data-k"))); }); });
-    bar();
+    var pg = $("#lv-pg");
+    function hit(e) { var b = e.target.closest("button[data-k]"); if (!b) return; e.preventDefault(); send(d.qi, Number(b.getAttribute("data-k"))); }
+    pg.addEventListener("pointerdown", hit); pg.addEventListener("click", hit);
+    if (navigator.vibrate) navigator.vibrate(40);
   }
   function bar() {
     clearTimeout(barT);
-    var el = $("#lv-pbar i"); if (!el || !S) return;
+    if (!S || !curD || shown !== "q" + curD.qi) return;
     var now = Date.now();
-    if (now >= localT0) {
-      var pg = $("#lv-pg"); if (pg && pg.querySelector("button:disabled") && picked < 0) { H.$all("#lv-pg button", root).forEach(function (b) { b.disabled = false; }); var h = $("#lv-hint"); if (h) h.textContent = "NHÌN CÂU HỎI TRÊN MÀN CHIẾU RỒI BẤM"; if (navigator.vibrate) navigator.vibrate(40); }
-      var total = Math.max(1, (S.sec || 20) * 1000), left = Math.max(0, localEnds - now);
-      el.style.transform = "scaleX(" + (left / total).toFixed(3) + ")";
-      if (left <= 0) return;
+    if (root.getAttribute("data-mode") === "ready") {
+      if (now >= localT0) tiles(curD);
+      else { var rd = $("#lv-rd"); if (rd) rd.textContent = Math.max(1, Math.ceil((localT0 - now) / 1000)); barT = setTimeout(bar, 150); return; }
     }
+    var el = $("#lv-pbar i"); if (!el) return;
+    var total = Math.max(1, (S.sec || 20) * 1000), left = Math.max(0, localEnds - now);
+    el.style.transform = "scaleX(" + (left / total).toFixed(3) + ")";
+    if (left <= 0) return;
     barT = setTimeout(bar, 150);
   }
   function send(qi, k) {
     if (sending || picked >= 0) return;
     sending = true; picked = k;
-    H.$all("#lv-pg button", root).forEach(function (b, j) { b.disabled = true; if (j === k) b.classList.add("picked"); });
+    var b = $('#lv-pg button[data-k="' + k + '"]'); if (b) b.classList.add("picked");
     if (navigator.vibrate) navigator.vibrate(30);
+    setTimeout(function () { if (picked === k) sent(qi); }, 120); // đổi màn ngay, không chờ máy chủ
     gate("lvans", { pin: me.pin, u: me.u, qi: qi, a: k }, 3).then(function (d) {
       sending = false;
-      if (!d.ok) { if (d.late) { sent(qi, "HẾT GIỜ RỒI!"); return; } throw new Error(d.error); }
-      sent(qi);
+      if (!d.ok) { if (d.late) { sent(qi, "TIME’S UP!"); return; } throw new Error(d.error); }
     }).catch(function (e) {
       sending = false; picked = -1;
-      H.$all("#lv-pg button", root).forEach(function (b) { b.disabled = false; b.classList.remove("picked"); });
-      var h = $("#lv-hint"); if (h) h.textContent = "CHƯA GỬI ĐƯỢC (" + (e.message || "mạng yếu") + "). BẠN BẤM LẠI!";
+      if (curD && curD.qi === qi && S && S.st === "q") { tiles(curD); bar(); var pb = $("#lv-pbar"); if (pb) pb.insertAdjacentHTML("afterend", '<div class="lv-hint" style="color:#ffb38f">CHƯA GỬI ĐƯỢC. BẠN BẤM LẠI!</div>'); }
+      void e;
     });
   }
   function sent(qi, msg) {
-    shown = "sent" + qi; clearTimeout(barT);
-    render(top("CÂU " + (qi + 1) + " / " + (S ? S.n : "")) + '<div class="lv-center"><div class="lv-big">' + (msg || "ANSWER SENT!") + "</div>" +
-      (picked >= 0 && !msg ? '<div class="lv-pg' + (S && S.tf ? " tf" : "") + '" style="min-height:0;flex:none;width:50%;grid-template-columns:1fr"><button type="button" class="c' + picked + ' picked" disabled style="min-height:120px;font-size:3.4rem">' + (S && S.tf ? (picked ? "SAI" : "ĐÚNG") : KEYS[picked]) + "</button></div>" : "") +
-      '<div class="lv-dots" aria-hidden="true"><i></i><i></i><i></i></div><p class="lv-muted" style="font-size:1.15rem">Chờ cả lớp trả lời xong…</p></div>');
+    shown = "sent" + qi; clearTimeout(barT); root.setAttribute("data-mode", "");
+    var tf = S && S.tf, c = picked >= 0 && !msg ? " c" + picked : "";
+    render(top("CÂU " + (qi + 1) + " / " + (S ? S.n : "")) + '<div class="lv-sent' + c + '">' +
+      (c ? "<b>" + lbl(picked, tf) + "</b>" : "") + '<div class="lv-big">' + (msg || "ANSWER SENT!") + "</div>" +
+      '<div class="lv-dots" aria-hidden="true"><i></i><i></i><i></i></div><p>Chờ cả lớp trả lời…</p></div>');
   }
+
 
   /* ---------- 4) kết quả câu ---------- */
   function result(d) {

@@ -233,3 +233,33 @@ body.lv .gate-down { display: none; }
 .lv-splash small { font: 800 clamp(1.4rem, 2.4vw, 2.6rem) var(--font-head); letter-spacing: .3em; color: #9fb0d0; }
 .lv-splash > b { font: 900 clamp(8rem, 18vw, 16rem)/1 var(--font-body); color: var(--lime); text-shadow: 0 0 80px rgba(212,255,36,.45); }
 .lv-splash > i { font: 800 clamp(1.4rem, 2.4vw, 2.6rem) var(--font-body); font-style: normal; color: #cfd6e6; margin-bottom: 18px; }
+/* ===== điện thoại kiểu game show (06/12) ===== */
+.lv-phone { min-height: 100dvh; }
+.lv-pg.big { flex: 1; min-height: 0; height: calc(100dvh - 110px); margin-top: 10px; gap: 10px; }
+.lv-pg.big button { font-size: clamp(5rem, 28vw, 9rem); border-radius: 16px; transition: transform .08s, filter .08s; user-select: none; -webkit-user-select: none; }
+.lv-pg.big button:active, .lv-pg.big button.picked { transform: scale(.94); filter: brightness(1.15); box-shadow: 0 0 0 6px #fff; }
+.lv-ready { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
+.lv-ready small { font: 900 clamp(1.6rem, 8vw, 2.4rem) var(--font-head); letter-spacing: .12em; }
+.lv-ready b { font: 900 clamp(7rem, 40vw, 11rem)/1 var(--font-body); color: var(--lime); text-shadow: 0 0 60px rgba(212,255,36,.5); animation: lv-beat 1s infinite; }
+.lv-ready p { font: 800 1.1rem var(--font-head); color: #cfd6e6; letter-spacing: .04em; }
+.lv-sent { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; border-radius: 22px; margin-top: 12px; padding: 20px;
+  background: rgba(255,255,255,.06); animation: lv-pop .25s ease-out both; }
+.lv-sent b { font: 900 clamp(7rem, 40vw, 11rem)/1 var(--font-head); }
+.lv-sent p { font: 700 1.15rem var(--font-body); opacity: .85; }
+.lv-sent.c0 { background: #1f5fd8; } .lv-sent.c1 { background: #cdf52e; color: #030407; } .lv-sent.c2 { background: #6e3dff; } .lv-sent.c3 { background: #f2602d; }
+.lv-sent.c1 .lv-dots i { background: #030407; }
+/* avatar: ô to hơn, chọn rõ */
+.lv-ava { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.lv-ava button { font-size: clamp(2rem, 10vw, 2.8rem); border-width: 3px; border-radius: 16px; position: relative; }
+.lv-ava button[aria-checked="true"] { border-color: var(--lime); background: rgba(212,255,36,.22); transform: scale(1.08); box-shadow: 0 0 0 3px rgba(212,255,36,.35); }
+.lv-ava button[aria-checked="true"]::after { content: "✓"; position: absolute; right: -6px; top: -8px; width: 22px; height: 22px; border-radius: 50%; background: var(--lime); color: #030407; font: 900 .85rem/22px var(--font-body); }
+.lv-sent { align-self: stretch; width: 100%; box-sizing: border-box; }
+.lv-cnt em { display: block; margin-top: 10px; font: 800 clamp(.8rem, 1vw, 1.05rem) var(--font-head); font-style: normal; letter-spacing: .1em; color: var(--lime); }
+.lv-ans .lv-t { cursor: default; }
+/* đồng hồ nhỏ ở góc trên (không làm SV mất tập trung) */
+.lv-top .lv-clock { width: clamp(58px, 4.6vw, 80px); box-shadow: none; background: conic-gradient(rgba(212,255,36,.75) calc(var(--p) * 360deg), rgba(255,255,255,.08) 0); }
+.lv-top .lv-clock b { width: 80%; font: 800 clamp(1.3rem, 1.8vw, 1.9rem) var(--font-body); background: #0d1530; }
+.lv-top .lv-clock.ready b { font-size: clamp(1rem, 1.3vw, 1.3rem); }
+.lv-top .lv-clock.low { background: conic-gradient(#ff8a5c calc(var(--p) * 360deg), rgba(255,255,255,.08) 0); }
+.lv-top .lv-clock.low b { animation: none; color: #ffb38f; }
+.lv-qrow { grid-template-columns: 1fr auto; }
