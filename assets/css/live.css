@@ -304,5 +304,7 @@ body.lv .pv-root { min-height: 100vh; display: flex; flex-direction: column; bac
 .lv-ava button[aria-checked="true"]::after { width: 18px; height: 18px; font-size: .7rem; line-height: 18px; right: -5px; top: -6px; }
 #f-go { position: sticky; bottom: 14px; z-index: 5; box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 -12px 30px rgba(3,4,7,.85); }
 /* số PIN trên màn chiếu: không bôi đen khi lỡ bấm */
-.lv-banner, .lv-banner * { -webkit-user-select: none; user-select: none; }
+/* nút COPY cạnh PIN và link */
+.lv-copy { display: inline-block; width: auto; align-self: flex-start; justify-self: start; margin-top: 8px; border: 2px solid #d4d9e6; background: #fff; color: #0b1020; border-radius: 10px; padding: .3em .8em; font: 800 clamp(.8rem, 1vw, 1rem) var(--font-head); letter-spacing: .1em; cursor: pointer; }
+.lv-copy:hover { background: #f2f4f8; } .lv-copy.done { background: #cdf52e; border-color: #cdf52e; }
 .lv-bpin small { display: block; margin-bottom: 6px; }

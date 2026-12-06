@@ -185,8 +185,8 @@
     shown = "lobby"; Mu.start("lobby");
     var url = playURL(R.pin);
     render('<div class="lv-top"><span class="lv-pill">' + esc(R.title) + '</span><span class="lv-sp"></span><span class="lv-pill l" id="lv-count">' + R.players + " PLAYERS</span>" + musicBtn() + fullBtn() + "</div>" +
-      '<div class="lv-banner"><div class="lv-bjoin"><small>JOIN AT</small><b>' + esc(url.replace(/^https?:\/\//, "").replace(/\?pin=\d+$/, "")) + "</b></div>" +
-      '<div class="lv-bpin"><small>GAME PIN</small><b class="lv-pin">' + R.pin + "</b></div>" +
+      '<div class="lv-banner"><div class="lv-bjoin"><small>JOIN AT</small><b>' + esc(url.replace(/^https?:\/\//, "").replace(/\?pin=\d+$/, "")) + '</b><button type="button" class="lv-copy" data-copy="' + esc(url) + '">COPY LINK</button></div>' +
+      '<div class="lv-bpin"><small>GAME PIN</small><b class="lv-pin">' + R.pin + '</b><button type="button" class="lv-copy" data-copy="' + R.pin + '">COPY PIN</button></div>' +
       '<div class="lv-qr">' + qrSVG(url) + "</div></div>" +
       '<div class="lv-lobby"><div class="lv-title">' + esc(R.title) + '</div><div class="lv-kicker">' + R.n + " CÂU · QUÉT QR HOẶC NHẬP GAME PIN</div>" +
       '<div class="lv-pcount"><b id="lv-pnum">' + R.players + '</b><small>PLAYERS</small></div><div class="lv-wait" id="lv-wait">WAITING FOR PLAYERS…</div><div class="lv-names" id="lv-names"></div></div>' +
@@ -328,6 +328,15 @@
 
   /* ---------- nút chung + phím tắt ---------- */
   root.addEventListener("click", function (e) {
+    var cp = e.target.closest("[data-copy]");
+    if (cp) {
+      var txt = cp.getAttribute("data-copy"), lb = cp.textContent;
+      var done = function () { cp.classList.add("done"); cp.textContent = "COPIED ✓"; setTimeout(function () { cp.classList.remove("done"); cp.textContent = lb; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { fallback(); });
+      else fallback();
+      function fallback() { var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (x) {} ta.remove(); }
+      return;
+    }
     var b = e.target.closest("[data-act]"); if (!b) return;
     var a = b.getAttribute("data-act");
     if (a === "full") G.toggleFull(document.documentElement);
