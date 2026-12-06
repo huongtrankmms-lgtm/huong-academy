@@ -3,7 +3,7 @@
 Không cần Claude, không mất tiền. Cô chỉ cần đưa file PPT mới vào đúng thư mục Google Drive.
 
 ## Thư mục cần nhớ
-Google Drive của cô (huong.trankmms@gmail.com) → **HUONG ACADEMY – PPT TRÌNH CHIẾU (riêng tư)**
+Google Drive của cô → **HUONG ACADEMY – PPT TRÌNH CHIẾU (riêng tư)**
 - thư mục con **Kỹ thuật in**
 - thư mục con **Bao bì**
 
