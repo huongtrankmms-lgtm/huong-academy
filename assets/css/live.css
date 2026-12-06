@@ -298,3 +298,11 @@ body.lv .pv-root { min-height: 100vh; display: flex; flex-direction: column; bac
 .lv-pg.big.txt button i { font: 900 clamp(1.4rem, 6vw, 2rem)/1 var(--font-head); font-style: normal; opacity: .9; }
 .lv-pg.big.txt button span { display: block; font-weight: 800; }
 .pv-ph .lv-pg.big.has-q { height: auto; min-height: 520px; }
+/* màn JOIN GAME: avatar nhỏ gọn 8 ô/hàng, nút ENTER luôn thấy (không bị Dock/màn hình thấp che) */
+.lv-ava { grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.lv-ava button { font-size: clamp(1.3rem, 5.4vw, 1.8rem); border-radius: 12px; border-width: 2px; }
+.lv-ava button[aria-checked="true"]::after { width: 18px; height: 18px; font-size: .7rem; line-height: 18px; right: -5px; top: -6px; }
+#f-go { position: sticky; bottom: 14px; z-index: 5; box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 -12px 30px rgba(3,4,7,.85); }
+/* số PIN trên màn chiếu: không bôi đen khi lỡ bấm */
+.lv-banner, .lv-banner * { -webkit-user-select: none; user-select: none; }
+.lv-bpin small { display: block; margin-bottom: 6px; }

@@ -88,6 +88,7 @@
   })();
 
   function musicBtn() { return '<button type="button" class="lv-pill" data-act="music" aria-pressed="' + Mu.isOn() + '">♪ NHẠC</button>'; }
+  function resetBtns() { if (!R || R.r == null) return ""; /* máy chủ cũ chưa có REPLAY/RESTART: ẩn nút */ return '<button type="button" class="lv-pill" data-act="redo" title="Làm lại câu này">↺ REPLAY</button><button type="button" class="lv-pill" data-act="restart" title="Chơi lại từ câu 1">⟲ RESTART</button>'; }
   function fullBtn() { return '<button type="button" class="lv-pill" data-act="full" title="Toàn màn hình">⛶</button>'; }
   function render(html) { root.innerHTML = html; }
 
@@ -147,8 +148,11 @@
       gate("lvstat", q_({ pin: R.pin }), 1).then(function (d) { if (!busy) apply(d); }).catch(function () {}).then(poll);
     }, wait);
   }
+  var lastR = null;
   function apply(d) {
     var was = R; R = d;
+    // vừa REPLAY / RESTART: vẽ lại màn hình từ đầu
+    if (d.r != null) { if (lastR != null && d.r !== lastR) { shown = ""; host.qi = -1; clearTimeout(tickT); } lastR = d.r; }
     if (d.st === "lobby") { if (shown !== "lobby") lobby(); else lobbyNames(was); return; }
     if (d.st === "q") {
       if (shown !== "q" + d.qi) question(d);
@@ -212,7 +216,7 @@
     shown = "q" + d.qi; qShownAt = Date.now();
     local.t0 = Date.now() + (d.wait || 0); local.ends = local.t0 + d.sec * 1000; // giờ theo máy chủ, quy về đồng hồ máy này
     var q = d.q || { q: "(Câu hỏi vừa bị sửa)", opts: [] }, tf = q.tf;
-    render('<div class="lv-top"><div class="lv-clock ready" id="lv-clock"><b>…</b></div><span class="lv-pill">CÂU ' + (d.qi + 1) + " / " + d.n + '</span><span class="lv-sp"></span><span class="lv-pill l" id="lv-answered">' + (d.answered || 0) + " / " + d.players + " ĐÃ TRẢ LỜI</span>" + musicBtn() + fullBtn() + "</div>" +
+    render('<div class="lv-top"><div class="lv-clock ready" id="lv-clock"><b>…</b></div><span class="lv-pill">CÂU ' + (d.qi + 1) + " / " + d.n + '</span><span class="lv-sp"></span><span class="lv-pill l" id="lv-answered">' + (d.answered || 0) + " / " + d.players + " ĐÃ TRẢ LỜI</span>" + resetBtns() + musicBtn() + fullBtn() + "</div>" +
       '<div class="lv-q">' + H.rich(q.q) + "</div>" +
       '<div class="lv-bar" id="lv-bar"><i></i></div>' +
       '<div class="lv-qrow">' +
@@ -270,7 +274,7 @@
     var q = d.q || { opts: [] }, tf = q.tf, dist = d.dist || [0, 0, 0, 0], total = dist.reduce(function (a, b) { return a + b; }, 0) || 1, mx = Math.max.apply(null, dist) || 1;
     var right = dist[q.correct] || 0, pct = Math.round(right / Math.max(1, d.players) * 100), last = d.qi + 1 >= d.n;
     render('<div class="lv-top"><span class="lv-pill">CÂU ' + (d.qi + 1) + " / " + d.n + '</span><span class="lv-sp"></span><span class="lv-pill l">ĐÁP ÁN: ' +
-      (tf ? "" : KEYS[q.correct] + " · ") + esc(q.opts[q.correct] || "") + "</span>" + musicBtn() + fullBtn() + "</div>" +
+      (tf ? "" : KEYS[q.correct] + " · ") + esc(q.opts[q.correct] || "") + "</span>" + resetBtns() + musicBtn() + fullBtn() + "</div>" +
       '<div class="lv-res"><div class="lv-dist"><div class="lv-kicker">LỚP ĐÃ CHỌN</div>' +
       q.opts.map(function (o, k) {
         var ok = k === q.correct, w = Math.max(8, Math.round(dist[k] / mx * 100));
@@ -314,12 +318,28 @@
     try { sessionStorage.removeItem("ha.lvRoom"); } catch (x) {}
   }
 
+  // quay lại tab/cửa sổ màn chiếu (vd. vừa mở thử trang sinh viên): trình duyệt có thể đã hỏi máy chủ chậm lại, hỏi ngay
+  function wake() {
+    if (document.hidden || !R || !R.pin || R.st === "end" || busy) return;
+    clearTimeout(pollT);
+    gate("lvstat", q_({ pin: R.pin }), 1).then(function (d) { if (!busy) apply(d); }).catch(function () {}).then(poll);
+  }
+  document.addEventListener("visibilitychange", wake); window.addEventListener("focus", wake); window.addEventListener("pageshow", wake);
+
   /* ---------- nút chung + phím tắt ---------- */
   root.addEventListener("click", function (e) {
     var b = e.target.closest("[data-act]"); if (!b) return;
     var a = b.getAttribute("data-act");
     if (a === "full") G.toggleFull(document.documentElement);
     if (a === "music") { var on = Mu.toggle(shown === "lobby" ? "lobby" : (shown.charAt(0) === "q" && Date.now() >= local.t0 ? "q" : "")); b.setAttribute("aria-pressed", on); }
+    if ((a === "redo" || a === "restart") && R && !busy) {
+      var ask = a === "redo" ? "Làm lại CÂU " + (R.qi + 1) + "? Đáp án và điểm câu này của cả lớp sẽ bị xóa." : "Chơi lại TỪ CÂU 1? Điểm của cả lớp về 0, mọi người vẫn ở trong phòng.";
+      if (!window.confirm(ask)) return;
+      busy = true; clearTimeout(pollT); clearTimeout(tickT); Mu.stop();
+      if (a === "redo") { shown = "splash"; render('<div class="lv-splash"><small>REPLAY · CÂU</small><b>' + (R.qi + 1) + '</b><i>/ ' + R.n + '</i><div class="lv-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>'); }
+      gate("lvgo", q_({ pin: R.pin, act: a }), 2).then(function (d) { busy = false; apply(d); poll(); })
+        .catch(function (e) { busy = false; shown = ""; apply(R); H.toast("Chưa làm lại được: " + (e.message || "mạng chậm"), "err"); poll(); });
+    }
     if (a === "huy" && window.confirm("Hủy phòng này? Điểm sẽ KHÔNG được ghi.")) {
       gate("lvgo", q_({ pin: R.pin, act: "huy" }), 2).then(function () { location.href = "index.html"; }).catch(function () { location.href = "index.html"; });
     }

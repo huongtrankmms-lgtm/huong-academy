@@ -87,9 +87,14 @@
       });
     }, ms == null ? 1600 + Math.random() * 600 : ms);
   }
+  function wake() { if (!document.hidden && me && shown !== "end") poll(0); }
+  document.addEventListener("visibilitychange", wake); window.addEventListener("focus", wake); window.addEventListener("pageshow", wake);
   function forget() { me = null; try { sessionStorage.removeItem("ha.lvMe"); } catch (x) {} }
+  var lastR = null;
   function apply(d) {
     S = d;
+    // giảng viên vừa bấm REPLAY / RESTART: làm lại câu (hoặc về phòng chờ)
+    if (d.r != null) { if (lastR != null && d.r !== lastR) { shown = ""; picked = -1; sending = false; clearTimeout(barT); } lastR = d.r; }
     if (d.st === "lobby") { if (shown !== "lobby") waitLobby(d.title); poll(900 + Math.random() * 400); return; }
     if (d.st === "q") {
       if (shown !== "q" + d.qi && shown !== "sent" + d.qi) {

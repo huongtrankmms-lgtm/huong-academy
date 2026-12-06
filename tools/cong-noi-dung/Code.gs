@@ -1588,7 +1588,7 @@ function lvJoin_(who, p) {
 function lvMe_(p) {
   var pin = lvPin_(p.pin), room = lvRoom_(pin), u = lvPid_(p.u), me = lvGet_('lvu:' + pin + ':' + u);
   if (!me) return { ok: false, error: 'Bạn chưa vào phòng này', gone: true };
-  var now = Date.now(), qi = room.qi, o = { ok: true, st: room.st, qi: qi, n: room.qids.length, score: me.score, ten: me.ten, title: room.title };
+  var now = Date.now(), qi = room.qi, o = { ok: true, st: room.st, qi: qi, r: room.r || 0, n: room.qids.length, score: me.score, ten: me.ten, title: room.title };
   if (qi >= 0 && qi < room.qids.length) {
     o.tf = room.tf[qi]; o.nopt = room.nopt[qi]; o.sec = room.sec[qi];
     o.wait = Math.max(0, room.t0 - now); o.left = Math.max(0, room.ends - now);
@@ -1633,7 +1633,7 @@ function lvRank_(players) {
 /* Máy giảng viên hỏi: số người vào, số người đã trả lời; khi hiện đáp án: thống kê + TOP 5 */
 function lvStat_(p) {
   var pin = lvPin_(p.pin), room = lvRoom_(pin), pl = lvPlayers_(pin), qi = room.qi, now = Date.now();
-  var o = { ok: true, pin: pin, st: room.st, qi: qi, n: room.qids.length, title: room.title, bo: room.bo, players: pl.length,
+  var o = { ok: true, pin: pin, st: room.st, qi: qi, r: room.r || 0, n: room.qids.length, title: room.title, bo: room.bo, players: pl.length,
     names: room.st === 'lobby' ? pl.map(function (x) { return x.ten; }).slice(-60) : [] };
   if (qi >= 0 && qi < room.qids.length) {
     o.sec = room.sec[qi]; o.wait = Math.max(0, room.t0 - now); o.left = Math.max(0, room.ends - now);
@@ -1660,6 +1660,29 @@ function lvGo_(p) {
   try {
     var room = lvRoom_(pin), now = Date.now();
     if (room.st === 'end') return lvStat_(p); // phòng đã xong: không làm gì nữa
+    // REPLAY: làm lại câu đang chơi (xóa đáp án + điểm câu này của mọi người, ai cũng ở lại phòng)
+    if (act === 'redo' && room.qi >= 0 && (room.st === 'q' || room.st === 'rev')) {
+      var qi = room.qi;
+      lvPlayers_(pin).forEach(function (x) {
+        var a = x.a[qi];
+        if (a) { x.score = Math.max(0, x.score - (a[2] || 0)); if (a[1]) x.right = Math.max(0, x.right - 1); delete x.a[qi]; }
+        var st = 0; for (var j = qi - 1; j >= 0 && x.a[j] && x.a[j][1]; j--) st++; x.streak = st;
+        var u = x.u; delete x.u; lvPut_('lvu:' + pin + ':' + u, x);
+      });
+      room.st = 'q'; room.t0 = now + LV_READY_MS; room.ends = room.t0 + room.sec[qi] * 1000; room.r = (room.r || 0) + 1;
+      lvC_().remove('lvk:' + pin); lvPut_('lvr:' + pin, room);
+      return lvStat_(p);
+    }
+    // RESTART: chơi lại từ câu 1 với đúng những người đang trong phòng, điểm về 0 (quay về phòng chờ)
+    if (act === 'restart') {
+      lvPlayers_(pin).forEach(function (x) {
+        x.score = 0; x.right = 0; x.streak = 0; x.a = {};
+        var u = x.u; delete x.u; lvPut_('lvu:' + pin + ':' + u, x);
+      });
+      room.st = 'lobby'; room.qi = -1; room.t0 = 0; room.ends = 0; room.prev = {}; room.r = (room.r || 0) + 1;
+      lvC_().remove('lvk:' + pin); lvPut_('lvr:' + pin, room);
+      return lvStat_(p);
+    }
     if (act === 'start' || act === 'next') {
       if (room.st === 'q') return lvStat_(p); // bấm 2 lần: bỏ qua
       if (room.qi + 1 >= room.qids.length) act = 'end';
