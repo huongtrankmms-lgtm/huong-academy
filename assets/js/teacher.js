@@ -335,7 +335,8 @@
             '<button type="button" data-on="1" aria-pressed="' + !!x.open + '">🔓 Mở cho SV</button><button type="button" data-on="0" aria-pressed="' + !x.open + '">🔒 Khóa</button></span>' +
             '<a class="btn btn-ghost btn-sm" href="' + esc(H.url("games/play.html?bo=" + encodeURIComponent(x.id))) + '">XEM / CHIẾU</a>' :
             '<a class="btn btn-lime btn-sm" href="' + esc(H.url("games/live.html?bo=" + encodeURIComponent(x.id))) + '">▶ LIVE</a>' +
-            '<a class="btn btn-ghost btn-sm" href="' + esc(H.url("games/thu-live.html?bo=" + encodeURIComponent(x.id))) + '">👁 PREVIEW</a>') + '</span></li>';
+            '<a class="btn btn-ghost btn-sm" href="' + esc(H.url("games/thu-live.html?bo=" + encodeURIComponent(x.id))) + '">👁 PREVIEW</a>' +
+            '<a class="btn btn-ghost btn-sm" href="' + esc(H.url("games/sua-bo.html?bo=" + encodeURIComponent(x.id))) + '">✏️ SỬA</a>') + '</span></li>';
         }).join("") + "</ul></details>";
       }).join("");
     }).catch(function () { setTile("games", "?"); H.showError(box, "Không tải được danh sách trò chơi.", loadGames); });

@@ -81,7 +81,7 @@
   /* ---------- 4) lưu sẵn mọi thứ trên máy giảng viên ---------- */
   var PAGES = ["index.html", "404.html", "courses/index.html", "courses/course.html", "courses/lesson.html", "media/index.html", "xu-huong/index.html", "thu-vien-anh/index.html",
     "diem-danh/index.html", "bai-tap/index.html", "bai-tap/nop.html", "games/index.html", "games/play.html", "games/vong-quay.html",
-    "games/dua-vit.html", "games/bang-xep-hang.html", "games/chuyen-doi.html", "timer/index.html", "giao-vien/index.html", "present/index.html"];
+    "games/dua-vit.html", "games/bang-xep-hang.html", "games/chuyen-doi.html", "games/sua-bo.html", "timer/index.html", "giao-vien/index.html", "present/index.html"];
   var ST = "ha.offState";
   var job = null; // { pct, label }
   function keyOf(u) {

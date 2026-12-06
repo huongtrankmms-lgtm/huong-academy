@@ -1,0 +1,174 @@
+/* HUONG ACADEMY – SỬA BỘ CÂU HỎI (games/sua-bo.html?bo=<mã bộ>), chỉ máy giảng viên.
+   Sửa tên bộ, câu hỏi, đáp án, đáp án đúng, giải thích; thêm / xóa câu ngay trên web.
+   Ghi thẳng vào tab TRO_CHOI qua Cổng nội dung (op admrows / admsave / admdel — có sẵn, không cần triển khai lại).
+   XÓA = chuyển vào THÙNG RÁC (khôi phục được ở Góc giảng viên → QUẢN LÝ). */
+(function () {
+  "use strict";
+  var H = window.HA, G = window.HA_GAMES, $ = H.$, esc = H.esc;
+  var box = $("#ed"), id = H.param("bo") || "";
+  var KEYS = ["a", "b", "c", "d"], LET = ["A", "B", "C", "D"];
+  var S = { head: [], list: [], name: "", base: {}, busy: false };
+
+  function adm(op, body) {
+    body = body || {}; body.op = op; body.tab = "TRO_CHOI";
+    try { body.gv = localStorage.getItem("ha.gv") || ""; } catch (e) { body.gv = ""; }
+    return window.HA_SHEET.postGate(body, { timeout: 60000 });
+  }
+  function isTF(o) { return /đúng\s*\/\s*sai|true|false/i.test(o.loai || "") || (!o.dap_an_a && !o.dap_an_b && /^(đúng|sai)$/i.test(String(o.dap_an_dung || "").trim())); }
+  function obj(head, v) { var o = {}; head.forEach(function (h, i) { o[h] = String(v[i] == null ? "" : v[i]); }); return o; }
+
+  /* ---------- tải ---------- */
+  function load() {
+    H.showLoading(box, "Đang tải bộ câu hỏi…");
+    adm("admrows").then(function (d) {
+      H.done(box);
+      S.head = d.head;
+      var rows = d.rows.map(function (r) { return { r: r.r, h: r.h, o: obj(d.head, r.v) }; })
+        .filter(function (x) { return G.slugify(String(x.o.ten_bo || "").trim()) === id; });
+      if (!rows.length) { box.innerHTML = '<div class="state"><h3>KHÔNG TÌM THẤY BỘ NÀY</h3><p><a class="btn btn-ghost" href="index.html">← VỀ GAMES</a></p></div>'; return; }
+      S.name = rows[0].o.ten_bo.trim();
+      S.base = { ma_mon: rows[0].o.ma_mon || "", hien: rows[0].o.hien || "", giay: rows[0].o.giay || "" };
+      S.list = rows.map(function (x) { return { r: x.r, h: x.h, o: x.o, tf: isTF(x.o), dirty: false }; });
+      draw();
+    }).catch(function (e) {
+      var m = e && e.message || "";
+      if (/giảng viên/i.test(m)) { box.innerHTML = '<div class="state"><h3>CHỈ MÁY ĐÃ ĐĂNG NHẬP GÓC GIẢNG VIÊN MỚI SỬA ĐƯỢC</h3><p><a class="btn btn-lime" href="../giao-vien/index.html">GÓC GIẢNG VIÊN</a></p></div>'; return; }
+      H.showError(box, "Không tải được bộ câu hỏi (" + (m || "mạng chậm") + ").", load);
+    });
+  }
+
+  /* ---------- vẽ ---------- */
+  function draw() {
+    document.title = "Sửa: " + S.name + " · HUONG ACADEMY";
+    var c = $("#crumb-title"); if (c) c.textContent = S.name;
+    box.innerHTML =
+      '<label class="ql-field sb-name"><span>TÊN BỘ</span><input type="text" id="sb-name" value="' + esc(S.name) + '" maxlength="80"></label>' +
+      '<div id="sb-list"></div>' +
+      '<button type="button" class="btn btn-ghost sb-add" id="sb-add">＋ THÊM CÂU</button>' +
+      '<div class="sb-bar"><span class="sb-st" id="sb-st"></span>' +
+      '<a class="btn btn-ghost" href="thu-live.html?bo=' + encodeURIComponent(id) + '" id="sb-pv">👁 PREVIEW</a>' +
+      '<button type="button" class="btn btn-lime" id="sb-save" disabled>💾 LƯU THAY ĐỔI</button></div>';
+    $("#sb-name").addEventListener("input", status);
+    $("#sb-add").addEventListener("click", function () {
+      S.list.push({ r: 0, h: "", o: { cau_hoi: "", dap_an_a: "", dap_an_b: "", dap_an_c: "", dap_an_d: "", dap_an_dung: "A", giai_thich: "" }, tf: false, dirty: true });
+      drawList(); var all = H.$all(".sb-q", box), last = all[all.length - 1];
+      last.scrollIntoView({ block: "center" }); last.querySelector("textarea").focus();
+    });
+    $("#sb-save").addEventListener("click", save);
+    $("#sb-pv").addEventListener("click", function (e) { if (dirtyCount()) { e.preventDefault(); H.toast("Bấm LƯU THAY ĐỔI trước, rồi xem PREVIEW", "err"); } });
+    drawList();
+  }
+  function drawList() {
+    $("#sb-list").innerHTML = S.list.map(function (q, i) { return card(q, i); }).join("");
+    H.$all(".sb-q", box).forEach(wire);
+    status();
+  }
+  function card(q, i) {
+    var o = q.o, ok = String(o.dap_an_dung || "").trim(), n = "sb-ok-" + i;
+    var body = q.tf
+      ? '<div class="sb-tf">' + ["Đúng", "Sai"].map(function (v) {
+          return '<label class="sb-tfo"><input type="radio" name="' + n + '" value="' + v + '"' + (ok.toLowerCase() === v.toLowerCase() ? " checked" : "") + "><b>" + v.toUpperCase() + "</b></label>"; }).join("") + "</div>"
+      : KEYS.map(function (k, j) {
+          return '<label class="sb-opt c' + j + '"><input type="radio" name="' + n + '" value="' + LET[j] + '"' + (ok.toUpperCase() === LET[j] ? " checked" : "") + ' title="Chọn làm đáp án đúng">' +
+            '<i>' + LET[j] + '</i><input type="text" class="sb-o" data-k="' + k + '" value="' + esc(o["dap_an_" + k] || "") + '" placeholder="' + (j < 2 ? "Đáp án " + LET[j] : "Đáp án " + LET[j] + " (có thể bỏ trống)") + '"></label>'; }).join("");
+    return '<div class="sb-q' + (q.dirty ? " dirty" : "") + '" data-i="' + i + '">' +
+      '<div class="sb-qh"><b>CÂU ' + (i + 1) + '</b>' +
+      '<span class="sb-type" role="group"><button type="button" data-tf="0" aria-pressed="' + !q.tf + '">4 ĐÁP ÁN</button><button type="button" data-tf="1" aria-pressed="' + q.tf + '">ĐÚNG / SAI</button></span>' +
+      '<span class="sb-sp"></span><button type="button" class="btn btn-ghost btn-sm sb-del">🗑 XÓA CÂU</button></div>' +
+      '<label class="ql-field"><span>CÂU HỎI</span><textarea rows="2" class="sb-text">' + esc(o.cau_hoi || "") + "</textarea></label>" +
+      '<div class="ql-field"><span>ĐÁP ÁN · CHẤM TRÒN = ĐÁP ÁN ĐÚNG</span>' + body + "</div>" +
+      '<label class="ql-field"><span>GIẢI THÍCH (KHÔNG BẮT BUỘC)</span><textarea rows="2" class="sb-exp">' + esc(o.giai_thich || "") + "</textarea></label></div>";
+  }
+  function wire(el) {
+    var i = +el.getAttribute("data-i"), q = S.list[i];
+    function mark() { q.dirty = true; el.classList.add("dirty"); status(); }
+    el.querySelector(".sb-text").addEventListener("input", function () { q.o.cau_hoi = this.value; mark(); });
+    el.querySelector(".sb-exp").addEventListener("input", function () { q.o.giai_thich = this.value; mark(); });
+    H.$all(".sb-o", el).forEach(function (inp) { inp.addEventListener("input", function () { q.o["dap_an_" + inp.getAttribute("data-k")] = inp.value; mark(); }); });
+    H.$all('input[type="radio"]', el).forEach(function (r) { r.addEventListener("change", function () { q.o.dap_an_dung = r.value; mark(); }); });
+    H.$all(".sb-type button", el).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var tf = b.getAttribute("data-tf") === "1"; if (tf === q.tf) return;
+        q.tf = tf; q.o.dap_an_dung = tf ? "Đúng" : "A"; q.dirty = true; drawList();
+      });
+    });
+    el.querySelector(".sb-del").addEventListener("click", function () { del(i); });
+  }
+  function dirtyCount() { return S.list.filter(function (q) { return q.dirty; }).length + (nameNow() !== S.name ? 1 : 0); }
+  function nameNow() { var n = $("#sb-name"); return n ? n.value.replace(/\s+/g, " ").trim() : S.name; }
+  function status(msg) {
+    var n = dirtyCount(), b = $("#sb-save"), st = $("#sb-st"); if (!b) return;
+    b.disabled = S.busy || !n;
+    st.textContent = msg || (n ? n + " THAY ĐỔI CHƯA LƯU" : S.list.length + " CÂU · ĐÃ LƯU");
+    st.classList.toggle("warn", !!n && !msg);
+  }
+  window.addEventListener("beforeunload", function (e) { if (dirtyCount()) { e.preventDefault(); e.returnValue = ""; } });
+
+  /* ---------- kiểm tra + lưu ---------- */
+  function check(q, i) {
+    var o = q.o, t = "Câu " + (i + 1) + ": ";
+    if (!String(o.cau_hoi || "").trim()) return t + "chưa có câu hỏi";
+    if (q.tf) return /^(đúng|sai)$/i.test(String(o.dap_an_dung || "").trim()) ? "" : t + "chọn ĐÚNG hoặc SAI";
+    var v = KEYS.map(function (k) { return String(o["dap_an_" + k] || "").trim(); });
+    if (!v[0] || !v[1]) return t + "cần ít nhất đáp án A và B";
+    if ((!v[2] && v[3])) return t + "đang trống đáp án C mà có D — điền C hoặc chuyển D lên C";
+    var k = LET.indexOf(String(o.dap_an_dung || "").trim().toUpperCase());
+    if (k < 0 || !v[k]) return t + "chưa chọn đáp án đúng (chấm tròn) ở ô có chữ";
+    return "";
+  }
+  function payload(q, rename) {
+    var o = q.o, d = { cau_hoi: o.cau_hoi.trim(), giai_thich: String(o.giai_thich || "").trim() };
+    if (q.tf) { d.loai = "Đúng/Sai"; d.dap_an_dung = /^đ/i.test(o.dap_an_dung.trim()) ? "Đúng" : "Sai"; KEYS.forEach(function (k) { d["dap_an_" + k] = ""; }); }
+    else { d.loai = "4 đáp án"; d.dap_an_dung = o.dap_an_dung.trim().toUpperCase(); KEYS.forEach(function (k) { d["dap_an_" + k] = String(o["dap_an_" + k] || "").trim(); }); }
+    if (!q.r) { d.ten_bo = rename || S.name; d.ma_mon = S.base.ma_mon; if (S.base.hien) d.hien = S.base.hien; if (S.base.giay) d.giay = S.base.giay; }
+    else if (rename) d.ten_bo = rename;
+    return d;
+  }
+  function save() {
+    if (S.busy) return;
+    var nm = nameNow();
+    if (nm.length < 2) { H.toast("Bộ cần có tên", "err"); $("#sb-name").focus(); return; }
+    for (var i = 0; i < S.list.length; i++) {
+      var e = S.list[i].dirty || !S.list[i].r ? check(S.list[i], i) : "";
+      if (e) { H.toast(e, "err"); var el = box.querySelector('.sb-q[data-i="' + i + '"]'); if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("bad"); } return; }
+    }
+    var rename = nm !== S.name ? nm : "";
+    var go = function () {
+      var todo = S.list.filter(function (q) { return q.dirty || rename; }), k = 0;
+      S.busy = true; status("ĐANG LƯU 0/" + todo.length + "…");
+      return todo.reduce(function (p, q) {
+        return p.then(function () {
+          return adm("admsave", { r: q.r, h: q.h, data: payload(q, rename) }).then(function (res) {
+            q.r = res.r; q.h = res.h; q.dirty = false; k++; status("ĐANG LƯU " + k + "/" + todo.length + "…");
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        S.busy = false; G.reset();
+        if (rename) { S.name = rename; id = G.slugify(rename); history.replaceState(null, "", "sua-bo.html?bo=" + encodeURIComponent(id)); }
+        H.toast("Đã lưu " + k + " câu"); draw();
+      }).catch(function (er) {
+        S.busy = false; status();
+        H.toast("Chưa lưu xong: " + (er && er.message || "mạng chậm") + ". Bấm LƯU lại.", "err");
+        drawList();
+      });
+    };
+    if (rename) {
+      G.setNames().then(function (names) {
+        if (names[G.slugify(rename)] && G.slugify(rename) !== id) { H.toast("Đã có bộ tên \"" + rename + "\". Đặt tên khác nhé.", "err"); return; }
+        go();
+      }).catch(function () { go(); });
+    } else go();
+  }
+  function del(i) {
+    var q = S.list[i];
+    if (!q.r) { S.list.splice(i, 1); drawList(); return; }
+    if (S.list.filter(function (x) { return x.r; }).length <= 1) { H.toast("Bộ phải còn ít nhất 1 câu. Muốn bỏ cả bộ thì dùng GỠ BỘ.", "err"); return; }
+    if (dirtyCount()) { H.toast("Bấm LƯU THAY ĐỔI trước, rồi xóa câu", "err"); return; }
+    if (!window.confirm("Xóa CÂU " + (i + 1) + "?\n\n" + String(q.o.cau_hoi).slice(0, 120) + "\n\nCâu này vào THÙNG RÁC, khôi phục được ở Góc giảng viên → QUẢN LÝ.")) return;
+    S.busy = true; status("ĐANG XÓA…");
+    adm("admdel", { r: q.r, h: q.h }).then(function () { S.busy = false; G.reset(); H.toast("Đã xóa câu " + (i + 1)); load(); })
+      .catch(function (er) { S.busy = false; status(); H.toast("Chưa xóa được: " + (er && er.message || "mạng chậm"), "err"); });
+  }
+
+  load();
+})();
