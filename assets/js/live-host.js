@@ -180,7 +180,7 @@
       '<div class="lv-qr">' + qrSVG(url) + "</div></div>" +
       '<div class="lv-lobby"><div class="lv-title">' + esc(R.title) + '</div><div class="lv-kicker">' + R.n + " CÂU · QUÉT QR HOẶC NHẬP GAME PIN</div>" +
       '<div class="lv-names" id="lv-names"></div></div>' +
-      '<div class="lv-foot"><button type="button" class="lv-btn ghost" data-act="huy">HỦY PHÒNG</button><button type="button" class="lv-btn" id="lv-next">LET'S GO ▶</button></div>');
+      '<div class="lv-foot"><button type="button" class="lv-btn ghost" data-act="huy">HỦY PHÒNG</button><button type="button" class="lv-btn" id="lv-next">LET’S GO ▶</button></div>');
     lobbyNames(null);
     $("#lv-next").addEventListener("click", function () { if (!R.players && !window.confirm("Chưa có sinh viên nào vào phòng. Vẫn bắt đầu?")) return; Mu.fx("go"); go("start"); });
   }
@@ -194,7 +194,7 @@
     var show = names.slice(-24), keep = {};
     show.forEach(function (n) {
       var key = String(n); keep[key] = 1;
-      if (!have[key]) { var sp = document.createElement("span"); sp.setAttribute("data-n", key); sp.textContent = key.split(" ").slice(-2).join(" "); box.insertBefore(sp, $("#lv-more")); }
+      if (!have[key]) { var sp = document.createElement("span"); sp.setAttribute("data-n", key); var w = key.split(" "), av = /^[^\wÀ-ỹ]+$/.test(w[0]) && w.length > 1 ? w.shift() + " " : ""; sp.textContent = av + w.slice(-2).join(" "); box.insertBefore(sp, $("#lv-more")); }
     });
     Object.keys(have).forEach(function (k) { if (!keep[k]) have[k].remove(); });
     var more = $("#lv-more"); if (!more) { more = document.createElement("span"); more.id = "lv-more"; box.appendChild(more); }

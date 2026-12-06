@@ -14,6 +14,12 @@
     var extra = Object.keys(o).map(function (k) { return "&" + k + "=" + encodeURIComponent(o[k]); }).join("") + "&t=" + Date.now();
     return window.HA_SHEET.fetchGate(op, extra, tries == null ? 3 : tries, { timeout: 12000 });
   }
+  var AVA = ["🦊", "🐼", "🐯", "🐸", "🐵", "🐧", "🐙", "🦄", "🐷", "🐰", "🦖", "🐳", "🐨", "🦁", "🐶", "🐱"];
+  function guestId() {
+    var g = H.store.get("lvGuest", "");
+    if (!g) { g = "KHACH"; for (var i = 0; i < 8; i++) g += "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".charAt(Math.floor(Math.random() * 32)); H.store.set("lvGuest", g); }
+    return g;
+  }
   function fmt(n) { return Number(n || 0).toLocaleString("vi-VN"); }
   function render(html) { root.innerHTML = html; }
   function top(right) { return '<div class="lv-ptop"><span>' + esc(right || "HUONG ACADEMY") + "</span>" + (S && S.qi >= 0 ? '<span class="l">' + fmt(S.score) + "</span>" : "") + "</div>"; }
@@ -28,29 +34,40 @@
     var saved = null; try { saved = JSON.parse(sessionStorage.getItem("ha.lvMe") || "null"); } catch (e) {}
     var pin = (H.param("pin") || (saved && saved.pin) || "").replace(/\D/g, "").slice(0, 6);
     shown = "join";
+    var ava = H.store.get("avatar", "") || AVA[Math.floor(Math.random() * AVA.length)];
     render(top() + '<div class="lv-title" style="text-align:center;font-size:2rem;margin:26px 0 0">JOIN GAME</div>' +
       '<form class="lv-form" id="lv-form" autocomplete="off">' +
       '<label for="f-pin">GAME PIN (6 SỐ TRÊN MÀN CHIẾU)</label><input id="f-pin" class="pin" inputmode="numeric" maxlength="7" placeholder="000 000" value="' + esc(pin) + '">' +
       '<label for="f-ten">TÊN CỦA BẠN</label><input id="f-ten" maxlength="40" autocomplete="name" placeholder="VD: Nguyễn Thị Lan" value="' + esc(H.store.get("ten", "")) + '">' +
-      '<label for="f-mssv">MSSV</label><input id="f-mssv" maxlength="15" inputmode="numeric" autocapitalize="off" spellcheck="false" placeholder="VD: 22158001" value="' + esc(H.store.get("mssv", "")) + '">' +
+      '<label>CHỌN AVATAR</label><div class="lv-ava" id="f-ava" role="radiogroup" aria-label="Chọn avatar">' + AVA.map(function (x) { return '<button type="button" role="radio" aria-checked="' + (x === ava) + '" data-a="' + x + '">' + x + "</button>"; }).join("") + "</div>" +
+      '<div id="f-mssv-box" hidden><label for="f-mssv">MSSV</label><input id="f-mssv" maxlength="15" inputmode="numeric" autocapitalize="off" spellcheck="false" placeholder="VD: 22158001" value="' + esc(H.store.get("mssv", "")) + '"></div>' +
       '<button class="lv-btn" type="submit" id="f-go">ENTER ▶</button><p class="lv-err" id="f-err" role="alert">' + esc(err || "") + "</p></form>");
     var f = $("#lv-form");
+    $("#f-ava").addEventListener("click", function (e) {
+      var bt = e.target.closest("[data-a]"); if (!bt) return; ava = bt.getAttribute("data-a");
+      H.$all("[data-a]", this).forEach(function (x) { x.setAttribute("aria-checked", x === bt); });
+    });
     (pin.length === 6 ? (H.store.get("ten", "") ? $("#f-go") : $("#f-ten")) : $("#f-pin")).focus();
     f.addEventListener("submit", function (e) {
       e.preventDefault();
-      var p = $("#f-pin").value.replace(/\D/g, ""), ten = $("#f-ten").value.replace(/\s+/g, " ").trim(), mssv = $("#f-mssv").value.replace(/\s+/g, "").toUpperCase();
+      var p = $("#f-pin").value.replace(/\D/g, ""), ten = $("#f-ten").value.replace(/\s+/g, " ").trim(), mssv = $("#f-mssv").value.replace(/\s+/g, "").toUpperCase(), askId = !$("#f-mssv-box").hidden;
       var er = $("#f-err");
       if (p.length !== 6) { er.textContent = "Mã phòng gồm 6 số trên màn chiếu."; $("#f-pin").focus(); return; }
       if (ten.length < 2) { er.textContent = "Bạn nhập tên nhé."; $("#f-ten").focus(); return; }
-      if (mssv.replace(/[^A-Z0-9]/g, "").length < 5) { er.textContent = "Bạn nhập MSSV (ít nhất 5 ký tự)."; $("#f-mssv").focus(); return; }
-      H.store.set("ten", ten); H.store.set("mssv", mssv);
+      // không bắt nhập MSSV: dùng MSSV máy đã lưu (điểm danh / nộp bài), nếu chưa có thì mã khách riêng của máy
+      if (askId) { if (mssv.replace(/[^A-Z0-9]/g, "").length < 5) { er.textContent = "Bạn nhập MSSV (ít nhất 5 ký tự)."; $("#f-mssv").focus(); return; } H.store.set("mssv", mssv); }
+      else mssv = H.store.get("mssv", "") || guestId();
+      H.store.set("ten", ten); H.store.set("avatar", ava);
       var b = $("#f-go"); b.disabled = true; b.textContent = "ĐANG VÀO…"; er.textContent = "";
-      gate("lvjoin", { pin: p, ten: ten, mssv: mssv }, 3).then(function (d) {
+      gate("lvjoin", { pin: p, ten: ava + " " + ten, mssv: mssv }, 3).then(function (d) {
         if (!d.ok) throw new Error(d.error || "Chưa vào được");
         me = { pin: p, u: d.u, ten: d.ten };
         try { sessionStorage.setItem("ha.lvMe", JSON.stringify(me)); } catch (x) {}
         S = null; waitLobby(d.title); poll(0);
-      }).catch(function (e2) { b.disabled = false; b.textContent = "ENTER ▶"; er.textContent = e2.message || "Mạng chậm, bạn thử lại."; });
+      }).catch(function (e2) {
+        b.disabled = false; b.textContent = "ENTER ▶"; er.textContent = e2.message || "Mạng chậm, bạn thử lại.";
+        if (/danh sách lớp|MSSV/i.test(e2.message || "")) { $("#f-mssv-box").hidden = false; $("#f-mssv").focus(); }
+      });
     });
   }
 

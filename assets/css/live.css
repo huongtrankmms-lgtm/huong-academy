@@ -220,3 +220,8 @@ body.lv .gate-down { display: none; }
 .lv-bjoin { flex: 1; } .lv-bjoin b { font-size: clamp(1rem, 1.6vw, 1.75rem); }
 .lv-bpin { flex: 1.25; }
 #lv-answered { display: none; }
+/* chọn avatar (điện thoại) */
+.lv-ava { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.lv-ava button { aspect-ratio: 1; border: 2px solid transparent; border-radius: 12px; background: rgba(255,255,255,.08); font-size: clamp(1.4rem, 6vw, 2rem); cursor: pointer; padding: 0; line-height: 1; }
+.lv-ava button[aria-checked="true"] { border-color: var(--lime); background: rgba(212,255,36,.18); transform: scale(1.06); }
+#f-mssv-box[hidden] { display: none; }
