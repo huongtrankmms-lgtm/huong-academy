@@ -118,11 +118,12 @@
     clearTimeout(tickT); clearTimeout(revT); P.phase = "rev";
     var q = set.questions[P.qi], tf = q.type === "tf", last = P.qi + 1 >= set.questions.length, ok = P.pick === q.correct;
     sfx(ok ? "right" : "wrong");
-    $("#pv-host").innerHTML = hostTop('<span class="lv-pill">CÂU ' + (P.qi + 1) + " / " + set.questions.length + '</span><span class="lv-sp"></span><span class="lv-pill l">ĐÁP ÁN: ' + (tf ? "" : KEYS[q.correct] + " · ") + esc(q.options[q.correct]) + "</span>") +
-      '<div class="lv-res"><div class="lv-dist"><div class="lv-kicker">LỚP ĐÃ CHỌN</div>' + q.options.map(function (o, k) {
+    $("#pv-host").innerHTML = hostTop('<span class="lv-pill">CÂU ' + (P.qi + 1) + " / " + set.questions.length + '</span><span class="lv-sp"></span><span class="lv-pill l">ĐÁP ÁN: ' + (tf ? esc(q.options[q.correct]) : KEYS[q.correct]) + "</span>") +
+      '<div class="lv-q lv-q-rev">' + H.rich(q.q) + "</div>" +
+      '<div class="lv-res lv-res2"><div class="lv-dist"><div class="lv-ans lv-ans-rev">' + q.options.map(function (o, k) {
         var n = P.pick === k ? 1 : 0, good = k === q.correct;
-        return '<div class="lv-dr' + (good ? "" : " dim") + '"><span class="k c' + k + '"' + (k === 1 ? ' style="color:#030407"' : "") + ">" + lbl(k, tf).charAt(0) + '</span><div class="f c' + k + '" style="width:' + (n ? 100 : 8) + '%">' + n + (good ? " ✓" : "") + "</div></div>";
-      }).join("") + '<div class="lv-ok-line">' + (ok ? 100 : 0) + "% CẢ LỚP TRẢ LỜI ĐÚNG</div>" + (q.explain ? '<div class="lv-explain">' + H.rich(q.explain) + "</div>" : "") + "</div>" +
+        return '<div class="lv-t c' + k + (good ? " ok" : " dim") + '"><span class="k">' + lbl(k, tf).charAt(0) + '</span><span class="tx">' + esc(o) + '</span><span class="lv-n">' + (good ? "✓ " : "") + n + "</span></div>";
+      }).join("") + "</div>" + '<div class="lv-ok-line">' + (ok ? 100 : 0) + "% CẢ LỚP TRẢ LỜI ĐÚNG</div>" + (q.explain ? '<div class="lv-explain">' + H.rich(q.explain) + "</div>" : "") + "</div>" +
       '<div class="lv-board"><h3>TOP 5 SAU CÂU ' + (P.qi + 1) + '</h3><div class="lv-li g1"><span class="r">1</span><span class="n">' + esc(P.ava + " " + P.ten) + "</span><span>" + fmt(P.score) + "</span></div></div></div>" +
       '<div class="lv-foot"><button type="button" class="lv-btn" id="pv-next">' + (last ? "PODIUM 🏆" : "NEXT ▶") + "</button></div>";
     $("#pv-next").addEventListener("click", next);

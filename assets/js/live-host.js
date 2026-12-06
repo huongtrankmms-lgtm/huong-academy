@@ -286,20 +286,54 @@
     var q = d.q || { opts: [] }, tf = q.tf, dist = d.dist || [0, 0, 0, 0], total = dist.reduce(function (a, b) { return a + b; }, 0) || 1, mx = Math.max.apply(null, dist) || 1;
     var right = dist[q.correct] || 0, pct = Math.round(right / Math.max(1, d.players) * 100), last = d.qi + 1 >= d.n;
     render('<div class="lv-top"><span class="lv-pill">CÂU ' + (d.qi + 1) + " / " + d.n + '</span>' + pinPill() + '<span class="lv-sp"></span><span class="lv-pill l">ĐÁP ÁN: ' +
-      (tf ? "" : KEYS[q.correct] + " · ") + esc(q.opts[q.correct] || "") + "</span>" + resetBtns() + musicBtn() + fullBtn() + "</div>" +
-      '<div class="lv-res"><div class="lv-dist"><div class="lv-kicker">LỚP ĐÃ CHỌN</div>' +
-      q.opts.map(function (o, k) {
-        var ok = k === q.correct, w = Math.max(8, Math.round(dist[k] / mx * 100));
-        return '<div class="lv-dr' + (ok ? "" : " dim") + '"><span class="k c' + k + '" style="' + (k === 1 ? "color:#030407" : "") + '">' + (tf ? (k ? "S" : "Đ") : KEYS[k]) + '</span><div class="f c' + k + '" style="width:0" data-w="' + w + '%">' + dist[k] + (ok ? " ✓" : "") + "</div></div>";
-      }).join("") +
+      (tf ? esc(q.opts[q.correct] || "") : KEYS[q.correct]) + "</span>" + resetBtns() + musicBtn() + fullBtn() + "</div>" +
+      // cả câu hỏi + 4 đáp án (đúng sáng, sai mờ, số người chọn) để giảng viên giảng vì sao đúng/sai
+      '<div class="lv-q lv-q-rev">' + H.rich(q.q || "") + "</div>" +
+      '<div class="lv-res lv-res2"><div class="lv-dist">' +
+      '<div class="lv-ans lv-ans-rev">' + q.opts.map(function (o, k) {
+        var ok = k === q.correct;
+        return '<div class="lv-t c' + k + (ok ? " ok" : " dim") + '"><span class="k">' + (tf ? (k ? "S" : "Đ") : KEYS[k]) + '</span><span class="tx">' + esc(o) + '</span><span class="lv-n">' + (ok ? "✓ " : "") + dist[k] + "</span></div>";
+      }).join("") + "</div>" +
       '<div class="lv-ok-line">' + pct + "% CẢ LỚP TRẢ LỜI ĐÚNG</div>" +
       (q.explain ? '<div class="lv-explain">' + H.rich(q.explain) + "</div>" : "") + "</div>" +
       '<div class="lv-board"><h3>TOP 5 SAU CÂU ' + (d.qi + 1) + "</h3>" + board(d.top || []) + "</div></div>" +
       '<div class="lv-foot"><button type="button" class="lv-btn" id="lv-next">' + (last ? "PODIUM 🏆" : "NEXT ▶") + "</button></div>");
-    setTimeout(function () { H.$all(".lv-dr .f", root).forEach(function (f) { f.style.width = f.getAttribute("data-w"); }); }, 60);
-    $("#lv-next").addEventListener("click", function () { go(last ? "end" : "next"); });
+    $("#lv-next").addEventListener("click", function () { stopTalk(); go(last ? "end" : "next"); });
     $("#lv-next").focus({ preventScroll: true });
+    if (!last && (d.qi + 1) % 5 === 0) cheer(d.top || [], d.qi);
     void total;
+  }
+  /* cứ 5 câu: chúc mừng 3 bạn dẫn đầu (chữ to + đọc tên bằng giọng máy nếu đang bật NHẠC) */
+  var CHEER = [
+    ["NHÌN 3 BẠN NHẤT, NHÌ, BA KÌA!", "CÁC BẠN KHÁC CỐ LÊN!"],
+    ["TOP 3 ĐANG BỨT PHÁ!", "VẪN CÒN CƠ HỘI LẬT NGƯỢC, CỐ LÊN NÀO!"],
+    ["VỖ TAY CHO 3 BẠN DẪN ĐẦU!", "CÁC BẠN CÒN LẠI ĐUỔI THEO NHÉ!"],
+    ["3 CAO THỦ CỦA LỚP ĐÂY RỒI!", "CÂU SAU AI SẼ VƯỢT LÊN?"]
+  ];
+  function plain(t) { return String(t || "").replace(/[^\wÀ-ỹ\s]/g, "").replace(/\s+/g, " ").trim(); }
+  function stopTalk() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
+  function cheer(top, qi) {
+    var t3 = top.filter(function (r) { return !/GIẢNG VIÊN/i.test(r.ten); }).slice(0, 3);
+    var b = root.querySelector(".lv-board"); if (!t3.length || !b) return;
+    var line = CHEER[Math.floor(qi / 5) % CHEER.length], md = ["🥇", "🥈", "🥉"];
+    var el = document.createElement("div"); el.className = "lv-cheer";
+    el.innerHTML = '<div class="lv-cheer-t">🎉 ' + line[0] + "</div>" + t3.map(function (r, i) {
+      return '<div class="lv-cheer-n" style="animation-delay:' + (0.5 + i * 0.6) + 's">' + md[i] + " " + esc(r.ten) + "</div>"; }).join("") +
+      '<div class="lv-cheer-s">' + line[1] + "</div>";
+    b.appendChild(el); Mu.fx("win");
+    setTimeout(function () { el.classList.add("out"); }, 7000);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 7600);
+    // đọc tên (giọng tiếng Việt của máy; không có giọng Việt thì im lặng)
+    try {
+      if (!Mu.isOn() || !window.speechSynthesis) return;
+      var say = function () {
+        var v = speechSynthesis.getVoices().filter(function (x) { return /^vi/i.test(x.lang); })[0]; if (!v) return;
+        var names = t3.map(function (r) { return plain(r.ten); }).filter(Boolean);
+        var u = new SpeechSynthesisUtterance("Chúc mừng " + names.join(", ") + "! Các bạn khác cố lên!");
+        u.voice = v; u.lang = v.lang; u.rate = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u);
+      };
+      if (speechSynthesis.getVoices().length) setTimeout(say, 600); else speechSynthesis.onvoiceschanged = function () { speechSynthesis.onvoiceschanged = null; setTimeout(say, 300); };
+    } catch (e) {}
   }
   function board(top) {
     if (!top.length) return '<p class="lv-muted lv-H" style="font-size:1.3rem">CHƯA CÓ AI TRẢ LỜI</p>';

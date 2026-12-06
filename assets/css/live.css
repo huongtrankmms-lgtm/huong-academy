@@ -310,3 +310,23 @@ body.lv .pv-root { min-height: 100vh; display: flex; flex-direction: column; bac
 .lv-bpin small { display: block; margin-bottom: 6px; }
 .lv-pinpill { background: #fff; color: #0b1020; letter-spacing: .08em; }
 .lv-pinpill b { font: 900 1.15em var(--font-body); letter-spacing: .04em; }
+/* màn đáp án: cả câu hỏi + chữ 4 đáp án, đáp án đúng sáng, sai mờ, số người chọn */
+.lv-q-rev { font-size: clamp(1.3rem, 2.5vw, 2.6rem); margin-top: 14px; }
+.lv-res2 { margin-top: 16px; }
+.lv-res2 .lv-dist { flex: 2.8; gap: 14px; }
+.lv-res2 .lv-board { flex: 1; max-width: 400px; }
+.lv-ans-rev .lv-t { min-height: clamp(76px, 12vh, 130px); font-size: clamp(1.05rem, 1.7vw, 1.8rem); cursor: default; }
+.lv-ans-rev .lv-t.dim { opacity: .55; filter: saturate(.55); }
+.lv-ans-rev .lv-t.ok { box-shadow: 0 0 0 6px #fff, 0 6px 0 rgba(0,0,0,.35); }
+.lv-ans-rev .lv-t .k { width: clamp(46px, 4vw, 70px); font-size: clamp(1.5rem, 2.4vw, 2.5rem); border-radius: 16px; }
+.lv-t .lv-n { margin-left: auto; flex: none; min-width: 2.2em; text-align: center; padding: .15em .55em; border-radius: 99px; background: rgba(0,0,0,.28); font: 900 clamp(1.3rem, 2.2vw, 2.4rem) var(--font-body); }
+.lv-t.c1 .lv-n { background: rgba(3,4,7,.16); }
+.lv-res2 .lv-explain { font-size: clamp(1.15rem, 1.7vw, 1.8rem); }
+.pv-host .lv-ans-rev .lv-t { min-height: 90px; }
+/* chúc mừng top 3 (mỗi 5 câu) */
+.lv-board { position: relative; }
+.lv-cheer { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(160deg, #1f5fd8, #6e3dff); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; z-index: 3; animation: lv-pop .35s ease-out both; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+.lv-cheer.out { opacity: 0; transition: opacity .5s; }
+.lv-cheer-t { font: 900 clamp(1.4rem, 2.2vw, 2.3rem)/1.15 var(--font-head); color: var(--lime); }
+.lv-cheer-n { font: 900 clamp(1.5rem, 2.5vw, 2.6rem) var(--font-head); color: #fff; background: rgba(0,0,0,.25); border-radius: 16px; padding: .25em .7em; animation: lv-pop .45s ease-out both; }
+.lv-cheer-s { font: 800 clamp(1.05rem, 1.6vw, 1.6rem) var(--font-head); color: #fff; opacity: .9; }
