@@ -57,6 +57,10 @@
       return c.put(dkey(name), new Response(JSON.stringify({ at: Date.now(), d: obj }), { headers: { "Content-Type": "application/json" } }));
     }).catch(function () {});
   }
+  function drop(name) {
+    if (!HAS_CACHE) return Promise.resolve();
+    return caches.open(DATA).then(function (c) { return c.delete(dkey(name)); }).catch(function () {});
+  }
   function read(name) {
     if (!HAS_CACHE || !isTeacher()) return Promise.resolve(null);
     return caches.open(DATA).then(function (c) { return c.match(dkey(name)); })
@@ -285,7 +289,7 @@
   if (document.readyState === "complete") start(); else window.addEventListener("load", start);
 
   window.HA_OFFLINE = {
-    version: V, cacheName: cacheName, read: read, save: save, isDown: isDown, markDown: markDown, markUp: markUp,
+    version: V, cacheName: cacheName, read: read, drop: drop, save: save, isDown: isDown, markDown: markDown, markUp: markUp,
     prefetch: prefetch, clear: clear, state: function () { return lj(ST, {}); }, busy: function () { return !!job; }
   };
 })();
