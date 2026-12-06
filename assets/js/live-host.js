@@ -99,7 +99,7 @@
       render('<div class="lv-center"><div class="lv-title">LIVE GAME</div><p class="lv-muted lv-H" style="font-size:1.3rem">Trang này dành cho máy giảng viên.</p><a class="lv-btn" href="vao.html">JOIN GAME</a></div>');
       return;
     }
-    if (!set) { render('<div class="lv-center"><div class="lv-title">KHÔNG TÌM THẤY BỘ CÂU HỎI</div><a class="lv-btn" href="index.html">VỀ GAMES</a></div>'); return; }
+    if (!set) { render('<div class="lv-center"><div class="lv-title">KHÔNG TÌM THẤY BỘ CÂU HỎI</div><a class="lv-btn" href="index.html">BACK</a></div>'); return; }
     document.title = set.title + " · Live · HUONG ACADEMY";
     // lỡ tải lại trang giữa chừng: quay lại đúng phòng đang chơi
     var old = null; try { old = JSON.parse(sessionStorage.getItem("ha.lvRoom") || "null"); } catch (x) {}
@@ -127,7 +127,7 @@
       '<button class="lv-btn" type="button" id="lv-open">START ▶</button><p class="lv-err" id="lv-err"></p></div>');
     $("#lv-open").addEventListener("click", function () {
       var b = this, sec = $("#lv-sec").value; H.store.set("quizSec", sec); Mu.unlock();
-      b.disabled = true; b.textContent = "ĐANG MỞ PHÒNG…";
+      b.disabled = true; b.textContent = "• • •";
       gate("lvnew", q_({ bo: set.id, title: set.title, sec: sec, mix: $("#lv-mix").checked ? 1 : 0 }), 1).then(function (d) {
         if (!d.ok) throw new Error(d.error || "Chưa mở được phòng");
         try { sessionStorage.setItem("ha.lvRoom", JSON.stringify({ pin: d.pin, bo: set.id })); } catch (x) {}
@@ -176,17 +176,17 @@
     var url = playURL(R.pin);
     render('<div class="lv-top"><span class="lv-pill">' + esc(R.title) + '</span><span class="lv-sp"></span><span class="lv-pill l" id="lv-count">' + R.players + " PLAYERS</span>" + musicBtn() + fullBtn() + "</div>" +
       '<div class="lv-banner"><div class="lv-bjoin"><small>JOIN AT</small><b>' + esc(url.replace(/^https?:\/\//, "").replace(/\?pin=\d+$/, "")) + "</b></div>" +
-      '<div class="lv-bpin"><small>GAME PIN</small><b class="lv-pin">' + R.pin.slice(0, 3) + " " + R.pin.slice(3) + "</b></div>" +
+      '<div class="lv-bpin"><small>GAME PIN</small><b class="lv-pin">' + R.pin + "</b></div>" +
       '<div class="lv-qr">' + qrSVG(url) + "</div></div>" +
       '<div class="lv-lobby"><div class="lv-title">' + esc(R.title) + '</div><div class="lv-kicker">' + R.n + " CÂU · QUÉT QR HOẶC NHẬP GAME PIN</div>" +
-      '<div class="lv-names" id="lv-names"></div></div>' +
-      '<div class="lv-foot"><button type="button" class="lv-btn ghost" data-act="huy">HỦY PHÒNG</button><button type="button" class="lv-btn" id="lv-next">LET’S GO ▶</button></div>');
+      '<div class="lv-wait" id="lv-wait">WAITING FOR PLAYERS…</div><div class="lv-names" id="lv-names"></div></div>' +
+      '<div class="lv-foot"><button type="button" class="lv-btn ghost" data-act="huy">END</button><button type="button" class="lv-btn" id="lv-next">LET’S GO ▶</button></div>');
     lobbyNames(null);
     $("#lv-next").addEventListener("click", function () { if (!R.players && !window.confirm("Chưa có sinh viên nào vào phòng. Vẫn bắt đầu?")) return; Mu.fx("go"); go("start"); });
   }
   function lobbyNames(was) {
     var box = $("#lv-names"), c = $("#lv-count"); if (!box) return;
-    if (c) c.textContent = R.players + " PLAYERS";
+    if (c) c.textContent = R.players + " PLAYERS"; var wt = $("#lv-wait"); if (wt) wt.hidden = R.players > 0;
     var names = R.names || [], before = was && was.names ? was.names.length : 0;
     if (names.length > before && before) Mu.fx("join");
     // chỉ thêm tên mới (tên cũ đứng yên, không nháy lại)
@@ -215,7 +215,7 @@
       '<div class="lv-ans hide" id="lv-ans">' + q.opts.map(function (o, k) {
         return '<div class="lv-t c' + k + '"><span class="k">' + (tf ? (k ? "S" : "Đ") : KEYS[k]) + '</span><span class="tx">' + esc(o) + "</span></div>";
       }).join("") + "</div>" +
-      '<div class="lv-foot"><button type="button" class="lv-btn ghost" id="lv-next">HIỆN ĐÁP ÁN NGAY</button></div>');
+      '<div class="lv-foot"><button type="button" class="lv-btn ghost" id="lv-next">SKIP ▶</button></div>');
     $("#lv-next").addEventListener("click", function () { go("rev"); });
     Mu.stop(); Mu.fx("go");
     tick();
@@ -255,7 +255,7 @@
       '<div class="lv-ok-line">' + pct + "% CẢ LỚP TRẢ LỜI ĐÚNG</div>" +
       (q.explain ? '<div class="lv-explain">' + H.rich(q.explain) + "</div>" : "") + "</div>" +
       '<div class="lv-board"><h3>TOP 5 SAU CÂU ' + (d.qi + 1) + "</h3>" + board(d.top || []) + "</div></div>" +
-      '<div class="lv-foot"><button type="button" class="lv-btn" id="lv-next">' + (last ? "XEM BỤC VINH DANH 🏆" : "NEXT ▶") + "</button></div>");
+      '<div class="lv-foot"><button type="button" class="lv-btn" id="lv-next">' + (last ? "PODIUM 🏆" : "NEXT ▶") + "</button></div>");
     setTimeout(function () { H.$all(".lv-dr .f", root).forEach(function (f) { f.style.width = f.getAttribute("data-w"); }); }, 60);
     $("#lv-next").addEventListener("click", function () { go(last ? "end" : "next"); });
     $("#lv-next").focus({ preventScroll: true });
@@ -276,7 +276,7 @@
     render('<div class="lv-top"><span class="lv-pill">' + esc(d.title) + '</span><span class="lv-sp"></span>' + musicBtn() + fullBtn() + "</div>" +
       '<div style="text-align:center"><div class="lv-kicker">KẾT QUẢ · ' + d.players + ' SINH VIÊN</div><div class="lv-title" style="color:var(--lime);text-shadow:0 0 50px rgba(212,255,36,.45);margin:.1em 0 0">BỤC VINH DANH</div></div>' +
       '<div class="lv-pod"><div class="lv-pc lv-p2" id="pd2">' + p(1) + '<div class="lv-blk">2</div></div><div class="lv-pc lv-p1" id="pd1">' + p(0) + '<div class="lv-blk">1</div></div><div class="lv-pc lv-p3" id="pd3">' + p(2) + '<div class="lv-blk">3</div></div></div>' +
-      '<div class="lv-foot"><button type="button" class="lv-btn ghost" id="lv-all">BẢNG ĐẦY ĐỦ</button><a class="lv-btn ghost" href="index.html">VỀ GAMES</a><a class="lv-btn" href="live.html?bo=' + encodeURIComponent(d.bo || setId) + '">CHƠI LẠI</a></div>' +
+      '<div class="lv-foot"><button type="button" class="lv-btn ghost" id="lv-all">FULL RESULTS</button><a class="lv-btn ghost" href="index.html">BACK</a><a class="lv-btn" href="live.html?bo=' + encodeURIComponent(d.bo || setId) + '">PLAY AGAIN</a></div>' +
       '<div class="lv-full" id="lv-full" hidden></div>');
     Mu.fx("drum");
     setTimeout(function () { $("#pd3").classList.add("on"); }, 1100);

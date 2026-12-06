@@ -225,3 +225,7 @@ body.lv .gate-down { display: none; }
 .lv-ava button { aspect-ratio: 1; border: 2px solid transparent; border-radius: 12px; background: rgba(255,255,255,.08); font-size: clamp(1.4rem, 6vw, 2rem); cursor: pointer; padding: 0; line-height: 1; }
 .lv-ava button[aria-checked="true"] { border-color: var(--lime); background: rgba(212,255,36,.18); transform: scale(1.06); }
 #f-mssv-box[hidden] { display: none; }
+.lv-banner .lv-pin, .lv-pin { letter-spacing: .02em; }
+.lv-form input.pin { letter-spacing: .08em; }
+.lv-wait { font: 800 clamp(1.2rem, 2vw, 2rem) var(--font-head); letter-spacing: .12em; color: #fff; margin-top: 18px; padding: .5em 1.2em; border-radius: 12px; background: rgba(255,255,255,.08); animation: lv-dot 1.6s infinite; }
+.lv-wait[hidden] { display: none; }
