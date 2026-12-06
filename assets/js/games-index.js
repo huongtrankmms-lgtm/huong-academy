@@ -48,6 +48,7 @@
             return '<div class="set-wrap">' + card + '<div class="st-switch game-switch" role="group" aria-label="Cho sinh viên chơi bộ ' + esc(s.title) + '" data-bo="' + esc(s.id) + '">' +
               '<button type="button" data-on="1" aria-pressed="' + !!s.open + '">🔓 Mở cho SV</button><button type="button" data-on="0" aria-pressed="' + !s.open + '">🔒 Khóa</button></div>' +
               '<a class="btn btn-lime btn-sm gm-live" href="live.html?bo=' + encodeURIComponent(s.id) + '">▶ LIVE</a>' +
+              '<a class="btn btn-ghost btn-sm gm-live" href="thu-live.html?bo=' + encodeURIComponent(s.id) + '">👁 PREVIEW</a>' +
               '<button type="button" class="btn btn-ghost btn-sm gm-del" data-del="' + esc(s.id) + '" data-t="' + esc(s.title) + '">🗑 GỠ BỘ</button></div>';
       }
       H.$all(".gm-folder", box).forEach(function (d) {

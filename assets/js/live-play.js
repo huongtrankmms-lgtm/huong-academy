@@ -90,7 +90,7 @@
   function forget() { me = null; try { sessionStorage.removeItem("ha.lvMe"); } catch (x) {} }
   function apply(d) {
     S = d;
-    if (d.st === "lobby") { if (shown !== "lobby") waitLobby(d.title); poll(); return; }
+    if (d.st === "lobby") { if (shown !== "lobby") waitLobby(d.title); poll(900 + Math.random() * 400); return; }
     if (d.st === "q") {
       if (shown !== "q" + d.qi && shown !== "sent" + d.qi) {
         localT0 = Date.now() + (d.wait || 0); localEnds = localT0 + (d.left || 0) - (d.wait || 0);

@@ -267,3 +267,17 @@ body.lv .gate-down { display: none; }
 .lv-ans .lv-t[data-k]:hover { filter: brightness(1.08); }
 .lv-t.mine { transform: scale(1.02); box-shadow: 0 0 0 6px #fff, 0 6px 0 rgba(0,0,0,.35); }
 .lv-t.mine::before { content: "✓"; position: absolute; right: 22px; top: 50%; transform: translateY(-50%); font: 900 clamp(2rem, 3vw, 3rem) var(--font-body); }
+/* ===== PREVIEW (chạy thử 1 mình): màn chiếu trái + điện thoại phải ===== */
+body.lv .pv-root { min-height: 100vh; display: flex; flex-direction: column; background: #05070f; color: #fff; padding: 12px 16px 16px; box-sizing: border-box; }
+.pv-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pv-bar .lv-pill { text-decoration: none; font-size: .95rem; }
+.pv-stage { flex: 1; display: flex; gap: 18px; align-items: center; justify-content: center; margin-top: 12px; min-height: 0; }
+.pv-host-slot { width: 70vw; height: calc(70vw * 9 / 16); max-height: 82vh; border-radius: 16px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.1); flex: none; }
+.pv-host { zoom: .7; width: 100vw; height: calc(100vw * 9 / 16); min-height: 0 !important; }
+.pv-phone-slot { flex: none; }
+.pv-phone { width: 324px; height: 644px; box-sizing: border-box; border-radius: 40px; padding: 12px; background: #111; box-shadow: 0 0 0 2px #333, 0 30px 80px rgba(0,0,0,.6); }
+.pv-ph { zoom: .77; width: 390px; height: 805px; min-height: 0 !important; border-radius: 34px; overflow: hidden; }
+.pv-ph .lv-pg.big { height: 690px; }
+.pv-ph .lv-sent, .pv-ph .lv-ready, .pv-ph .lv-center { min-height: 600px; }
+@media (max-width: 1100px) { .pv-stage { flex-direction: column; } .pv-host-slot { width: 94vw; height: calc(94vw * 9 / 16); } .pv-host { zoom: .94; } }
+.pv-root a.lv-btn, .pv-root a.lv-pill { text-decoration: none; }
