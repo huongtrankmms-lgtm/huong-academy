@@ -43,22 +43,22 @@
     document.title = "Sửa: " + S.name + " · HUONG ACADEMY";
     var c = $("#crumb-title"); if (c) c.textContent = S.name;
     box.innerHTML =
-      '<label class="ql-field sb-name"><span>TÊN BỘ</span><input type="text" id="sb-name" value="' + esc(S.name) + '" maxlength="80"></label>' +
+      '<label class="ql-field sb-name"><span>TÊN BỘ</span><span class="sb-namerow"><input type="text" id="sb-name" value="' + esc(S.name) + '" maxlength="80"><button type="button" class="btn btn-lime btn-sm" id="sb-savename">💾 LƯU</button></span></label>' +
       '<div id="sb-list"></div>' +
-      '<button type="button" class="btn btn-ghost sb-add" id="sb-add">＋ THÊM CÂU</button>' +
+      '<div class="sb-end"></div>' +
       '<div class="sb-bar"><span class="sb-st" id="sb-st"></span>' +
       '<button type="button" class="btn btn-ghost" id="sb-dl">⬇ TẢI BẢN SAO</button>' +
       '<a class="btn btn-ghost" href="thu-live.html?bo=' + encodeURIComponent(id) + '" id="sb-pv">👁 PREVIEW</a>' +
-      '<button type="button" class="btn btn-lime" id="sb-save">💾 LƯU THAY ĐỔI</button></div>';
+      '<button type="button" class="btn btn-lime" id="sb-add">＋ THÊM CÂU</button></div>';
     $("#sb-name").addEventListener("input", function () { status(); });
     $("#sb-add").addEventListener("click", function () {
       S.list.push({ r: 0, h: "", o: { cau_hoi: "", dap_an_a: "", dap_an_b: "", dap_an_c: "", dap_an_d: "", dap_an_dung: "A", giai_thich: "" }, tf: false, dirty: true });
       drawList(); var all = H.$all(".sb-q", box), last = all[all.length - 1];
       last.scrollIntoView({ block: "center" }); last.querySelector("textarea").focus();
     });
-    $("#sb-save").addEventListener("click", saveTap);
+    $("#sb-savename").addEventListener("click", function (e) { e.preventDefault(); saveTap(null); });
     $("#sb-dl").addEventListener("click", function () { backup(); });
-    $("#sb-pv").addEventListener("click", function (e) { if (dirtyCount()) { e.preventDefault(); H.toast("Bấm LƯU THAY ĐỔI trước, rồi xem PREVIEW", "err"); } });
+    $("#sb-pv").addEventListener("click", function (e) { if (dirtyCount()) { e.preventDefault(); H.toast("Bấm 💾 LƯU ở câu đang sửa trước, rồi xem PREVIEW", "err"); } });
     drawList();
   }
   function drawList() {
@@ -99,19 +99,21 @@
       });
     });
     el.querySelector(".sb-del").addEventListener("click", function () { del(S.list.indexOf(q)); });
-    el.querySelector(".sb-save1").addEventListener("click", saveTap);
+    el.querySelector(".sb-save1").addEventListener("click", function () { saveTap(q); });
   }
   // nút LƯU luôn sáng (cả trên từng câu lẫn thanh dưới): chưa sửa gì thì nhắc, có sửa thì lưu tất cả
-  function saveTap() {
+  // q = một câu (nút 💾 LƯU của câu đó, chỉ lưu câu đó); null = nút LƯU cạnh TÊN BỘ (lưu tên mới cho cả bộ)
+  function saveTap(q) {
     if (S.busy) return;
-    if (!dirtyCount()) { H.toast("✓ ĐÃ LƯU HẾT", "success"); status("✓ ĐÃ LƯU HẾT · " + countNow() + " CÂU"); return; }
-    save();
+    var need = q ? (q.dirty || !q.r) : nameNow() !== S.name;
+    if (!need) { H.toast("✓ ĐÃ LƯU", "success"); status(); return; }
+    save(q || null);
   }
   /* TẢI BẢN SAO cả bộ về máy (file .csv đúng mẫu TRO_CHOI).
      Khôi phục: Games → CHUYỂN ĐỔI → chọn file này → LƯU LÊN WEB. */
   var COLS = ["ten_bo", "ma_mon", "loai", "cau_hoi", "dap_an_a", "dap_an_b", "dap_an_c", "dap_an_d", "dap_an_dung", "giay", "giai_thich", "hinh", "hien"];
   function backup() {
-    if (dirtyCount()) { H.toast("Bấm LƯU THAY ĐỔI trước, rồi tải bản sao", "err"); return; }
+    if (dirtyCount()) { H.toast("Bấm 💾 LƯU ở câu đang sửa trước, rồi tải bản sao", "err"); return; }
     var rows = S.list.filter(function (q) { return q.r && !q.del; });
     if (!rows.length) return;
     var cell = function (v) { v = String(v == null ? "" : v); return /[,\n\r"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -134,10 +136,9 @@
   function dirtyCount() { return S.list.filter(function (q) { return q.dirty && !q.del; }).length + (nameNow() !== S.name ? 1 : 0); }
   function nameNow() { var n = $("#sb-name"); return n ? n.value.replace(/\s+/g, " ").trim() : S.name; }
   function status(msg) {
-    var n = dirtyCount(), b = $("#sb-save"), st = $("#sb-st"); if (!b) return;
+    var n = dirtyCount(), st = $("#sb-st"); if (!st) return;
     st.classList.remove("err");
-    b.disabled = !!S.busy;
-    H.$all(".sb-save1", box).forEach(function (x) { x.disabled = !!S.busy; });
+    H.$all(".sb-save1, #sb-savename", box).forEach(function (x) { x.disabled = !!S.busy; });
     st.textContent = msg || (n ? n + " THAY ĐỔI CHƯA LƯU" : countNow() + " CÂU · ĐÃ LƯU");
     title();
     st.classList.toggle("warn", !!n && !msg);
@@ -187,7 +188,7 @@
     return fresh().then(function (rows) {
       var has = {}; rows.forEach(function (x) { has[x.sig] = (has[x.sig] || 0) + 1; });
       saved.forEach(function (q) {
-        if (!has[q.sig]) throw new Error("Sheet chưa nhận câu \"" + String(q.o.cau_hoi || "").slice(0, 40) + "\". Bấm LƯU THAY ĐỔI lần nữa.");
+        if (!has[q.sig]) throw new Error("Sheet chưa nhận câu \"" + String(q.o.cau_hoi || "").slice(0, 40) + "\". Bấm 💾 LƯU lần nữa.");
       });
       var keep = {}; S.list.forEach(function (q) { if (!q.del && !q.gone && q.sig) keep[q.sig] = (keep[q.sig] || 0) + 1; });
       gone.forEach(function (q) {
@@ -203,17 +204,19 @@
     H.toast("Chưa " + what.toLowerCase() + " được: " + m, "err");
   }
   // trả về Promise: true = đã lưu xong (hoặc không có gì để lưu)
-  function save() {
+  function save(only) {
     if (S.busy) return Promise.resolve(false);
-    if (S.delBusy) return new Promise(function (ok) { setTimeout(function () { ok(save()); }, 400); });
-    var nm = nameNow();
+    if (S.delBusy) return new Promise(function (ok) { setTimeout(function () { ok(save(only)); }, 400); });
+    var nm = nameNow(), keepName = only && nm !== S.name ? nm : null;
+    if (only) nm = S.name; // lưu 1 câu: không đổi tên bộ
     if (nm.length < 2) { H.toast("Bộ cần có tên", "err"); $("#sb-name").focus(); return Promise.resolve(false); }
     for (var i = 0; i < S.list.length; i++) {
+      if (only && S.list[i] !== only) continue;
       var e = !S.list[i].del && (S.list[i].dirty || !S.list[i].r) ? check(S.list[i], i) : "";
       if (e) { H.toast(e, "err"); status("⚠️ " + e.toUpperCase()); var el = box.querySelector('.sb-q[data-i="' + i + '"]'); if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("bad"); } return Promise.resolve(false); }
     }
     var rename = nm !== S.name ? nm : "";
-    var todo = S.list.filter(function (q) { return !q.del && (q.dirty || rename); });
+    var todo = only ? [only] : S.list.filter(function (q) { return !q.del && (q.dirty || rename); });
     if (!todo.length) return Promise.resolve(true);
     todo.sort(function (a, b) { return (a.r ? 0 : 1) - (b.r ? 0 : 1); }); // sửa trước, thêm mới sau
     var k = 0;
@@ -234,7 +237,7 @@
     }).then(function () { return verify(todo, []); }).then(function () {
       S.busy = false; G.reset(); dropCache();
       if (rename) { S.name = rename; id = G.slugify(rename); history.replaceState(null, "", "sua-bo.html?bo=" + encodeURIComponent(id)); }
-      H.toast("✓ Đã lưu " + k + " câu"); draw(); status("✓ ĐÃ LƯU " + k + " CÂU · " + countNow() + " CÂU");
+      H.toast("✓ Đã lưu " + (rename ? "tên bộ" : k + " câu"), "success"); draw(); if (keepName != null) $("#sb-name").value = keepName; status(rename ? "✓ ĐÃ LƯU TÊN BỘ · " + countNow() + " CÂU" : "✓ ĐÃ LƯU CÂU · " + countNow() + " CÂU");
       return true;
     }).catch(function (er) { S.busy = false; drawList(); fail(er, "LƯU"); return false; });
   }

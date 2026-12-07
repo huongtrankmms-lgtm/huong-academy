@@ -254,3 +254,6 @@ body.pseudo-full .stage { position: fixed; inset: 0; z-index: 90; border-radius:
 .sb-count { color: var(--lime); white-space: nowrap; }
 .sb-q.sb-gone { padding: 14px 22px; opacity: .55; font: 800 1.1rem var(--font-body); letter-spacing: .05em; border-style: dashed; }
 .sb-q.sb-gone b { color: #ff8a8a; }
+.sb-namerow { display: flex; gap: 12px; align-items: center; }
+.sb-namerow input { flex: 1; }
+.sb-end { height: 120px; }
