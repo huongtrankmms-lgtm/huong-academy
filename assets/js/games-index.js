@@ -38,7 +38,7 @@
         if (teacher) return '<details class="gv-folder gm-folder" data-mf="' + esc(k) + '" id="mon-' + esc(k) + '"' + (shut[k] ? "" : " open") + '><summary><span class="gv-folder-ic" aria-hidden="true">🎮</span><span class="gv-folder-t">' +
           esc(c ? c.title : "Chung") + '</span><span class="tag">' + list.length + ' BỘ</span><span class="gv-folder-chev" aria-hidden="true">▾</span></summary><div class="gm-body">' +
           (list.length ? '<div class="set-list">' + list.map(card).join("") + "</div>" : '<p class="dd-empty">CHƯA CÓ BỘ CÂU HỎI</p>') +
-          '<a class="btn btn-lime gm-add" href="chuyen-doi.html?mon=' + encodeURIComponent(k) + '">＋ THÊM BỘ CÂU HỎI</a></div></details>';
+          '<a class="btn btn-lime gm-add" href="sua-bo.html?moi=1&mon=' + encodeURIComponent(k) + '">＋ THÊM BỘ CÂU HỎI</a></div></details>';
         return '<div class="course-block" id="mon-' + esc(k) + '"><h2>' + esc(c ? c.title : "Chung") + '</h2><div class="set-list">' + list.map(card).join("") + "</div></div>";
       }).join("");
       function card(s) {
