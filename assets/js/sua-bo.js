@@ -63,9 +63,19 @@
     $("#sb-pv").addEventListener("click", function (e) { if (dirtyCount()) { e.preventDefault(); H.toast("Bấm 💾 LƯU ở câu đang sửa trước, rồi xem PREVIEW", "err"); } });
     drawList();
   }
+  // vẽ lại mà KHÔNG nhảy trang lên đầu (07/12: lưu câu mới xong trang nhảy lên đầu, tưởng bị tắt)
+  function keepScroll(fn) {
+    var y = window.scrollY || window.pageYOffset || 0, h = document.documentElement.style.minHeight;
+    document.documentElement.style.minHeight = document.documentElement.scrollHeight + "px";
+    fn();
+    document.documentElement.style.minHeight = h;
+    window.scrollTo(0, y);
+  }
   function drawList() {
+    var L = $("#sb-list"); if (L && L.children.length) { var y = window.scrollY || 0; L.style.minHeight = L.offsetHeight + "px"; }
     $("#sb-list").innerHTML = S.list.map(function (q, i) { return card(q, i); }).join("");
     H.$all(".sb-q", box).forEach(wire);
+    if (L) { L.style.minHeight = ""; if (y != null) window.scrollTo(0, y); }
     status();
   }
   function card(q, i) {
@@ -261,7 +271,7 @@
     }).then(function () { return verify(todo, []); }).then(function () {
       S.busy = false; G.reset(); dropCache();
       if (rename) { S.name = rename; id = G.slugify(rename); history.replaceState(null, "", "sua-bo.html?bo=" + encodeURIComponent(id)); }
-      H.toast("✓ Đã lưu " + (rename ? "tên bộ" : k + " câu"), "success"); draw(); if (keepName != null) $("#sb-name").value = keepName; status(rename ? "✓ ĐÃ LƯU TÊN BỘ · " + countNow() + " CÂU" : "✓ ĐÃ LƯU CÂU · " + countNow() + " CÂU");
+      H.toast("✓ Đã lưu " + (rename ? "tên bộ" : k + " câu"), "success"); keepScroll(draw); if (keepName != null) $("#sb-name").value = keepName; status(rename ? "✓ ĐÃ LƯU TÊN BỘ · " + countNow() + " CÂU" : "✓ ĐÃ LƯU CÂU · " + countNow() + " CÂU");
       return true;
     }).catch(function (er) { S.busy = false; drawList(); fail(er, "LƯU"); return false; });
   }
