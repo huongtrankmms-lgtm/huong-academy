@@ -39,6 +39,7 @@
       this.setAttribute("aria-pressed", on); this.textContent = Mu.label();
     });
   }
+  function home() { return "index.html"; } // về trang Games chính (JOIN GAME + các môn)
   function hostTop(right) { return '<div class="lv-top">' + (right || "") + "</div>"; }
   function phTop(left) { return '<div class="lv-ptop"><span>' + esc(left) + '</span><span class="l">' + fmt(P.score) + "</span></div>"; }
 
@@ -142,10 +143,10 @@
   /* ---------- bục vinh danh ---------- */
   function podium() {
     P.phase = "end"; var n = set.questions.length;
-    $("#pv-host").innerHTML = hostTop('<span class="lv-pill">' + esc(set.title) + '</span><span class="lv-sp"></span>') +
+    $("#pv-host").innerHTML = hostTop('<span class="lv-pill">' + esc(set.title) + '</span><span class="lv-sp"></span><a class="lv-pill lv-exit" href="' + home() + '">✕ THOÁT</a>') +
       '<div style="text-align:center"><div class="lv-kicker">KẾT QUẢ · 1 SINH VIÊN</div><div class="lv-title" style="color:var(--lime);margin:.1em 0 0">BỤC VINH DANH</div></div>' +
       '<div class="lv-pod"><div class="lv-pc lv-p2 on"><div class="nm">—</div><div class="lv-blk">2</div></div><div class="lv-pc lv-p1" id="pv-p1"><div class="nm">' + esc(P.ava + " " + P.ten) + '</div><div class="pt">' + fmt(P.score) + ' điểm</div><div class="lv-blk">1</div></div><div class="lv-pc lv-p3 on"><div class="nm">—</div><div class="lv-blk">3</div></div></div>' +
-      '<div class="lv-foot"><a class="lv-btn ghost" href="index.html">BACK</a><button type="button" class="lv-btn ghost" id="pv-again">PLAY AGAIN</button><a class="lv-btn" href="live.html?bo=' + encodeURIComponent(set.id) + '">▶ LIVE VỚI LỚP</a></div>';
+      '<div class="lv-foot"><button type="button" class="lv-btn ghost" id="pv-again">PLAY AGAIN</button><a class="lv-btn ghost" href="live.html?bo=' + encodeURIComponent(set.id) + '">▶ LIVE VỚI LỚP</a><a class="lv-btn lv-exit-btn" href="' + home() + '">✕ THOÁT</a></div>';
     $("#pv-again").addEventListener("click", start);
     Mu.fx("drum");
     setTimeout(function () { var p1 = $("#pv-p1"); if (p1) p1.classList.add("on"); Mu.fx("win"); try { G.confetti(true); } catch (e) {} }, 1200);

@@ -26,7 +26,7 @@
       S.head = d.head;
       var rows = d.rows.map(function (r) { return { r: r.r, h: r.h, o: obj(d.head, r.v) }; })
         .filter(function (x) { return G.slugify(String(x.o.ten_bo || "").trim()) === id; });
-      if (!rows.length) { box.innerHTML = '<div class="state"><h3>KHÔNG TÌM THẤY BỘ NÀY</h3><p><a class="btn btn-ghost" href="index.html">← VỀ GAMES</a></p></div>'; return; }
+      if (!rows.length) { box.innerHTML = '<div class="state"><h3>KHÔNG TÌM THẤY BỘ NÀY</h3><p><a class="btn btn-ghost" href="index.html">✕ THOÁT</a></p></div>'; return; }
       S.name = rows[0].o.ten_bo.trim();
       S.base = { ma_mon: rows[0].o.ma_mon || "", hien: rows[0].o.hien || "", giay: rows[0].o.giay || "" };
       S.list = rows.map(function (x) { return { r: x.r, h: x.h, o: x.o, sig: sig(x.o), o0: x.o.cau_hoi, tf: isTF(x.o), dirty: false }; });
@@ -43,14 +43,16 @@
     document.title = "Sửa: " + S.name + " · HUONG ACADEMY";
     var c = $("#crumb-title"); if (c) c.textContent = S.name;
     box.innerHTML =
+      '<p class="sb-backrow"><a class="btn btn-ghost sb-back" href="index.html">✕ THOÁT</a></p>' +
       '<label class="ql-field sb-name"><span>TÊN BỘ</span><span class="sb-namerow"><input type="text" id="sb-name" value="' + esc(S.name) + '" maxlength="80"><button type="button" class="btn btn-lime btn-sm" id="sb-savename">💾 LƯU</button></span></label>' +
       '<div id="sb-list"></div>' +
       '<div class="sb-end"></div>' +
-      '<div class="sb-bar"><span class="sb-st" id="sb-st"></span>' +
+      '<div class="sb-bar"><a class="btn btn-ghost sb-back" href="index.html">✕ THOÁT</a><span class="sb-st" id="sb-st"></span>' +
       '<button type="button" class="btn btn-ghost" id="sb-dl">⬇ TẢI BẢN SAO</button>' +
       '<a class="btn btn-ghost" href="thu-live.html?bo=' + encodeURIComponent(id) + '" id="sb-pv">👁 PREVIEW</a>' +
       '<button type="button" class="btn btn-lime" id="sb-add">＋ THÊM CÂU</button></div>';
     $("#sb-name").addEventListener("input", function () { status(); });
+    H.$all(".sb-back", box).forEach(function (a) { a.addEventListener("click", function (e) { if (dirtyCount()) { e.preventDefault(); askLeave(); } }); });
     $("#sb-add").addEventListener("click", function () {
       S.list.push({ r: 0, h: "", o: { cau_hoi: "", dap_an_a: "", dap_an_b: "", dap_an_c: "", dap_an_d: "", dap_an_dung: "A", giai_thich: "" }, tf: false, dirty: true });
       drawList(); var all = H.$all(".sb-q", box), last = all[all.length - 1];
@@ -143,7 +145,29 @@
     title();
     st.classList.toggle("warn", !!n && !msg);
   }
-  window.addEventListener("beforeunload", function (e) { if (dirtyCount()) { e.preventDefault(); e.returnValue = ""; } });
+  // VỀ GAMES khi còn câu chưa lưu: hỏi LƯU HẾT RỒI VỀ / VỀ KHÔNG LƯU / Ở LẠI
+  function askLeave() {
+    var old = $("#sb-leave"); if (old) old.remove();
+    var n = dirtyCount(), m = document.createElement("div");
+    m.id = "sb-leave"; m.className = "sb-leave";
+    m.innerHTML = '<div class="sb-leave-box"><h3>CÒN ' + n + ' THAY ĐỔI CHƯA LƯU</h3>' +
+      '<div class="btn-row"><button type="button" class="btn btn-lime" data-l="save">💾 LƯU HẾT RỒI THOÁT</button>' +
+      '<button type="button" class="btn btn-ghost" data-l="go">THOÁT, KHÔNG LƯU</button>' +
+      '<button type="button" class="btn btn-ghost" data-l="stay">Ở LẠI</button></div></div>';
+    document.body.appendChild(m);
+    m.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-l]"); if (!b && e.target !== m) return;
+      var a = b ? b.getAttribute("data-l") : "stay";
+      if (a === "stay") { m.remove(); return; }
+      if (a === "go") { S.leaving = true; location.href = "index.html"; return; }
+      b.disabled = true; b.textContent = "ĐANG LƯU…";
+      save(null).then(function (ok) {
+        if (ok && !dirtyCount()) { S.leaving = true; location.href = "index.html"; }
+        else m.remove(); // lỗi: báo đỏ ở thanh dưới như khi lưu thường
+      });
+    });
+  }
+  window.addEventListener("beforeunload", function (e) { if (dirtyCount() && !S.leaving) { e.preventDefault(); e.returnValue = ""; } });
 
   /* ---------- kiểm tra + lưu ---------- */
   function check(q, i) {

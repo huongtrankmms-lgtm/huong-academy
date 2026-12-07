@@ -254,6 +254,15 @@ body.pseudo-full .stage { position: fixed; inset: 0; z-index: 90; border-radius:
 .sb-count { color: var(--lime); white-space: nowrap; }
 .sb-q.sb-gone { padding: 14px 22px; opacity: .55; font: 800 1.1rem var(--font-body); letter-spacing: .05em; border-style: dashed; }
 .sb-q.sb-gone b { color: #ff8a8a; }
-.sb-namerow { display: flex; gap: 12px; align-items: center; }
-.sb-namerow input { flex: 1; }
+.ql-field > .sb-namerow { display: flex; gap: 12px; align-items: center; margin: 0; text-transform: none; letter-spacing: 0; }
+.sb-namerow input { flex: 1; width: auto !important; }
+.sb-namerow .btn { flex: none; }
 .sb-end { height: 120px; }
+/* ← VỀ GAMES + hộp hỏi khi còn câu chưa lưu (07/12) */
+.sb-backrow { margin: 0 0 18px; }
+.sb-bar .sb-back { margin-right: 6px; }
+.sb-leave { position: fixed; inset: 0; z-index: 90; background: rgba(3,4,7,.72); display: grid; place-items: center; }
+.sb-leave-box { background: #10131c; border: 1px solid rgba(255,255,255,.16); border-radius: 22px; padding: 26px 30px; max-width: 640px; }
+.sb-leave-box h3 { margin: 0 0 18px; font-size: 1.4rem; letter-spacing: .05em; }
+.sb-leave-box .btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.sb-leave-box .btn { font-size: 1.1rem; }

@@ -9,7 +9,7 @@
   window.HA_FORCE_GV = true; // màn chiếu: luôn gửi mã giảng viên
   "use strict";
   var H = window.HA, G = window.HA_GAMES, $ = H.$, esc = H.esc;
-  var root = $("#lv"), setId = H.param("bo") || "";
+  var root = $("#lv"), setId = H.param("bo") || "", HOME = "index.html"; // HOME: về trang Games, mở đúng môn
   var KEYS = ["A", "B", "C", "D"];
   var R = null;        // trạng thái phòng mới nhất từ máy chủ
   var pollT = null, tickT = null, busy = false, shown = "", qShownAt = 0, local = { t0: 0, ends: 0 };
@@ -289,10 +289,10 @@
   function podium(d) {
     shown = "end"; clearTimeout(tickT); clearTimeout(pollT); Mu.stop();
     var t = d.top || [], p = function (i) { return t[i] ? '<div class="nm">' + esc(t[i].ten) + '</div><div class="pt">' + fmt(t[i].score) + " điểm</div>" : '<div class="nm">—</div>'; };
-    render('<div class="lv-top"><span class="lv-pill">' + esc(d.title) + '</span><span class="lv-sp"></span>' + musicBtn() + fullBtn() + "</div>" +
+    render('<div class="lv-top"><span class="lv-pill">' + esc(d.title) + '</span><span class="lv-sp"></span>' + musicBtn() + fullBtn() + '<a class="lv-pill lv-exit" href="' + HOME + '">✕ THOÁT</a></div>' +
       '<div style="text-align:center"><div class="lv-kicker">KẾT QUẢ · ' + d.players + ' SINH VIÊN</div><div class="lv-title" style="color:var(--lime);text-shadow:0 0 50px rgba(212,255,36,.45);margin:.1em 0 0">BỤC VINH DANH</div></div>' +
       '<div class="lv-pod"><div class="lv-pc lv-p2" id="pd2">' + p(1) + '<div class="lv-blk">2</div></div><div class="lv-pc lv-p1" id="pd1">' + p(0) + '<div class="lv-blk">1</div></div><div class="lv-pc lv-p3" id="pd3">' + p(2) + '<div class="lv-blk">3</div></div></div>' +
-      '<div class="lv-foot"><button type="button" class="lv-btn ghost" id="lv-all">FULL RESULTS</button><a class="lv-btn ghost" href="index.html">BACK</a><a class="lv-btn" href="live.html?bo=' + encodeURIComponent(d.bo || setId) + '">PLAY AGAIN</a></div>' +
+      '<div class="lv-foot"><button type="button" class="lv-btn ghost" id="lv-all">FULL RESULTS</button><a class="lv-btn ghost" href="live.html?bo=' + encodeURIComponent(d.bo || setId) + '">PLAY AGAIN</a><a class="lv-btn lv-exit-btn" href="' + HOME + '">✕ THOÁT</a></div>' +
       '<div class="lv-full" id="lv-full" hidden></div>');
     Mu.fx("drum");
     setTimeout(function () { $("#pd3").classList.add("on"); }, 1100);

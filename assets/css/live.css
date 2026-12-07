@@ -359,3 +359,6 @@ body.lv .pv-root { min-height: 100vh; display: flex; flex-direction: column; bac
 .lv-lobby.packed .lv-pcount b { font-size: 2.2rem; }
 .lv-lobby.packed .lv-names { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 5px; margin-top: 6px; }
 .lv-lobby.packed .lv-names span { font-size: clamp(.8rem, 1vw, 1.05rem); padding: .32em .5em; }
+/* nút THOÁT sau khi xong phiên (07/12): rõ, về ngay trang Games đúng môn */
+.lv-pill.lv-exit { background: #fff; color: #030407; border-color: #fff; text-decoration: none; }
+.lv-btn.lv-exit-btn { background: #fff; color: #030407; text-decoration: none; }
