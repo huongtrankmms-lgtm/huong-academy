@@ -104,7 +104,7 @@
   // nút LƯU luôn sáng (cả trên từng câu lẫn thanh dưới): chưa sửa gì thì nhắc, có sửa thì lưu tất cả
   function saveTap() {
     if (S.busy) return;
-    if (!dirtyCount()) { H.toast("Chưa có gì thay đổi. Sửa chữ trong ô rồi bấm 💾 LƯU"); return; }
+    if (!dirtyCount()) { H.toast("✓ ĐÃ LƯU HẾT", "success"); status("✓ ĐÃ LƯU HẾT · " + countNow() + " CÂU"); return; }
     save();
   }
   /* TẢI BẢN SAO cả bộ về máy (file .csv đúng mẫu TRO_CHOI).
