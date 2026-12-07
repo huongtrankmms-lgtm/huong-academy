@@ -49,14 +49,14 @@
       '<div class="sb-bar"><span class="sb-st" id="sb-st"></span>' +
       '<button type="button" class="btn btn-ghost" id="sb-dl">⬇ TẢI BẢN SAO</button>' +
       '<a class="btn btn-ghost" href="thu-live.html?bo=' + encodeURIComponent(id) + '" id="sb-pv">👁 PREVIEW</a>' +
-      '<button type="button" class="btn btn-lime" id="sb-save" disabled>💾 LƯU THAY ĐỔI</button></div>';
+      '<button type="button" class="btn btn-lime" id="sb-save">💾 LƯU THAY ĐỔI</button></div>';
     $("#sb-name").addEventListener("input", function () { status(); });
     $("#sb-add").addEventListener("click", function () {
       S.list.push({ r: 0, h: "", o: { cau_hoi: "", dap_an_a: "", dap_an_b: "", dap_an_c: "", dap_an_d: "", dap_an_dung: "A", giai_thich: "" }, tf: false, dirty: true });
       drawList(); var all = H.$all(".sb-q", box), last = all[all.length - 1];
       last.scrollIntoView({ block: "center" }); last.querySelector("textarea").focus();
     });
-    $("#sb-save").addEventListener("click", function () { save(); });
+    $("#sb-save").addEventListener("click", saveTap);
     $("#sb-dl").addEventListener("click", function () { backup(); });
     $("#sb-pv").addEventListener("click", function (e) { if (dirtyCount()) { e.preventDefault(); H.toast("Bấm LƯU THAY ĐỔI trước, rồi xem PREVIEW", "err"); } });
     drawList();
@@ -79,7 +79,7 @@
     return '<div class="sb-q' + (q.dirty ? " dirty" : "") + '" data-i="' + i + '" data-u="' + q.u + '">' +
       '<div class="sb-qh"><b>CÂU ' + (i + 1) + '</b>' +
       '<span class="sb-type" role="group"><button type="button" data-tf="0" aria-pressed="' + !q.tf + '">4 ĐÁP ÁN</button><button type="button" data-tf="1" aria-pressed="' + q.tf + '">ĐÚNG / SAI</button></span>' +
-      '<span class="sb-sp"></span><button type="button" class="btn btn-ghost btn-sm sb-del">🗑 XÓA CÂU</button></div>' +
+      '<span class="sb-sp"></span><button type="button" class="btn btn-lime btn-sm sb-save1">💾 LƯU</button><button type="button" class="btn btn-ghost btn-sm sb-del">🗑 XÓA CÂU</button></div>' +
       '<label class="ql-field"><span>CÂU HỎI</span><textarea rows="2" class="sb-text">' + esc(o.cau_hoi || "") + "</textarea></label>" +
       '<div class="ql-field"><span>ĐÁP ÁN · CHẤM TRÒN = ĐÁP ÁN ĐÚNG</span>' + body + "</div>" +
       '<label class="ql-field"><span>GIẢI THÍCH (KHÔNG BẮT BUỘC)</span><textarea rows="2" class="sb-exp">' + esc(o.giai_thich || "") + "</textarea></label></div>";
@@ -99,6 +99,13 @@
       });
     });
     el.querySelector(".sb-del").addEventListener("click", function () { del(S.list.indexOf(q)); });
+    el.querySelector(".sb-save1").addEventListener("click", saveTap);
+  }
+  // nút LƯU luôn sáng (cả trên từng câu lẫn thanh dưới): chưa sửa gì thì nhắc, có sửa thì lưu tất cả
+  function saveTap() {
+    if (S.busy) return;
+    if (!dirtyCount()) { H.toast("Chưa có gì thay đổi. Sửa chữ trong ô rồi bấm 💾 LƯU"); return; }
+    save();
   }
   /* TẢI BẢN SAO cả bộ về máy (file .csv đúng mẫu TRO_CHOI).
      Khôi phục: Games → CHUYỂN ĐỔI → chọn file này → LƯU LÊN WEB. */
@@ -129,7 +136,8 @@
   function status(msg) {
     var n = dirtyCount(), b = $("#sb-save"), st = $("#sb-st"); if (!b) return;
     st.classList.remove("err");
-    b.disabled = S.busy || !n;
+    b.disabled = !!S.busy;
+    H.$all(".sb-save1", box).forEach(function (x) { x.disabled = !!S.busy; });
     st.textContent = msg || (n ? n + " THAY ĐỔI CHƯA LƯU" : countNow() + " CÂU · ĐÃ LƯU");
     title();
     st.classList.toggle("warn", !!n && !msg);
