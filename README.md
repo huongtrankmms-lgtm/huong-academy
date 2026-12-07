@@ -1,5 +1,7 @@
 # HUONG ACADEMY – Teaching Hub
 
+> **Người hoặc AI tiếp quản: đọc [`docs/BAN-GIAO-KY-THUAT.md`](docs/BAN-GIAO-KY-THUAT.md) trước tiên.** Phần dưới đây là mô tả ban đầu (Đợt 1), một số chỗ đã cũ.
+
 **Personal LMS** – One platform. All your classrooms. Website học tập cá nhân cho mọi lớp học của giảng viên; số môn tùy ý, thêm/bớt trong `content/courses.json` (3 môn hiện có là môn mẫu).
 Thiết kế theo *Tài liệu thiết kế kỹ thuật v3* (TDD v3, 02/12/2026).
 
