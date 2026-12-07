@@ -9,7 +9,7 @@
   var H = window.HA, G = window.HA_GAMES, $ = H.$, esc = H.esc;
   var root = $("#pv"), setId = H.param("bo") || "";
   var KEYS = ["A", "B", "C", "D"], READY = 3000;
-  var set = null, sec = 20, P = null, tickT = null, revT = null;
+  var set = null, sec = 20, P = null, tickT = null, revT = null, Mu = window.HA_LIVE_MUSIC;
 
   function fmt(n) { return Number(n || 0).toLocaleString("vi-VN"); }
   function lbl(k, tf) { return tf ? (k ? "SAI" : "ĐÚNG") : KEYS[k]; }
@@ -30,10 +30,14 @@
   function frame() {
     root.innerHTML =
       '<div class="pv-bar"><a class="lv-pill" href="index.html">← GAMES</a><span class="lv-pill l">PREVIEW · KHÔNG GHI ĐIỂM</span><span class="lv-sp"></span>' +
-      '<button type="button" class="lv-pill" id="pv-restart">↺ RESTART</button><a class="lv-pill" href="live.html?bo=' + encodeURIComponent(set.id) + '">▶ LIVE</a></div>' +
+      '<button type="button" class="lv-pill" id="pv-restart">↺ RESTART</button><a class="lv-pill" href="live.html?bo=' + encodeURIComponent(set.id) + '">▶ LIVE</a>' + Mu.btn() + "</div>" +
       '<div class="pv-stage"><div class="pv-host-slot"><div class="lv-wrap lv-host pv-host" id="pv-host"></div></div>' +
       '<div class="pv-phone-slot"><div class="pv-phone"><div class="lv-wrap lv-phone pv-ph" id="pv-ph"></div></div></div></div>';
     $("#pv-restart").addEventListener("click", start);
+    root.querySelector('[data-act="music"]').addEventListener("click", function () {
+      var on = Mu.toggle(P && P.phase === "lobby" ? "lobby" : P && P.phase === "q" ? "q" : P && P.phase === "rev" ? "lobby" : "");
+      this.setAttribute("aria-pressed", on); this.textContent = Mu.label();
+    });
   }
   function hostTop(right) { return '<div class="lv-top">' + (right || "") + "</div>"; }
   function phTop(left) { return '<div class="lv-ptop"><span>' + esc(left) + '</span><span class="l">' + fmt(P.score) + "</span></div>"; }
@@ -48,12 +52,13 @@
       '<div class="lv-lobby"><div class="lv-title">' + esc(set.title) + '</div><div class="lv-kicker">' + set.questions.length + ' CÂU</div><div class="lv-names"><span>' + esc(P.ava + " " + P.ten) + "</span></div></div>" +
       '<div class="lv-foot"><button type="button" class="lv-btn" id="pv-go">LET’S GO ▶</button></div>';
     $("#pv-ph").innerHTML = phTop("HUONG ACADEMY") + '<div class="lv-center"><div class="lv-big">YOU’RE IN!</div><div class="lv-H lv-muted" style="font-size:1.1rem">' + esc(P.ava + " " + P.ten) + '</div><div class="lv-dots" aria-hidden="true"><i></i><i></i><i></i></div><p class="lv-H" style="font-size:1rem">CHỜ GIẢNG VIÊN BẮT ĐẦU</p></div>';
-    $("#pv-go").addEventListener("click", function () { sfx("unlock"); next(); });
+    Mu.start("lobby");
+    $("#pv-go").addEventListener("click", function () { Mu.stop(); Mu.fx("go"); next(); });
   }
 
   /* ---------- câu hỏi ---------- */
   function next() {
-    clearTimeout(revT);
+    clearTimeout(revT); Mu.stop();
     P.qi++; if (P.qi >= set.questions.length) { podium(); return; }
     var q = set.questions[P.qi], s = q.time || sec;
     P.phase = "ready"; P.pick = -1; P.gain = 0; P.t0 = Date.now() + READY; P.ends = P.t0 + s * 1000; P.sec = s;
@@ -87,11 +92,12 @@
     var now = Date.now(), clock = $("#pv-clock");
     if (P.phase === "ready") {
       var rd = $("#pv-rd"); if (rd) rd.textContent = Math.max(1, Math.ceil((P.t0 - now) / 1000));
-      if (now >= P.t0) { P.phase = "q"; $("#pv-ans").classList.remove("hide"); if (clock) clock.classList.remove("ready"); phTiles(); }
+      if (now >= P.t0) { P.phase = "q"; $("#pv-ans").classList.remove("hide"); if (clock) clock.classList.remove("ready"); phTiles(); Mu.start("q"); }
       else { tickT = setTimeout(tick, 100); return; }
     }
     var total = P.ends - P.t0, left = Math.max(0, P.ends - now), s = Math.ceil(left / 1000), f = (left / total).toFixed(3);
     if (clock) { clock.style.setProperty("--p", f); clock.querySelector("b").textContent = s; clock.classList.toggle("low", s <= 5); }
+    Mu.setFast(s <= 5);
     var bar = $("#pv-bar i"); if (bar) bar.style.transform = "scaleX(" + f + ")";
     var pb = $("#pv-pbar i"); if (pb) pb.style.transform = "scaleX(" + f + ")";
     if (left <= 0) { reveal(); return; }
@@ -115,7 +121,7 @@
   /* ---------- đáp án + TOP ---------- */
   function reveal() {
     if (P.phase !== "q" && P.phase !== "ready") return;
-    clearTimeout(tickT); clearTimeout(revT); P.phase = "rev";
+    clearTimeout(tickT); clearTimeout(revT); P.phase = "rev"; Mu.stop(); Mu.fx("gong");
     var q = set.questions[P.qi], tf = q.type === "tf", last = P.qi + 1 >= set.questions.length, ok = P.pick === q.correct;
     sfx(ok ? "right" : "wrong");
     $("#pv-host").innerHTML = hostTop('<span class="lv-pill">CÂU ' + (P.qi + 1) + " / " + set.questions.length + '</span><span class="lv-sp"></span><span class="lv-pill l">ĐÁP ÁN: ' + (tf ? esc(q.options[q.correct]) : KEYS[q.correct]) + "</span>") +
@@ -141,7 +147,8 @@
       '<div class="lv-pod"><div class="lv-pc lv-p2 on"><div class="nm">—</div><div class="lv-blk">2</div></div><div class="lv-pc lv-p1" id="pv-p1"><div class="nm">' + esc(P.ava + " " + P.ten) + '</div><div class="pt">' + fmt(P.score) + ' điểm</div><div class="lv-blk">1</div></div><div class="lv-pc lv-p3 on"><div class="nm">—</div><div class="lv-blk">3</div></div></div>' +
       '<div class="lv-foot"><a class="lv-btn ghost" href="index.html">BACK</a><button type="button" class="lv-btn ghost" id="pv-again">PLAY AGAIN</button><a class="lv-btn" href="live.html?bo=' + encodeURIComponent(set.id) + '">▶ LIVE VỚI LỚP</a></div>';
     $("#pv-again").addEventListener("click", start);
-    setTimeout(function () { var p1 = $("#pv-p1"); if (p1) p1.classList.add("on"); try { G.confetti(true); } catch (e) {} }, 400);
+    Mu.fx("drum");
+    setTimeout(function () { var p1 = $("#pv-p1"); if (p1) p1.classList.add("on"); Mu.fx("win"); try { G.confetti(true); } catch (e) {} }, 1200);
     $("#pv-ph").innerHTML = phTop("KẾT QUẢ") + '<div class="lv-center"><div class="lv-big">GAME OVER!</div><div class="lv-rank" style="font-size:2rem;color:var(--lime)">BẠN XẾP HẠNG 1 / 1</div>' +
       '<div class="lv-gain">' + fmt(P.score) + '</div><div class="lv-H" style="font-size:1.2rem">' + P.right + " / " + n + " CÂU ĐÚNG</div><p class=\"lv-muted\">Preview: không ghi điểm.</p></div>";
   }
