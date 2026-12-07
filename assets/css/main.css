@@ -1357,3 +1357,6 @@ details.bt-group[open] > summary.bt-kind { margin-bottom: 12px; }
 .dc-mine-tbl td:first-child { width: 58px; color: var(--muted); }
 .dc-htbl th { background: transparent; }
 .dc-htbl td:first-child { white-space: nowrap; color: var(--muted); }
+/* LƯU TRỮ điểm đã chốt (07/12/2026) */
+.gv-arch { border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
+.gv-arch > summary { cursor: pointer; font-size: 1.05rem; letter-spacing: .03em; text-transform: uppercase; }

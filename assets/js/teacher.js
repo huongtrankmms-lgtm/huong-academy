@@ -831,17 +831,28 @@
       var rows = d.rows || [], latest = {}, showOld = false;
       rows.forEach(function (r) { latest[r.mssv] = r.id; }); // dòng sau = lần nộp mới hơn
       function cur() { return rows.filter(function (r) { return latest[r.mssv] === r.id; }); }
-      acts.innerHTML = (d.folder ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(d.folder) + '">THƯ MỤC DRIVE</a>' : "") +
-        '<button class="btn btn-ghost btn-sm" data-xls>TẢI EXCEL</button>' +
-        '<label class="gv-hours"' + (d.published ? " hidden" : "") + '>Hạn thắc mắc <select data-hours><option value="48">48 giờ</option><option value="24">24 giờ</option></select></label>' +
-        '<button class="btn btn-' + (d.published ? "ghost" : "lime") + ' btn-sm" data-pub>' + (d.published ? "ẨN ĐIỂM" : "CÔNG BỐ ĐIỂM") + "</button>";
+      // Mỗi lần CÔNG BỐ = 1 đợt (chỉ các bài đã nộp tới lúc đó). Lớp/năm sau nộp thêm → lại hiện CÔNG BỐ ĐIỂM.
+      // Hết hạn thắc mắc → ĐIỂM ĐÃ CHỐT, tự lưu vào LƯU TRỮ (07/12/2026).
+      function drawActs() {
+        // máy chủ cũ (chưa Triển khai bản 07/12) không gửi "pending": giữ đúng cách cũ
+        var oldGate = d.pending === undefined;
+        var canPub = oldGate ? !d.published : d.pending > 0, canHide = oldGate ? d.published : !!(d.win && !d.win.closed), arch = d.arch || [];
+        acts.innerHTML = (d.folder ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(d.folder) + '">THƯ MỤC DRIVE</a>' : "") +
+          (arch.length ? '<button class="btn btn-ghost btn-sm" data-arch>LƯU TRỮ (' + arch.length + ")</button>" : "") +
+          (rows.length ? '<button class="btn btn-ghost btn-sm" data-xls>TẢI EXCEL</button>' : "") +
+          (canHide ? '<button class="btn btn-ghost btn-sm" data-unpub>ẨN ĐIỂM</button>' : "") +
+          (canPub ? '<label class="gv-hours">Hạn thắc mắc <select data-hours><option value="48">48 giờ</option><option value="24">24 giờ</option></select></label>' +
+            '<button class="btn btn-lime btn-sm" data-pub>' + (d.win ? "CÔNG BỐ " + d.pending + " BÀI MỚI" : "CÔNG BỐ ĐIỂM") + "</button>" : "");
+      }
+      drawActs();
       var queries = d.queries || [], asked = {};
       queries.forEach(function (q) { asked[q.mssv] = q; });
       function draw() {
         var list = showOld ? rows : cur(), old = rows.length - cur().length;
         var graded = cur().filter(function (r) { return r.diem !== ""; }).length;
         body.innerHTML = '<p class="muted" style="margin:0 0 12px">' + cur().length + " bạn đã nộp · đã chấm " + graded + "/" + cur().length +
-          (d.published ? ' · <b class="gold">điểm đang công bố</b>' + (d.win ? (d.win.closed ? " · <b>ĐIỂM ĐÃ CHỐT</b>" : " · hạn thắc mắc đến " + esc(dt(d.win.until))) : "") : " · điểm chưa công bố") +
+          (d.published ? (d.win && d.win.closed ? " · <b>ĐIỂM ĐÃ CHỐT</b>" : ' · <b class="gold">điểm đang công bố</b>' + (d.win ? " · hạn thắc mắc đến " + esc(dt(d.win.until)) : "")) +
+            (d.pending ? " · <b>" + d.pending + " bài mới chưa công bố</b>" : "") : " · điểm chưa công bố") +
           (old ? ' · <button type="button" class="pin-notme" data-old>' + (showOld ? "Ẩn" : "Hiện") + " " + old + " lần nộp cũ</button>" : "") + "</p>" +
           (queries.length ? '<div class="gv-queries"><h4>Thắc mắc điểm (' + queries.length + ')</h4><ul>' + queries.map(function (q) {
             return "<li><b>" + esc(q.ten) + "</b> · " + esc(q.mssv) + ' <small class="muted">· ' + esc(dt(q.t)) + (q.diem !== "" ? " · điểm lúc gửi " + esc(q.diem) : "") + "</small><br>" + esc(q.ly_do) + "</li>";
@@ -888,16 +899,20 @@
           draw(); H.toast("Đã xóa.", "ok"); loadTasks();
         }).catch(function (e2) { H.toast("Chưa xóa được: " + e2.message, "err"); });
       });
-      acts.querySelector("[data-xls]").addEventListener("click", function () {
+      function xls() {
         var out = [["STT", "MSSV", "Họ và tên", "Lớp", "Thành viên nhóm", "Thời gian nộp", "Đúng hạn / Muộn", "Lần nộp", "Số file", "Cam kết", "Điểm", "Nhận xét", "Link bài làm", "Thư mục Drive"]];
         cur().forEach(function (r, i) {
           var dnum = r.diem === "" ? "" : Number(r.diem);
           out.push([i + 1, r.mssv, r.ten, r.lop || "", r.members || "", dt(r.t).replace(" ", "/" + new Date(r.t).getFullYear() + " "), r.late, r.lan, r.ids.length, r.pledge || "", isNaN(dnum) ? r.diem : dnum, r.nx || "", r.link || "", r.folder || ""]);
         });
         window.HA_XLSX.download("diem-" + id + "-" + new Date().toISOString().slice(0, 10) + ".xlsx", String(t.tieu_de || id), out, [5, 13, 26, 10, 30, 18, 14, 8, 7, 22, 7, 40, 30, 30]);
-      });
-      acts.querySelector("[data-pub]").addEventListener("click", function (e) {
-        var on = !d.published, btn = e.target;
+      }
+      acts.addEventListener("click", function (e) {
+        if (e.target.closest("[data-xls]")) return xls();
+        if (e.target.closest("[data-arch]")) return showArch(id, t);
+        var btn = e.target.closest("[data-pub],[data-unpub]");
+        if (!btn) return;
+        var on = btn.hasAttribute("data-pub");
         var hours = (acts.querySelector("[data-hours]") || {}).value || "48";
         if (on && !window.confirm("Công bố điểm? Mỗi sinh viên chỉ xem được ĐIỂM CỦA MÌNH bằng MSSV + mã biên nhận. Sinh viên được gửi thắc mắc trong " + hours + " giờ, sau đó điểm được chốt.")) return;
         // Công bố: tự đăng thông báo "Đã có điểm" lên trang chủ + chép sẵn tin cho nhóm Zalo
@@ -911,13 +926,43 @@
               return copied.then(function (ok) { H.toast("Đã đăng thông báo \"Đã có điểm\" lên trang chủ." + (ok ? " Tin nhắn cho nhóm Zalo đã được chép, chỉ cần dán." : ""), "ok"); });
             }, function (e3) { H.toast("Đã công bố điểm nhưng chưa đăng được thông báo: " + e3.message, "err"); });
           }
-          d.published = x.published; d.win = x.win || null; var tt = taskOf(id); if (tt) tt.published = x.published;
-          var hl = acts.querySelector(".gv-hours"); if (hl) hl.hidden = !!x.published;
-          btn.disabled = false; btn.textContent = x.published ? "ẨN ĐIỂM" : "CÔNG BỐ ĐIỂM"; btn.className = "btn btn-" + (x.published ? "ghost" : "lime") + " btn-sm";
-          draw(); drawTasks(); H.toast(x.published ? "Đã công bố điểm." : "Đã ẩn điểm.", "ok");
+          d.published = x.published; d.win = x.win || null; d.pending = x.pending; var tt = taskOf(id); if (tt) { tt.published = x.published; tt.pending = d.pending; }
+          drawActs(); draw(); drawTasks(); H.toast(on ? "Đã công bố điểm." : "Đã ẩn điểm.", "ok");
         }).catch(function (e2) { btn.disabled = false; H.toast("Chưa lưu được: " + e2.message, "err"); });
       });
       draw();
+    }).catch(function (e) { body.innerHTML = '<div class="state error"><h3>Không tải được</h3><p>' + esc(e.message) + "</p></div>"; });
+  }
+  /* LƯU TRỮ: bảng điểm đã chốt của bài này, theo từng đợt công bố (chỉ xem + tải Excel) */
+  function showArch(id, t) {
+    var m = H.modal("LƯU TRỮ · " + (t.tieu_de || id), '<div class="state" role="status">Đang tải…</div>', "");
+    var body = m.querySelector(".modal-body");
+    m.querySelector(".modal-box").classList.add("gv-wide");
+    gate("archive", "&task=" + encodeURIComponent(id)).then(function (a) {
+      var dots = a.dots || [];
+      if (!dots.length) { body.innerHTML = '<div class="state"><h3>CHƯA CÓ ĐIỂM LƯU TRỮ</h3></div>'; return; }
+      function lops(x) { var o = {}; x.rows.forEach(function (r) { if (r.lop) o[r.lop] = 1; }); return Object.keys(o); }
+      body.innerHTML = dots.map(function (x, k) {
+        var l = lops(x);
+        return '<details class="gv-arch"' + (k ? "" : " open") + "><summary><b>" + esc(x.nam) + "</b> · " + (l.length ? "LỚP " + esc(l.join(", ")) : "CHƯA CHỌN LỚP") +
+          " · " + x.rows.length + ' BÀI · CHỐT ' + esc(dt(x.until)) + "</summary>" +
+          '<p class="btn-row" style="margin:10px 0"><button class="btn btn-ghost btn-sm" data-axls="' + k + '">TẢI EXCEL</button></p>' +
+          '<div class="gv-scroll"><table class="gv-table"><thead><tr><th>#</th><th>Sinh viên</th><th>Lớp</th><th>Lúc nộp</th><th>Điểm</th><th>Nhận xét</th><th>Thắc mắc</th></tr></thead><tbody>' +
+          x.rows.map(function (r, i) {
+            return "<tr><td>" + (i + 1) + "</td><td><b>" + esc(r.ten) + "</b><br><small>" + esc(r.mssv) + "</small>" + (r.members ? '<br><small class="muted">Nhóm: ' + esc(r.members) + "</small>" : "") +
+              "</td><td>" + esc(r.lop) + "</td><td>" + (r.t ? esc(dt(r.t)) : "") + (/muộn/i.test(r.late) ? '<br><span class="lock-tag">' + esc(r.late) + "</span>" : "") +
+              "</td><td><b>" + esc(r.diem) + "</b></td><td>" + esc(r.nx) + "</td><td>" + esc(r.q) + "</td></tr>";
+          }).join("") + "</tbody></table></div></details>";
+      }).join("");
+      body.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-axls]"); if (!b) return;
+        var x = dots[Number(b.getAttribute("data-axls"))], out = [["STT", "Năm", "Môn", "Lớp", "MSSV", "Họ và tên", "Thành viên nhóm", "Thời gian nộp", "Đúng hạn / Muộn", "Lần nộp", "Điểm", "Nhận xét", "Thắc mắc", "Công bố", "Chốt"]];
+        x.rows.forEach(function (r, i) {
+          var dn = r.diem === "" ? "" : Number(r.diem);
+          out.push([i + 1, x.nam, x.mon, r.lop, r.mssv, r.ten, r.members, r.t ? dt(r.t) : "", r.late, r.lan, isNaN(dn) ? r.diem : dn, r.nx, r.q, dt(x.at), dt(x.until)]);
+        });
+        window.HA_XLSX.download("luu-tru-diem-" + id + "-" + String(x.nam).replace(/[^0-9-]/g, "") + "-" + (lops(x).join("-").replace(/[^\w-]/g, "") || "lop") + ".xlsx", String(t.tieu_de || id), out, [5, 12, 22, 14, 13, 26, 30, 16, 14, 8, 7, 40, 40, 16, 16]);
+      });
     }).catch(function (e) { body.innerHTML = '<div class="state error"><h3>Không tải được</h3><p>' + esc(e.message) + "</p></div>"; });
   }
   document.addEventListener("click", function (e) {

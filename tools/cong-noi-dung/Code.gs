@@ -85,6 +85,7 @@ function doGet(e) {
       case 'delsub': teacherOnly_(who); return json_(delSub_(p.id));
       case 'notice': teacherOnly_(who); return json_(addNotice_(p.text, p.link));
       case 'publish': teacherOnly_(who); return json_(publish_(p.task, p.on, p.hours));
+      case 'archive': teacherOnly_(who); return json_(archList_(p.task));
       // ĐIỂM CỘNG (xem phần "ĐIỂM CỘNG" cuối file)
       case 'dclog': teacherOnly_(who); return json_({ ok: true, log: dcLog_(mon_(p.mon)) });
       case 'dcadd': teacherOnly_(who); return json_(dcAdd_(p.mon, p.lop, p.list));
@@ -852,7 +853,7 @@ function examOpen_(task, minutes, lop) {
   var r = taskById_(task);
   if (!r) { ensureTaskIds_(); r = taskById_(task); }
   if (!r) throw new Error('Không thấy bài ' + task + ' trong tab BAI_TAP');
-  examFolder_(task, r); // tạo sẵn thư mục để cả lớp nộp cùng lúc không bị trùng thư mục
+  examFolder_(task, r, lop); // tạo sẵn thư mục để cả lớp nộp cùng lúc không bị trùng thư mục
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     var x = xpins_(), lessonPins = pins_();
@@ -928,16 +929,46 @@ function submitRoot_() {
   pr.setProperty('XROOT', root.getId());
   return root;
 }
-function examFolder_(task, r) {
-  var pr = PropertiesService.getScriptProperties(), id = pr.getProperty('XF:' + task);
+/* Thư mục bài nộp theo NĂM → MÔN → LỚP → BÀI → "MSSV – tên" (cô chốt 07/12/2026).
+   Năm lấy từ tên lớp (vd "DH23TK1 - 2027" → NĂM 2027); tên lớp không có năm → năm học hiện tại.
+   Bài nộp TRƯỚC ngày này vẫn nằm ở thư mục cũ "<ma_bt> · <tên bài>" (không di chuyển, không xóa). */
+function yearOf_(lop, when) {
+  var m = String(lop || '').match(/20\d\d/g);
+  if (m) return 'NĂM ' + m[m.length - 1];
+  var d = when instanceof Date ? when : new Date(), tz = 'Asia/Ho_Chi_Minh';
+  var y = Number(Utilities.formatDate(d, tz, 'yyyy')), mo = Number(Utilities.formatDate(d, tz, 'M'));
+  return 'NĂM HỌC ' + (mo >= 8 ? y + '-' + (y + 1) : (y - 1) + '-' + y);
+}
+function monName_(ma) {
+  ma = mon_(ma);
+  var r = (full_().tabs.MON_HOC || []).filter(function (x) { return mon_(x.ma_mon) === ma; })[0];
+  return cleanName_(r && r.ten_mon || ma || 'CHƯA RÕ MÔN').toUpperCase().slice(0, 60);
+}
+function childFolder_(parent, name) {
+  var it = parent.getFoldersByName(name);
+  while (it.hasNext()) { var f = it.next(); if (!f.isTrashed()) return f; }
+  return parent.createFolder(name);
+}
+function examFolder_(task, r, lop) {
+  lop = cleanLop_(lop || '');
+  var pr = PropertiesService.getScriptProperties(), year = yearOf_(lop), key = 'XF2:' + task + ':' + year + ':' + lop;
+  var id = pr.getProperty(key);
   if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (x) {} }
-  var name = task + ' · ' + cleanName_(r.tieu_de || '').slice(0, 50), root = submitRoot_(), it = root.getFoldersByName(name);
-  var folder = it.hasNext() ? it.next() : root.createFolder(name);
-  pr.setProperty('XF:' + task, folder.getId());
-  return folder;
+  // cả lớp nộp cùng lúc: chỉ 1 người tạo thư mục, người khác dùng lại (không sinh thư mục trùng tên)
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw new Error('Đang có quá nhiều người gửi cùng lúc, máy sẽ tự thử lại');
+  try {
+    id = pr.getProperty(key);
+    if (id) { try { var f2 = DriveApp.getFolderById(id); if (!f2.isTrashed()) return f2; } catch (x) {} }
+    var folder = childFolder_(childFolder_(childFolder_(childFolder_(submitRoot_(), year), monName_(r.ma_mon)), lop ? 'LỚP ' + lop : 'CHƯA CHỌN LỚP'),
+      task + ' · ' + cleanName_(r.tieu_de || '').slice(0, 50));
+    pr.setProperty(key, folder.getId());
+    pr.setProperty('XF:' + task, folder.getId()); // nút THƯ MỤC DRIVE: thư mục mới nhất của bài
+    return folder;
+  } finally { lock.releaseLock(); }
 }
 function studentFolder_(g) {
-  var ex = examFolder_(g.task, g.r), name = g.mssv + ' – ' + g.ten, it = ex.getFoldersByName(name);
+  var ex = examFolder_(g.task, g.r, g.lop), name = g.mssv + ' – ' + g.ten, it = ex.getFoldersByName(name);
   return it.hasNext() ? it.next() : ex.createFolder(name);
 }
 
@@ -1040,22 +1071,21 @@ function subRows_(task, sh) {
 /* Góc giảng viên: danh sách bài tập & thi + trạng thái mở nộp + số bài đã nộp */
 function tasks_() {
   ensureTaskIds_();
-  var rows = full_().tabs.BAI_TAP, x = xpins_(), pub = published_(), byTask = {}, count = {}, qn = {};
-  queryRows_('').forEach(function (q) { qn[q.ma_bt] = (qn[q.ma_bt] || 0) + 1; });
+  var rows = full_().tabs.BAI_TAP, x = xpins_(), dots = archiveDue_(), byTask = {}, info = {}, subsBy = {}, qs = queryRows_('');
   var byTaskAll = {};
   Object.keys(x).forEach(function (pin) {
     (byTaskAll[x[pin].task] = byTaskAll[x[pin].task] || []).push({ pin: pin, exp: x[pin].exp, lop: x[pin].lop || '', at: x[pin].at || 0 });
   });
   Object.keys(byTaskAll).forEach(function (t) { byTaskAll[t].sort(function (a, b) { return a.at - b.at; }); byTask[t] = byTaskAll[t][byTaskAll[t].length - 1]; });
-  subRows_('').forEach(function (s) {
-    var t = cleanTask_(s.ma_bt); count[t] = count[t] || {}; count[t][s.mssv] = 1;
-  });
+  subRows_('').forEach(function (s) { var t = cleanTask_(s.ma_bt); (subsBy[t] = subsBy[t] || []).push(s); });
+  function inf(id) { return info[id] || (info[id] = liveInfo_(id, dots[id] || [], subsBy[id] || [], qs)); }
   return {
     grace: SUBMIT_GRACE_MIN,
     tasks: rows.filter(function (r) { return cleanTask_(r.ma_bt); }).map(function (r) {
       var id = cleanTask_(r.ma_bt), p = byTask[id];
       return { id: id, ma_mon: mon_(r.ma_mon), loai: r.loai || '', tieu_de: r.tieu_de || '', han_nop: r.han_nop || '', nhom: isGroup_(r),
-        pin: p ? p.pin : '', exp: p ? p.exp : 0, lop: p ? p.lop : '', pins: byTaskAll[id] || [], count: count[id] ? Object.keys(count[id]).length : 0, published: !!pub[id], queries: qn[id] || 0 };
+        pin: p ? p.pin : '', exp: p ? p.exp : 0, lop: p ? p.lop : '', pins: byTaskAll[id] || [], count: inf(id).count, published: !!inf(id).win, closed: !!(inf(id).win && inf(id).win.closed),
+        pending: inf(id).pending, queries: inf(id).queries.length, arch: (dots[id] || []).filter(function (d) { return d.arch; }).length };
     })
   };
 }
@@ -1063,9 +1093,11 @@ function subs_(task) {
   task = cleanTask_(task);
   var folderUrl = '';
   try { var id = PropertiesService.getScriptProperties().getProperty('XF:' + task); if (id) folderUrl = DriveApp.getFolderById(id).getUrl(); } catch (x) {}
+  var dl = archiveDue_()[task] || [], info = liveInfo_(task, dl, subRows_(task), queryRows_(task));
   return {
-    folder: folderUrl, published: !!published_()[task], win: gradeWin_(task), queries: queryRows_(task),
-    rows: subRows_(task).map(function (s) {
+    folder: folderUrl, published: !!info.win, win: info.win, pending: info.pending, queries: info.queries,
+    arch: dl.filter(function (x) { return x.arch; }).map(function (x) { return { at: x.at, until: dotEnd_(x), n: x.n || 0, lops: x.lops || [] }; }),
+    rows: info.live.map(function (s) {
       var d = s.diem;
       return { id: s.ma_nop, t: s.t, mssv: s.mssv, ten: s.ho_ten, lop: s.lop, members: s.thanh_vien, files: s.ten_file ? s.ten_file.split(' | ') : [],
         ids: s.id_file ? s.id_file.split(',') : [], folder: s.link_thu_muc, link: s.link_ngoai, late: s.tre_han, lan: Number(s.lan_nop) || 1,
@@ -1093,6 +1125,7 @@ function grade_(id, diem, nx) {
   audit_('Chấm điểm', f.row, oldD, String(val), oldN, nx);
   f.sh.getRange(f.row._row, f.head.indexOf('diem') + 1).setValue(val);
   f.sh.getRange(f.row._row, f.head.indexOf('nhan_xet') + 1).setValue(nx ? "'" + nx : '');
+  try { archSync_(f.row.ma_nop, val, nx); } catch (x) {}
   return { ok: true, diem: val === '' ? '' : String(val), nx: nx };
 }
 function delSub_(id) {
@@ -1123,14 +1156,164 @@ function published_() {
   var raw = PropertiesService.getScriptProperties().getProperty('XPUB');
   return raw ? JSON.parse(raw) : {};
 }
+/* ===== ĐỢT CÔNG BỐ ĐIỂM + LƯU TRỮ (07/12/2026) =====
+ * Mỗi lần bấm CÔNG BỐ ĐIỂM = 1 ĐỢT, chỉ gồm các bài nộp TRƯỚC lúc bấm. Bài nộp sau đó (lớp khác, năm sau,
+ * cùng ma_bt) là "chưa công bố" cho tới khi cô bấm CÔNG BỐ ĐIỂM lần nữa → lớp/năm sau tự bắt đầu lại.
+ * Hết hạn thắc mắc = ĐIỂM ĐÃ CHỐT → bảng điểm của đợt được chép sang tab LUU_TRU_DIEM (chỉ thêm dòng).
+ * Sau khi chốt KEEP_DAYS ngày, bài của đợt rời danh sách BÀI NỘP, xem lại ở nút LƯU TRỮ.
+ * Thuộc tính XDOT = { ma_bt: [{ at, h, arch, n, lops }] }. XPUB/XWIN vẫn giữ = đợt mới nhất chưa chốt (như cũ).
+ * Không xóa dòng nào trong NOP_BAI, THAC_MAC. */
+var ARCH_TAB = 'LUU_TRU_DIEM';
+var ARCH_HEAD = ['luu_luc', 'nam', 'ma_mon', 'mon', 'lop', 'ma_bt', 'tieu_de', 'mssv', 'ho_ten', 'thanh_vien', 'thoi_gian_nop', 'tre_han', 'lan_nop',
+  'diem', 'nhan_xet', 'thac_mac', 'cong_bo_luc', 'chot_luc', 'ma_nop', 'ma_bien_nhan'];
+var KEEP_DAYS = 7;
+function dotEnd_(x) { return x.at + (Number(x.h) || 48) * 3600000; }
+function dots_() {
+  var d = {};
+  try { d = JSON.parse(PropertiesService.getScriptProperties().getProperty('XDOT') || '{}'); } catch (e) { d = {}; }
+  // dữ liệu cũ (trước 07/12): XPUB/XWIN = 1 đợt
+  var p = published_(), w = winHours_();
+  Object.keys(p).forEach(function (t) {
+    var at = Number(p[t]) || 0;
+    if (!at) return;
+    d[t] = d[t] || [];
+    if (!d[t].some(function (x) { return x.at === at; })) d[t].push({ at: at, h: Number(w[t]) || 48 });
+  });
+  Object.keys(d).forEach(function (t) { d[t].sort(function (a, b) { return a.at - b.at; }); });
+  return d;
+}
+function saveDots_(d) {
+  var p = {}, w = {}, pr = PropertiesService.getScriptProperties();
+  Object.keys(d).forEach(function (t) {
+    var open = d[t].filter(function (x) { return !x.arch; });
+    if (open.length) { p[t] = open[open.length - 1].at; w[t] = open[open.length - 1].h; }
+  });
+  pr.setProperty('XDOT', JSON.stringify(d));
+  pr.setProperty('XPUB', JSON.stringify(p));
+  pr.setProperty('XWIN', JSON.stringify(w));
+}
+function subT_(s) { return typeof s.t === 'number' ? s.t : 0; }
+/* Bài nộp thuộc đợt nào: đợt đầu tiên công bố SAU lúc nộp (null = chưa công bố) */
+function dotOf_(list, t) {
+  for (var i = 0; i < (list || []).length; i++) if (t <= list[i].at) return list[i];
+  return null;
+}
+function winOf_(x) {
+  if (!x) return null;
+  var until = dotEnd_(x);
+  return { at: x.at, hours: Number(x.h) || 48, until: until, closed: Date.now() > until, arch: x.arch || 0 };
+}
+/* Các đợt đã chốt quá KEEP_DAYS ngày: bài của chúng không còn trong danh sách BÀI NỘP */
+function liveCut_(list) {
+  var cut = -Infinity, now = Date.now();
+  (list || []).forEach(function (x) { if (x.arch && now > dotEnd_(x) + KEEP_DAYS * 864e5) cut = x.at; });
+  return cut;
+}
+/* Tình trạng hiện tại của 1 bài cho Góc giảng viên */
+function liveInfo_(task, list, rows, qs) {
+  var cut = liveCut_(list), live = rows.filter(function (s) { return subT_(s) > cut; });
+  var dl = (list || []).filter(function (x) { return x.at > cut; }), last = dl.length ? dl[dl.length - 1] : null;
+  var lastAt = last ? last.at : -Infinity, pend = {}, all = {};
+  live.forEach(function (s) { all[s.mssv] = 1; if (subT_(s) > lastAt) pend[s.mssv] = 1; });
+  var from = dl.length ? dl[0].at : Infinity;
+  return { live: live, win: winOf_(last), pending: Object.keys(pend).length, count: Object.keys(all).length,
+    queries: qs.filter(function (q) { return q.ma_bt === task && typeof q.t === 'number' && q.t >= from; }) };
+}
+/* Hết hạn thắc mắc → chép bảng điểm của đợt sang tab LUU_TRU_DIEM (1 lần cho mỗi đợt) */
+function archiveDue_() {
+  var d = dots_(), now = Date.now(), due = false;
+  Object.keys(d).forEach(function (t) { d[t].forEach(function (x) { if (!x.arch && now > dotEnd_(x)) due = true; }); });
+  if (!due) return d;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return d;
+  try {
+    d = dots_();
+    var subs = null, qs = null, out = [], stamp = new Date();
+    Object.keys(d).forEach(function (t) {
+      d[t].forEach(function (x, i) {
+        if (x.arch || now <= dotEnd_(x)) return;
+        subs = subs || subRows_(''); qs = qs || queryRows_('');
+        var prev = i ? d[t][i - 1].at : -Infinity, latest = {}, lops = {};
+        subs.forEach(function (s) { if (cleanTask_(s.ma_bt) === t && subT_(s) > prev && subT_(s) <= x.at) latest[s.mssv] = s; });
+        var tk = taskById_(t), mon = tk ? mon_(tk.ma_mon) : '';
+        Object.keys(latest).forEach(function (m) {
+          var s = latest[m], q = qs.filter(function (q) { return q.ma_bt === t && q.mssv === m && typeof q.t === 'number' && q.t >= x.at; })[0];
+          var ma = mon || mon_(s.ma_mon), tieu = tk && tk.tieu_de || s.tieu_de;
+          if (s.lop) lops[s.lop] = 1;
+          out.push([stamp, yearOf_(s.lop, typeof s.t === 'number' ? new Date(s.t) : stamp), ma, "'" + monName_(ma), s.lop ? "'" + s.lop : '', t, "'" + tieu,
+            "'" + s.mssv, "'" + s.ho_ten, s.thanh_vien ? "'" + s.thanh_vien : '', typeof s.t === 'number' ? new Date(s.t) : s.t, s.tre_han, Number(s.lan_nop) || 1,
+            s.diem === '' || s.diem == null ? '' : s.diem, s.nhan_xet ? "'" + s.nhan_xet : '', q ? "'" + q.ly_do : '',
+            new Date(x.at), new Date(dotEnd_(x)), s.ma_nop, s.ma_bien_nhan]);
+        });
+        x.arch = now; x.n = Object.keys(latest).length; x.lops = Object.keys(lops);
+      });
+    });
+    if (out.length) {
+      var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName(ARCH_TAB);
+      if (!sh) {
+        sh = ss.insertSheet(ARCH_TAB); sh.appendRow(ARCH_HEAD); sh.setFrozenRows(1);
+        sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm'); sh.getRange('K:K').setNumberFormat('dd/MM/yyyy HH:mm');
+        sh.getRange('Q:R').setNumberFormat('dd/MM/yyyy HH:mm');
+      }
+      sh.getRange(sh.getLastRow() + 1, 1, out.length, ARCH_HEAD.length).setValues(out);
+      SpreadsheetApp.flush();
+    }
+    saveDots_(d);
+  } finally { lock.releaseLock(); }
+  return d;
+}
+/* Sửa điểm của bài đã lưu trữ (vd xử lý thắc mắc sau khi chốt): cập nhật luôn dòng trong LUU_TRU_DIEM */
+function archSync_(maNop, diem, nx) {
+  var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(ARCH_TAB);
+  if (!sh || sh.getLastRow() < 2) return;
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  var cId = head.indexOf('ma_nop'), cD = head.indexOf('diem'), cN = head.indexOf('nhan_xet');
+  if (cId < 0 || cD < 0 || cN < 0) return;
+  var ids = sh.getRange(2, cId + 1, sh.getLastRow() - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === maNop) {
+    sh.getRange(i + 2, cD + 1).setValue(diem);
+    sh.getRange(i + 2, cN + 1).setValue(nx ? "'" + nx : '');
+  }
+}
+/* Góc giảng viên: bảng điểm đã lưu trữ của 1 bài, theo từng đợt */
+function archList_(task) {
+  task = cleanTask_(task);
+  archiveDue_();
+  var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(ARCH_TAB), by = {}, order = [];
+  if (sh && sh.getLastRow() >= 2) {
+    var v = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues(), head = v[0].map(function (h) { return String(h).trim(); });
+    for (var i = 1; i < v.length; i++) {
+      var o = {}; head.forEach(function (h, j) { o[h] = v[i][j]; });
+      if (cleanTask_(o.ma_bt) !== task) continue;
+      var at = o.cong_bo_luc instanceof Date ? o.cong_bo_luc.getTime() : 0, k = String(at);
+      if (!by[k]) { by[k] = { at: at, until: o.chot_luc instanceof Date ? o.chot_luc.getTime() : 0, nam: String(o.nam || ''), mon: String(o.mon || '').replace(/^'/, ''), rows: [] }; order.push(k); }
+      by[k].rows.push({ mssv: String(o.mssv).replace(/^'/, ''), ten: String(o.ho_ten).replace(/^'/, ''), lop: String(o.lop || '').replace(/^'/, ''),
+        members: String(o.thanh_vien || '').replace(/^'/, ''), t: o.thoi_gian_nop instanceof Date ? o.thoi_gian_nop.getTime() : 0, late: String(o.tre_han || ''),
+        lan: Number(o.lan_nop) || 1, diem: o.diem === '' || o.diem == null ? '' : String(o.diem), nx: String(o.nhan_xet || '').replace(/^'/, ''),
+        q: String(o.thac_mac || '').replace(/^'/, '') });
+    }
+  }
+  return { ok: true, dots: order.map(function (k) { return by[k]; }).sort(function (a, b) { return b.at - a.at; }) };
+}
 function publish_(task, on, hours) {
   task = cleanTask_(task);
-  var p = published_(), w = winHours_();
-  if (String(on) === '1') { p[task] = Date.now(); w[task] = Number(hours) === 24 ? 24 : 48; }
-  else { delete p[task]; delete w[task]; }
-  PropertiesService.getScriptProperties().setProperty('XPUB', JSON.stringify(p));
-  PropertiesService.getScriptProperties().setProperty('XWIN', JSON.stringify(w));
-  return { ok: true, published: !!p[task], win: gradeWin_(task) };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var d = dots_(), list = d[task] = d[task] || [];
+    var info = liveInfo_(task, list, subRows_(task), []);
+    if (String(on) === '1') {
+      if (!info.pending) throw new Error('Không có bài mới nào để công bố');
+      list.push({ at: Date.now(), h: Number(hours) === 24 ? 24 : 48 });
+    } else {
+      var last = list[list.length - 1];
+      if (!last || last.arch || Date.now() > dotEnd_(last)) throw new Error('Điểm đã chốt, không ẩn được nữa');
+      list.pop();
+    }
+    if (!list.length) delete d[task];
+    saveDots_(d);
+    info = liveInfo_(task, d[task] || [], subRows_(task), []);
+    return { ok: true, published: !!info.win, win: info.win, pending: info.pending };
+  } finally { lock.releaseLock(); }
 }
 
 /* ===== THẮC MẮC ĐIỂM (04/12/2026) =====
@@ -1144,10 +1327,8 @@ function winHours_() {
   return raw ? JSON.parse(raw) : {};
 }
 function gradeWin_(task) {
-  var at = Number(published_()[task]) || 0;
-  if (!at) return null;
-  var h = Number(winHours_()[task]) || 48, until = at + h * 3600000;
-  return { at: at, hours: h, until: until, closed: Date.now() > until };
+  var list = dots_()[task] || [];
+  return winOf_(list[list.length - 1]);
 }
 function queryRows_(task) {
   var sh = SpreadsheetApp.openById(CONTENT_SHEET_ID).getSheetByName(QUERY_TAB);
@@ -1182,10 +1363,10 @@ function query_(b) {
   {
     var hit = subByCode_(mssv, code);
     if (!hit) return { ok: false, error: 'Không thấy bài nộp với MSSV và mã biên nhận này' };
-    var task = cleanTask_(hit.ma_bt), w = gradeWin_(task);
+    var task = cleanTask_(hit.ma_bt), dot = dotOf_(archiveDue_()[task], subT_(hit)), w = winOf_(dot);
     if (!w) return { ok: false, error: 'Giảng viên chưa công bố điểm bài này' };
     if (w.closed) return { ok: false, error: 'Đã hết hạn thắc mắc. Điểm đã chốt.' };
-    if (queryRows_(task).some(function (q) { return q.mssv === mssv; })) return { ok: false, error: 'Em đã gửi thắc mắc cho bài này rồi (mỗi bạn 1 lần)' };
+    if (queryRows_(task).some(function (q) { return q.mssv === mssv && typeof q.t === 'number' && q.t >= dot.at; })) return { ok: false, error: 'Em đã gửi thắc mắc cho bài này rồi (mỗi bạn 1 lần)' };
     var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName(QUERY_TAB);
     if (!sh) { sh = ss.insertSheet(QUERY_TAB); sh.appendRow(QUERY_HEAD); sh.setFrozenRows(1); sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm'); }
     var t = taskById_(task), name = hit.mssv === mssv ? hit.ho_ten : mssv;
@@ -1204,9 +1385,9 @@ function lookup_(mssv, code, dev) {
   if (mssv.length < 5 || code.length !== 6) return { ok: false, error: 'Nhập MSSV và mã biên nhận 6 ký tự' };
   var hit = subByCode_(mssv, code);
   if (!hit) return { ok: false, error: 'Không thấy bài nộp với MSSV và mã biên nhận này' };
-  var tid = cleanTask_(hit.ma_bt), w = gradeWin_(tid), shown = !!w;
+  var tid = cleanTask_(hit.ma_bt), dot = dotOf_(archiveDue_()[tid], subT_(hit)), w = winOf_(dot), shown = !!w;
   var task = taskById_(hit.ma_bt);
-  var mine = shown ? queryRows_(tid).filter(function (q) { return q.mssv === mssv; })[0] : null;
+  var mine = shown ? queryRows_(tid).filter(function (q) { return q.mssv === mssv && typeof q.t === 'number' && q.t >= dot.at; })[0] : null;
   return { ok: true, tieu_de: task && task.tieu_de || hit.tieu_de, t: hit.t, late: hit.tre_han, files: hit.ten_file ? hit.ten_file.split(' | ').length : 0,
     published: shown, diem: shown && hit.diem !== '' ? String(hit.diem) : '', nx: shown ? hit.nhan_xet : '',
     win: shown ? { hours: w.hours, until: w.until, closed: w.closed } : null,

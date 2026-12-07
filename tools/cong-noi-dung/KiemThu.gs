@@ -13,7 +13,7 @@ function ktSnap_() {
     });
   });
   var pr = PropertiesService.getScriptProperties();
-  ['XPUB', 'LB_RESET'].forEach(function (k) { out['PROP:' + k] = { h: ktHash_(pr.getProperty(k) || '') }; });
+  ['XPUB', 'XDOT', 'LB_RESET'].forEach(function (k) { out['PROP:' + k] = { h: ktHash_(pr.getProperty(k) || '') }; });
   return out;
 }
 function ktAppend_(ss, tab, obj) {

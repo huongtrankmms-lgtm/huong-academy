@@ -152,6 +152,7 @@ Tên cột viết thường, không dấu, nối bằng `_`. Cổng đọc theo 
 | `NOP_BAI` | thoi_gian, ma_nop, ma_bt, ma_mon, tieu_de, mssv, ho_ten, lop, thanh_vien, so_file, ten_file, link_thu_muc, link_ngoai, tre_han, lan_nop, cam_ket, diem, nhan_xet, ma_bien_nhan, may, id_file | Mỗi lần nộp 1 dòng. Không xóa `ma_nop`, `ma_bien_nhan` |
 | `LICH_SU_DIEM` | thoi_gian, viec, ma_nop, ma_bt, mssv, ho_ten, diem_cu, diem_moi, nhan_xet_cu, nhan_xet_moi | Nhật ký mọi lần sửa/xóa điểm |
 | `THAC_MAC` | thoi_gian, ma_bt, tieu_de, ma_nop, mssv, ho_ten, diem_luc_gui, ly_do, trang_thai | Thắc mắc điểm (24/48 giờ sau công bố) |
+| `LUU_TRU_DIEM` | luu_luc, nam, ma_mon, mon, lop, ma_bt, tieu_de, mssv, ho_ten, thanh_vien, thoi_gian_nop, tre_han, lan_nop, diem, nhan_xet, thac_mac, cong_bo_luc, chot_luc, ma_nop, ma_bien_nhan | Tự tạo. Bảng điểm của mỗi đợt khi hết hạn thắc mắc (ĐIỂM ĐÃ CHỐT). Chỉ thêm dòng; sửa điểm sau chốt thì dòng tương ứng cập nhật theo `ma_nop` |
 | `DIEM_CONG` | thoi_gian, ma_mon, lop, mssv, ho_ten, loai, diem, ly_do, ma | Xóa → `DIEM_CONG_DA_XOA` |
 | `THUNG_RAC` | thoi_gian, tab, tieu_de, du_lieu | Dòng bị XÓA từ bảng QUẢN LÝ (khôi phục được) |
 | `LICH_SU_SUA` | thoi_gian, viec, tab, truoc, sau | Nhật ký mọi lần sửa qua QUẢN LÝ (giờ ghi theo múi giờ dự án Apps Script) |
@@ -168,7 +169,7 @@ Tên cột viết thường, không dấu, nối bằng `_`. Cổng đọc theo 
 Hiện có 9 bộ game (Kỹ thuật in 4, Bao bì 3, POSM 2), ~20 câu mỗi bộ. Bản dự phòng Blooket CSV nằm ngoài repo (thư mục dự án).
 
 ### 4.3 ScriptProperties của cổng (không nằm trong Sheet)
-`SECRET` (khóa ký vé – **không xóa**, xóa là mọi vé cũ mất hiệu lực), `PINS` (PIN mở bài đang sống), `XPINS` (PIN nộp bài), `GV_DEVS` (máy giảng viên tin cậy), `LOPS` (`{ma_mon: [tên lớp…]}` – Giảng viên tự gõ, có năm trong tên, vd "… - 2027"), `GAME_OPEN`, `LB_RESET`, `XPUB` / `XWIN` (công bố điểm + hạn thắc mắc, **theo ma_bt**), `XROOT`, `XF:<ma_bt>` (id thư mục bài nộp).
+`SECRET` (khóa ký vé – **không xóa**, xóa là mọi vé cũ mất hiệu lực), `PINS` (PIN mở bài đang sống), `XPINS` (PIN nộp bài), `GV_DEVS` (máy giảng viên tin cậy), `LOPS` (`{ma_mon: [tên lớp…]}` – Giảng viên tự gõ, có năm trong tên, vd "… - 2027"), `GAME_OPEN`, `LB_RESET`, `XDOT` (`{ma_bt: [{at, h, arch, n, lops}]}` – mỗi lần CÔNG BỐ ĐIỂM là 1 **đợt**, chỉ gồm bài nộp trước lúc bấm; `arch` = lúc đã chép sang `LUU_TRU_DIEM`), `XPUB` / `XWIN` (bản sao đợt mới nhất chưa chốt, giữ cho tương thích), `XROOT`, `XF2:<ma_bt>:<năm>:<lớp>` (thư mục bài theo NĂM → MÔN → LỚP → BÀI, từ 07/12/2026), `XF:<ma_bt>` (thư mục mới nhất của bài; bài nộp trước 07/12 nằm ở thư mục cũ `<ma_bt> · <tên bài>`).
 
 ---
 
@@ -267,7 +268,7 @@ Phòng game LIVE: trạng thái chỉ nằm trong **CacheService** (không bền
 
 ## 9. Việc còn mở (07/12/2026)
 
-1. **Công bố điểm theo lớp/năm:** `XPUB/XWIN` và thư mục Drive bài nộp đang theo `ma_bt`, không theo lớp. Trước kỳ thi năm sau phải xử lý (tách `ma_bt` theo lớp/năm hoặc cho công bố theo lớp).
+1. ~~Công bố điểm theo lớp/năm~~ – đã xử lý 07/12/2026: công bố theo **đợt** (bài nộp sau lần công bố trước là "chưa công bố"), hết hạn thắc mắc → tự lưu `LUU_TRU_DIEM`, sau 7 ngày bài của đợt rời danh sách BÀI NỘP (xem ở nút LƯU TRỮ). Thư mục Drive mới: `HUONG ACADEMY – Bài nộp/NĂM yyyy/<MÔN>/LỚP <tên>/<ma_bt> · <bài>/<MSSV – tên>` (năm lấy từ tên lớp, không có thì `NĂM HỌC yyyy-yyyy`).
 2. Đổi tên bộ game đổi luôn mã bộ → bảng xếp hạng cũ không khớp; sửa nội dung câu đổi qid → nên tránh sửa câu khi phòng LIVE đang chạy.
 3. Chưa thử tải thật 40 điện thoại trên cổng thật (giới hạn Apps Script ≈ 30 lần chạy đồng thời / tài khoản). Đã thử mô phỏng.
 4. Chờ Giảng viên kiểm trong lớp thật: offline trên laptop, bảng điều khiển, điểm danh, nhạc Timer.
