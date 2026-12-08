@@ -126,9 +126,10 @@
     if (p && p.exp > Date.now()) { showPin(key); return; }
     go.disabled = true; go.textContent = "ĐANG MỞ…";
     var lop = H.store.get("gvLop:" + key.split("/")[0], ""); // cùng LỚP cô đã chọn ở Góc giảng viên
-    gate("open", "&lesson=" + encodeURIComponent(key) + "&minutes=" + encodeURIComponent(minSel.value) + (lop ? "&lop=" + encodeURIComponent(lop) : "")).then(function (d) {
+    /* 08/12: chờ tối đa ~40 giây (2 lần x 20 giây) rồi báo rõ, không để nút kẹt 2 phút */
+    S.fetchGate("open", "&lesson=" + encodeURIComponent(key) + "&minutes=" + encodeURIComponent(minSel.value) + (lop ? "&lop=" + encodeURIComponent(lop) : ""), 2, { timeout: 20000 }).then(function (d) {
       pins[key] = d; showPin(key);
-    }).catch(function (e) { H.toast("Không mở được: " + e.message, "err"); })
+    }).catch(function (e) { H.toast(e && e.gate ? "Không mở được: " + e.message : "Mạng chậm, chưa tạo được QR. Cô đổi sang 4G điện thoại (Hotspot) rồi bấm lại nhé.", "err"); })
       .then(function () { go.disabled = false; go.textContent = "📱 QR CUỐI BUỔI"; });
   };
 

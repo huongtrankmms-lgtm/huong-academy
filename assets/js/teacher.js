@@ -647,9 +647,9 @@
     if (lopsOf(cid).length && !lop) { H.toast("Cô chọn LỚP trước rồi bấm lại nhé", "err"); var ls = document.querySelector('[data-lopsel="' + cid + '"]') || document.getElementById("gv-lop"); if (ls) { ls.scrollIntoView({ block: "center" }); ls.focus(); } return; }
     btn.disabled = true; btn.textContent = "ĐANG MỞ…";
     var mins = (document.getElementById("gv-min") || {}).value || H.store.get("gvMinutes", "5");
-    gate("open", "&lesson=" + encodeURIComponent(key) + "&minutes=" + encodeURIComponent(mins) + (lop ? "&lop=" + encodeURIComponent(lop) : "")).then(function (d) {
+    window.HA_SHEET.fetchGate("open", "&lesson=" + encodeURIComponent(key) + "&minutes=" + encodeURIComponent(mins) + (lop ? "&lop=" + encodeURIComponent(lop) : ""), 2, { timeout: 20000 }).then(function (d) {
       pins[key] = d; drawLessons(); showPin(key);
-    }).catch(function (e) { H.toast("Không mở được: " + e.message, "err"); drawLessons(); });
+    }).catch(function (e) { H.toast(e && e.gate ? "Không mở được: " + e.message : "Mạng chậm, chưa tạo được QR. Cô đổi sang 4G điện thoại (Hotspot) rồi bấm lại nhé.", "err"); drawLessons(); });
   }
   function closePin(key) {
     gate("close", "&lesson=" + encodeURIComponent(key)).then(function () {

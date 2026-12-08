@@ -284,7 +284,8 @@
     var pend = lj("ha.offFonts", null);
     if (pend && navigator.serviceWorker) navigator.serviceWorker.ready.then(function (reg) { if (reg.active) { reg.active.postMessage({ type: "fonts", urls: pend }); ls("ha.offFonts", null); } });
     // đợi trang tải xong phần chính rồi mới lưu ngầm (không làm chậm lúc cô đang dùng)
-    setTimeout(function () { if (PAGE !== "present") prefetch(false); }, 6000);
+    /* trang Điểm danh: không tải ngầm (08/12: mạng lớp yếu, tải ngầm chiếm hết mạng làm nút QR kẹt "ĐANG MỞ…") */
+    setTimeout(function () { if (PAGE !== "present" && PAGE !== "diem-danh") prefetch(false); }, 6000);
   }
   if (document.readyState === "complete") start(); else window.addEventListener("load", start);
 
