@@ -184,7 +184,7 @@
     var m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);
     return m ? m[1] : null;
   }
-  function pdfs(step, st) {
+  function pdfs(step, st, force) {
     return read("content").then(function (c) {
       var t = (c && c.d && c.d.tabs) || {}, ids = [];
       (t.BAI_HOC || []).forEach(function (r) { var id = driveFileId(r.link_slide); if (id && ids.indexOf(id) < 0) ids.push(id); });
@@ -194,11 +194,13 @@
       });
       var done = 0, ok = 0;
       st.pdfTotal = ids.length;
-      // Apps Script chậm: tải lần lượt từng file; file đã lưu dưới 1 ngày thì bỏ qua
+      // Apps Script chậm: tải lần lượt từng file. 09/12: file ĐÃ CÓ trên máy thì giữ 7 ngày mới tải lại
+      // (trước đây mỗi sáng tải lại hết vài chục MB, chiếm hết mạng lớp/4G). Bấm LƯU LẠI NGAY: tải lại file cũ hơn 1 ngày.
+      var maxAge = force ? DAY : 7 * DAY;
       return ids.reduce(function (pr, id) {
         return pr.then(function () {
           return read("file/" + id).then(function (hit) {
-            if (hit && Date.now() - hit.at < DAY) return true;
+            if (hit && Date.now() - hit.at < maxAge) return true;
             return gate("file", "&id=" + encodeURIComponent(id), { timeout: 150000 }).then(function () { return true; }, function (e) { return !!hit; });
           }).then(function (good) { if (good) ok++; done++; st.pdfs = ok; step(done / Math.max(1, ids.length)); });
         });
@@ -218,7 +220,7 @@
       .then(function () { phase(15, 0)(1); return gate("content").then(function () { return gate("games").catch(function () {}); }).then(function () { return gate("today").catch(function () {}); }).then(function () { return gate("tasks").catch(function () {}); }); })
       .catch(function () { errs.push("nội dung"); })
       .then(function () { phase(20, 0)(1); return decks(phase(20, 45), st); }).catch(function () { errs.push("trình chiếu"); })
-      .then(function () { return pdfs(phase(65, 35), st); }).catch(function () { errs.push("PDF"); })
+      .then(function () { return pdfs(phase(65, 35), st, force); }).catch(function () { errs.push("PDF"); })
       .then(function () {
         st.at = Date.now();
         st.ok = !errs.length && st.decks === st.deckTotal && st.pdfs === st.pdfTotal;
