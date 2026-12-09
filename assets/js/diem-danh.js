@@ -65,7 +65,7 @@
     "</div>" +
     '<div class="btn-row dd-tools"><button type="button" class="btn btn-lime btn-sm" id="dd-xls">⬇ TẢI EXCEL CẢ MÔN</button><button type="button" class="btn btn-ghost btn-sm" id="dd-csv">⬇ EXCEL HÔM NAY</button></div>' +
     '<div id="dd-stats" class="dd-stats"></div>' +
-    '<div class="dd-head"><h2>CÓ MẶT HÔM NAY <span class="hl" id="dd-count">…</span></h2><span class="muted" id="dd-upd"></span></div>' +
+    '<div class="dd-head"><h2><span id="dd-title">CÓ MẶT HÔM NAY</span> <span class="hl" id="dd-count">…</span></h2><span class="muted" id="dd-upd"></span></div>' +
     '<div id="dd-list"><div class="state" role="status">Đang tải…</div></div>';
 
   var pick = document.getElementById("dd-pick"), minSel = document.getElementById("dd-min"), go = document.getElementById("dd-go");
@@ -186,6 +186,13 @@
     if (!lastRows) return;
     /* chỉ hiện bài đang chọn ở ô "Bài vừa dạy" (cô chọn Bài 2 thì Bài 1 ẩn đi; xem lại cả môn ở bảng thống kê / Excel) */
     var key = pick.value || "", src = lastRows.filter(function (r) { return r.lesson === key; });
+    /* 09/12: hôm nay bài này chưa ai điểm danh → hiện BUỔI GẦN NHẤT của bài (vd. hôm qua), ghi rõ ngày */
+    var titleEl = document.getElementById("dd-title"), past = false;
+    if (!src.length && statAll && statCid === key.split("/")[0]) {
+      src = statAll.filter(function (r) { return r.lesson === key && typeof r.t === "number"; });
+      past = src.length > 0;
+    }
+    if (titleEl) titleEl.textContent = past ? "BUỔI GẦN NHẤT · " + new Date(Math.max.apply(null, src.map(function (r) { return r.t; }))).toLocaleDateString("vi-VN") : "CÓ MẶT HÔM NAY";
     /* chỉ BUỔI MỚI NHẤT của bài này (cô thấy số bạn khớp với số dòng); các buổi trước xem ở thống kê / Excel */
     var lastPin = "", lastT = -1;
     src.forEach(function (r) { if (r.t > lastT) { lastT = r.t; lastPin = r.pin; } });
@@ -246,7 +253,7 @@
         statAll = [].concat.apply([], res[0]);
         if (res[1]) { if (dcCid !== cid) dcLog = []; dcCid = cid; dcLog = res[1].concat(dcLog.filter(function (x) { return /^tmp/.test(x.ma); })); dcOk = true; }
         else if (dcCid !== cid) { dcLog = []; dcCid = cid; dcOk = false; }
-        drawStats();
+        drawStats(); drawList();
       })
       .catch(function (e) { if (!statAll) statBox.innerHTML = '<div class="state error"><h3>Chưa tải được thống kê</h3><p style="margin:0">' + esc(e.message) + "</p></div>"; })
       .then(function () { statBusy = false; });
