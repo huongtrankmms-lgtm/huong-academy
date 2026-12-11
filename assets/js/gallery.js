@@ -127,26 +127,29 @@
     return out;
   }
 
+  // thẻ khu ảnh: mỗi khu một tông màu riêng (data-tone = id album), màu phẳng
+  function cards(albums, href) {
+    return albums.map(function (a) {
+      var c = a.photos[0];
+      return '<a class="card course-card ga-card" data-tone="' + esc(a.id) + '" href="' + esc(href(a)) + '"><div class="cover">' +
+        (c ? '<img loading="lazy" src="' + esc(H.resolve(thumbOf(c))) + '" alt="">' : '<span class="tag">SẮP CÓ ẢNH</span>') + "</div>" +
+        '<div class="body"><span class="code">' + esc(a.kicker || "") + "</span><h3>" + esc(a.short || a.title) + "</h3>" +
+        '<div class="meta"><span>' + (a.photos.length ? a.photos.length + " ảnh" : "Chưa có ảnh") + "</span>" +
+        (a.groups && a.groups.length > 1 ? "<span>" + a.groups.length + " nhóm</span>" : "") + "</div>" +
+        '<span class="arrow">XEM ẢNH ' + I.arrow + "</span></div></a>";
+    }).join("");
+  }
+
   /* ---- Trang chủ: dải ảnh nhỏ ---- */
   var sec = H.$("#gallery");
   if (sec) {
     load().then(function (albums) {
       var all = flat(albums); ALL = all;
       if (!all.length) return;
-      // theo thứ tự sự kiện (thứ tự album trong gallery.json): mỗi album 2 ảnh đầu, còn chỗ thì lấy thêm theo thứ tự
-      var PER = 2, pick = [], rest = [];
-      albums.forEach(function (a) {
-        var seen = {};
-        flat([a]).forEach(function (p) { var k = seen[p.album] = (seen[p.album] || 0) + 1; (k <= PER ? pick : rest).push(p); });
-      });
-      pick = pick.slice(0, STRIP);
-      if (pick.length < STRIP) {
-        var want = pick.concat(rest.slice(0, STRIP - pick.length)).map(function (p) { return p.src; });
-        pick = all.filter(function (p) { return want.indexOf(p.src) >= 0; });
-      }
+      // 3 thẻ (THAM QUAN · BAO BÌ · POSM) giống thẻ môn, đứng yên, không trượt (cô yêu cầu 11/12)
       var row = H.$("#gallery-strip", sec);
-      row.innerHTML = pick.map(tile).join("");
-      bind(row, pick);
+      row.className = "grid grid-3 ga-cards";
+      row.innerHTML = cards(albums, function (a) { return H.url("thu-vien-anh/index.html") + "#ga-" + a.id; });
       H.$("#gallery-more", sec).innerHTML = '<a class="btn btn-lime" href="' + H.url("thu-vien-anh/index.html") + '">XEM THƯ VIỆN ẢNH (' + all.length + ")" + I.arrow + "</a>";
       sec.hidden = false;
     }).catch(function () {});
@@ -160,15 +163,7 @@
       H.done(page); ALL = flat(albums);
       if (!ALL.length) { page.innerHTML = '<div class="state"><h3>CHƯA CÓ ẢNH</h3><p>Ảnh sẽ được cập nhật sau.</p></div>'; return; }
       // 3 thẻ đầu trang, giống 3 thẻ môn ở Trang chủ (mỗi thẻ một màu); bấm thẻ → xuống khu ảnh đó
-      var chips = albums.length > 1 ? '<div class="grid grid-3 ga-cards">' + albums.map(function (a) {
-        var c = a.photos[0];
-        return '<a class="card course-card ga-card" href="#ga-' + esc(a.id) + '"><div class="cover">' +
-          (c ? '<img loading="lazy" src="' + esc(H.resolve(thumbOf(c))) + '" alt="">' : '<span class="tag">SẮP CÓ ẢNH</span>') + "</div>" +
-          '<div class="body"><span class="code">' + esc(a.kicker || "") + "</span><h3>" + esc(a.short || a.title) + "</h3>" +
-          '<div class="meta"><span>' + (a.photos.length ? a.photos.length + " ảnh" : "Chưa có ảnh") + "</span>" +
-          (a.groups && a.groups.length > 1 ? "<span>" + a.groups.length + " nhóm</span>" : "") + "</div>" +
-          '<span class="arrow">XEM ẢNH ' + I.arrow + "</span></div></a>";
-      }).join("") + "</div>" : "";
+      var chips = albums.length > 1 ? '<div class="grid grid-3 ga-cards">' + cards(albums, function (a) { return "#ga-" + a.id; }) + "</div>" : "";
       page.innerHTML = chips + albums.map(function (a, n) {
         return '<section class="ga-album" id="ga-' + esc(a.id) + '"><h2>' + esc(a.title) + (a.photos.length ? ' <span class="ga-n">' + a.photos.length + " ảnh</span>" : "") + "</h2>" +
           (a.note ? '<p class="ga-note">' + esc(a.note) + "</p>" : "") +

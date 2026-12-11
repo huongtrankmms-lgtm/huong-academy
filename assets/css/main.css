@@ -1384,3 +1384,15 @@ details.bt-group[open] > summary.bt-kind { margin-bottom: 12px; }
 .qa-mini .ql-t b { text-transform: none; letter-spacing: 0; }
 .qa-off .qa-mini img { opacity: .35; }
 .qa-total { display: block; margin: 6px 2px 0; }
+/* Thư viện ảnh: mỗi khu một tông màu phẳng, khác 3 màu môn (11/12/2026) */
+.ga-card { --tone: #2ad1c2; --tone-bg: #0c2624; }
+.ga-card[data-tone="bao-bi"] { --tone: #ffb020; --tone-bg: #2a1f08; }
+.ga-card[data-tone="san-pham"] { --tone: #ff5fa2; --tone-bg: #2a0f1d; }
+.ga-card { background: var(--tone-bg) !important; border: 1px solid var(--tone) !important; border-top-width: 6px !important; }
+.ga-card .cover { background: var(--tone-bg); }
+.ga-card .cover::before, .ga-card .cover::after { display: none; }
+.ga-card .cover .tag { background: var(--tone); border-color: var(--tone); color: #030407; font-weight: 700; }
+.ga-card .code { color: var(--tone) !important; }
+.ga-card .arrow { color: var(--tone); }
+.ga-card:hover { border-color: var(--tone) !important; }
+#gallery-strip.ga-cards { margin-bottom: 8px; }
