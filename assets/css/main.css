@@ -1418,3 +1418,4 @@ a.ga-big:hover .ga-cv img, a.ga-sub-card:hover .ga-cv img { transform: scale(1.0
 .ga-in .ga-cv { flex: 1; aspect-ratio: auto; min-height: 220px; }
 .ga-in .ga-go { margin: 0; padding: 14px 16px 16px; }
 .ga-album[hidden] { display: none; }
+.ga-back { position: sticky; top: 84px; z-index: 5; margin: 0 0 18px; font-size: 1.1rem; padding: 12px 22px; }

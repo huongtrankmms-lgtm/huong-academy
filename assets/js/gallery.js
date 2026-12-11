@@ -180,7 +180,7 @@
       // 3 thẻ đầu trang, giống 3 thẻ môn ở Trang chủ (mỗi thẻ một màu); bấm thẻ → xuống khu ảnh đó
       var chips = albums.length > 1 ? '<div class="ga-cards">' + cards(albums, function (a) { return "#ga-" + a.id; }) + "</div>" : "";
       page.innerHTML = chips + albums.map(function (a, n) {
-        return '<section class="ga-album" id="ga-' + esc(a.id) + '"><h2>' + esc(a.title) + (a.photos.length ? ' <span class="ga-n">' + a.photos.length + " ảnh</span>" : "") + "</h2>" +
+        return '<section class="ga-album" id="ga-' + esc(a.id) + '"><button type="button" class="btn btn-lime ga-back" data-ga-back>← QUAY LẠI</button><h2>' + esc(a.title) + (a.photos.length ? ' <span class="ga-n">' + a.photos.length + " ảnh</span>" : "") + "</h2>" +
           (a.note ? '<p class="ga-note">' + esc(a.note) + "</p>" : "") +
           (!a.photos.length ? '<p class="ga-empty">CHƯA CÓ ẢNH</p>' : a.groups ? a.groups.map(function (g) {
             var start = a.photos.indexOf(a.photos.filter(function (p) { return p.group === g.title; })[0]);
@@ -196,6 +196,15 @@
         H.$all(".ga-album", page).forEach(function (s) { s.hidden = s.id !== id; if (!s.hidden) on = s; });
         if (on) setTimeout(function () { on.scrollIntoView({ block: "start" }); }, 30);
       }
+      // nút ← QUAY LẠI: về đúng chỗ vừa bấm thẻ (Trang chủ hoặc các thẻ của trang này); mở thẳng bằng link thì về các thẻ
+      var moved = false;
+      window.addEventListener("hashchange", function () { moved = true; });
+      page.addEventListener("click", function (e) {
+        if (!e.target.closest("[data-ga-back]")) return;
+        var same = document.referrer.indexOf(location.origin) === 0;
+        if ((moved || same) && history.length > 1) history.back();
+        else { history.replaceState(null, "", location.pathname + location.search); pick(); window.scrollTo(0, 0); }
+      });
       window.addEventListener("hashchange", pick);
       pick();
     }).catch(function () {
