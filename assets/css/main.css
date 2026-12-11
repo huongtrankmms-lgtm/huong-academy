@@ -1384,15 +1384,32 @@ details.bt-group[open] > summary.bt-kind { margin-bottom: 12px; }
 .qa-mini .ql-t b { text-transform: none; letter-spacing: 0; }
 .qa-off .qa-mini img { opacity: .35; }
 .qa-total { display: block; margin: 6px 2px 0; }
-/* Thư viện ảnh: mỗi khu một tông màu phẳng, khác 3 màu môn (11/12/2026) */
-.ga-card { --tone: #2ad1c2; --tone-bg: #0c2624; }
-.ga-card[data-tone="bao-bi"] { --tone: #ffb020; --tone-bg: #2a1f08; }
-.ga-card[data-tone="san-pham"] { --tone: #ff5fa2; --tone-bg: #2a0f1d; }
-.ga-card { background: var(--tone-bg) !important; border: 1px solid var(--tone) !important; border-top-width: 6px !important; }
-.ga-card .cover { background: var(--tone-bg); }
-.ga-card .cover::before, .ga-card .cover::after { display: none; }
-.ga-card .cover .tag { background: var(--tone); border-color: var(--tone); color: #030407; font-weight: 700; }
-.ga-card .code { color: var(--tone) !important; }
-.ga-card .arrow { color: var(--tone); }
-.ga-card:hover { border-color: var(--tone) !important; }
-#gallery-strip.ga-cards { margin-bottom: 8px; }
+/* Thư viện ảnh: thẻ khu ảnh (cô chốt 11/12/2026): THAM QUAN xanh, SẢN PHẨM neon chứa BAO BÌ + POSM. Màu phẳng, không chuyển màu. */
+.ga-cards { display: grid; gap: 22px; grid-template-columns: 1fr; margin-bottom: 12px; }
+@media (min-width: 900px) { .ga-cards { grid-template-columns: 1fr 1.25fr; } }
+.ga-big { display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; text-decoration: none; color: inherit; }
+.ga-blue { background: #2b2fd6; color: #fff; }
+.ga-neon { background: #d4ff24; color: #030407; padding-bottom: 18px; }
+.ga-cv { aspect-ratio: 16 / 10; overflow: hidden; display: grid; place-items: center; }
+.ga-cv img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s; }
+a.ga-big:hover .ga-cv img, a.ga-sub-card:hover .ga-cv img { transform: scale(1.04); }
+.ga-blue .ga-cv { background: #1f22a8; }
+.ga-bd { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 6px; }
+.ga-bd-top { padding-bottom: 14px; }
+.ga-bd h3 { margin: 0; font-size: 1.5rem; text-transform: uppercase; letter-spacing: .03em; color: inherit; }
+.ga-k { font: 800 1.02rem/1.3 var(--font-head); letter-spacing: .12em; text-transform: uppercase; }
+.ga-blue .ga-k { color: #d4ff24; }
+.ga-neon .ga-k { color: #2b2fd6; }
+.ga-m { font: 700 1.1rem/1.3 var(--font-head); letter-spacing: .06em; opacity: .85; }
+.ga-go { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; font: 700 1.05rem var(--font-head); letter-spacing: .06em; color: #d4ff24; }
+.ga-go svg { width: 18px; height: 18px; }
+.ga-subs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0 18px; flex: 1; }
+@media (max-width: 560px) { .ga-subs { grid-template-columns: 1fr; } }
+.ga-sub-card { display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; text-decoration: none; }
+.ga-sub-card .ga-bd { padding: 14px 16px 16px; }
+.ga-sub-card h3 { font-size: 1.25rem; }
+.ga-t0 { background: #5b2bff; color: #fff; }
+.ga-t0 .ga-cv { background: #4a1fe0; }
+.ga-t1 { background: #030407; color: #fff; }
+.ga-t1 .ga-cv { background: #111522; }
+.ga-soon { font: 800 1rem var(--font-head); letter-spacing: .1em; color: #d4ff24; border: 2px solid #d4ff24; border-radius: 999px; padding: 6px 14px; }

@@ -127,17 +127,32 @@
     return out;
   }
 
-  // thẻ khu ảnh: mỗi khu một tông màu riêng (data-tone = id album), màu phẳng
+  // Thẻ khu ảnh (cô chốt 11/12): THAM QUAN = 1 thẻ xanh; SẢN PHẨM SINH VIÊN = 1 thẻ neon chứa 2 thẻ con (BAO BÌ, POSM).
+  // Màu phẳng, không pha trộn. Album cùng "kicker" SẢN PHẨM SINH VIÊN được gom vào thẻ neon.
+  function cover(a) {
+    var c = a.photos[0];
+    return '<div class="ga-cv">' + (c ? '<img loading="lazy" src="' + esc(H.resolve(thumbOf(c))) + '" alt="">' : '<span class="ga-soon">SẮP CÓ ẢNH</span>') + "</div>";
+  }
+  function count(a) { return a.photos.length ? a.photos.length + " ẢNH" : "CHƯA CÓ ẢNH"; }
   function cards(albums, href) {
-    return albums.map(function (a) {
-      var c = a.photos[0];
-      return '<a class="card course-card ga-card" data-tone="' + esc(a.id) + '" href="' + esc(href(a)) + '"><div class="cover">' +
-        (c ? '<img loading="lazy" src="' + esc(H.resolve(thumbOf(c))) + '" alt="">' : '<span class="tag">SẮP CÓ ẢNH</span>') + "</div>" +
-        '<div class="body"><span class="code">' + esc(a.kicker || "") + "</span><h3>" + esc(a.short || a.title) + "</h3>" +
-        '<div class="meta"><span>' + (a.photos.length ? a.photos.length + " ảnh" : "Chưa có ảnh") + "</span>" +
-        (a.groups && a.groups.length > 1 ? "<span>" + a.groups.length + " nhóm</span>" : "") + "</div>" +
-        '<span class="arrow">XEM ẢNH ' + I.arrow + "</span></div></a>";
+    var prod = albums.filter(function (a) { return /SẢN PHẨM/i.test(a.kicker || ""); });
+    var other = albums.filter(function (a) { return prod.indexOf(a) < 0; });
+    var html = other.map(function (a) {
+      return '<a class="ga-big ga-blue" href="' + esc(href(a)) + '">' + cover(a) +
+        '<div class="ga-bd"><span class="ga-k">' + esc(a.kicker || "") + "</span><h3>" + esc(a.short || a.title) + "</h3>" +
+        '<span class="ga-m">' + count(a) + (a.groups && a.groups.length > 1 ? " · " + a.groups.length + " NHÓM" : "") + "</span>" +
+        '<span class="ga-go">XEM ẢNH ' + I.arrow + "</span></div></a>";
     }).join("");
+    if (prod.length) {
+      var n = prod.reduce(function (t, a) { return t + a.photos.length; }, 0);
+      html += '<div class="ga-big ga-neon"><div class="ga-bd ga-bd-top"><h3>' + esc(prod[0].kicker) + "</h3>" +
+        '<span class="ga-m">' + n + " ẢNH</span></div>" +
+        '<div class="ga-subs">' + prod.map(function (a, i) {
+          return '<a class="ga-sub-card ga-t' + (i % 2) + '" href="' + esc(href(a)) + '">' + cover(a) +
+            '<div class="ga-bd"><h3>' + esc(a.short || a.title) + '</h3><span class="ga-m">' + count(a) + "</span></div></a>";
+        }).join("") + "</div></div>";
+    }
+    return html;
   }
 
   /* ---- Trang chủ: dải ảnh nhỏ ---- */
@@ -148,7 +163,7 @@
       if (!all.length) return;
       // 3 thẻ (THAM QUAN · BAO BÌ · POSM) giống thẻ môn, đứng yên, không trượt (cô yêu cầu 11/12)
       var row = H.$("#gallery-strip", sec);
-      row.className = "grid grid-3 ga-cards";
+      row.className = "ga-cards";
       row.innerHTML = cards(albums, function (a) { return H.url("thu-vien-anh/index.html") + "#ga-" + a.id; });
       H.$("#gallery-more", sec).innerHTML = '<a class="btn btn-lime" href="' + H.url("thu-vien-anh/index.html") + '">XEM THƯ VIỆN ẢNH (' + all.length + ")" + I.arrow + "</a>";
       sec.hidden = false;
@@ -163,7 +178,7 @@
       H.done(page); ALL = flat(albums);
       if (!ALL.length) { page.innerHTML = '<div class="state"><h3>CHƯA CÓ ẢNH</h3><p>Ảnh sẽ được cập nhật sau.</p></div>'; return; }
       // 3 thẻ đầu trang, giống 3 thẻ môn ở Trang chủ (mỗi thẻ một màu); bấm thẻ → xuống khu ảnh đó
-      var chips = albums.length > 1 ? '<div class="grid grid-3 ga-cards">' + cards(albums, function (a) { return "#ga-" + a.id; }) + "</div>" : "";
+      var chips = albums.length > 1 ? '<div class="ga-cards">' + cards(albums, function (a) { return "#ga-" + a.id; }) + "</div>" : "";
       page.innerHTML = chips + albums.map(function (a, n) {
         return '<section class="ga-album" id="ga-' + esc(a.id) + '"><h2>' + esc(a.title) + (a.photos.length ? ' <span class="ga-n">' + a.photos.length + " ảnh</span>" : "") + "</h2>" +
           (a.note ? '<p class="ga-note">' + esc(a.note) + "</p>" : "") +
