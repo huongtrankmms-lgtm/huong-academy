@@ -1419,3 +1419,13 @@ a.ga-big:hover .ga-cv img, a.ga-sub-card:hover .ga-cv img { transform: scale(1.0
 .ga-in .ga-go { margin: 0; padding: 14px 16px 16px; }
 .ga-album[hidden] { display: none; }
 .ga-back { position: sticky; top: 84px; z-index: 5; margin: 0 0 18px; font-size: 1.1rem; padding: 12px 22px; }
+/* nút ＋ THÊM ẢNH (Giảng viên) + ô thêm ảnh tại chỗ */
+.ga-head { position: relative; }
+.ga-add { position: absolute; right: 0; top: 0; z-index: 2; font-size: 1.05rem; }
+.page-hero .ga-add { top: auto; bottom: 0; }
+@media (max-width: 700px) { .ga-add { position: static; margin-top: 14px; } }
+.ga-addbox { position: fixed; inset: 0; z-index: 210; display: none; background: rgba(3, 4, 7, .82); padding: 24px 16px; overflow: auto; }
+.ga-addbox.open { display: block; }
+.ga-addcard { max-width: 1100px; margin: 0 auto; padding: 20px 22px; }
+.ga-addtop { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; position: sticky; top: -24px; z-index: 3; background: inherit; padding: 6px 0; }
+.ga-addtop b { font: 800 1.35rem var(--font-head); letter-spacing: .06em; }

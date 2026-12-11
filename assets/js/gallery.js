@@ -155,6 +155,36 @@
     return html;
   }
 
+  /* ---- nút ＋ THÊM ẢNH (góc phải, chỉ máy Giảng viên): mở ô thêm ảnh ngay tại chỗ (cô yêu cầu 11/12) ---- */
+  function gvCode() {
+    try { var g = localStorage.getItem("ha.gv") || ""; return g && !(window.HA_SHEET && window.HA_SHEET.asStudent()) ? g : ""; } catch (e) { return ""; }
+  }
+  var addBox, dirty = false;
+  function addBtn(host) {
+    if (!host || !gvCode() || !window.HA_QL_ANH || !window.HA_SHEET || !window.HA_SHEET.gate) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "btn btn-lime ga-add"; b.textContent = "＋ THÊM ẢNH"; b.onclick = openAdd;
+    host.classList.add("ga-head"); host.appendChild(b);
+  }
+  function openAdd() {
+    if (!addBox) {
+      addBox = document.createElement("div");
+      addBox.className = "ga-addbox"; addBox.setAttribute("role", "dialog"); addBox.setAttribute("aria-modal", "true"); addBox.setAttribute("aria-label", "Thêm ảnh");
+      addBox.innerHTML = '<div class="card ga-addcard"><div class="ga-addtop"><b>THÊM ẢNH</b><button type="button" class="btn btn-lime ga-addok">OK</button></div><div class="ga-addbody"></div></div>';
+      document.body.appendChild(addBox);
+      addBox.querySelector(".ga-addok").onclick = closeAdd;
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && addBox.classList.contains("open") && !(box && box.classList.contains("open"))) closeAdd(); });
+    }
+    addBox.classList.add("open"); document.body.style.overflow = "hidden";
+    window.HA_QL_ANH.draw(addBox.querySelector(".ga-addbody"), function (op, body) {
+      body = body || {}; body.op = op; body.gv = gvCode();
+      return window.HA_SHEET.postGate(body, { timeout: 60000 }).then(function (d) { if (op !== "admrows") dirty = true; return d; }, function (e) {
+        if (e && /^op\?$/.test(e.message)) e.notReady = true; throw e;
+      });
+    });
+  }
+  function closeAdd() { addBox.classList.remove("open"); document.body.style.overflow = ""; if (dirty) location.reload(); }
+
   /* ---- Trang chủ: dải ảnh nhỏ ---- */
   var sec = H.$("#gallery");
   if (sec) {
@@ -167,6 +197,7 @@
       row.innerHTML = cards(albums, function (a) { return H.url("thu-vien-anh/index.html") + "#ga-" + a.id; });
       H.$("#gallery-more", sec).innerHTML = '<a class="btn btn-lime" href="' + H.url("thu-vien-anh/index.html") + '">XEM THƯ VIỆN ẢNH (' + all.length + ")" + I.arrow + "</a>";
       sec.hidden = false;
+      addBtn(H.$(".section-head", sec));
     }).catch(function () {});
   }
 
@@ -174,6 +205,7 @@
   var page = H.$("#gallery-page");
   if (page) {
     H.showLoading(page, "Đang tải ảnh…");
+    addBtn(H.$(".page-hero .container"));
     load().then(function (albums) {
       H.done(page); ALL = flat(albums);
       if (!ALL.length) { page.innerHTML = '<div class="state"><h3>CHƯA CÓ ẢNH</h3><p>Ảnh sẽ được cập nhật sau.</p></div>'; return; }
