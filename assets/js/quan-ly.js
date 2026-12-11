@@ -89,12 +89,14 @@
     box.innerHTML =
       '<div class="card ql"><div class="ql-head"><span class="eyebrow">Quản lý nội dung</span>' +
         '<div class="btn-row ql-tabs">' + ORDER.map(function (k) { return '<button type="button" class="btn btn-ghost btn-sm" data-ql-kind="' + k + '" aria-pressed="' + (k === state.kind) + '">' + KINDS[k].label + "</button>"; }).join("") +
+        (window.HA_QL_ANH ? '<button type="button" class="btn btn-ghost btn-sm" data-ql-anh aria-pressed="false">THƯ VIỆN ẢNH</button>' : "") +
         '<button type="button" class="btn btn-ghost btn-sm" data-ql-trash aria-pressed="false">🗑 THÙNG RÁC</button></div></div>' +
         '<p class="muted ql-lead">Thêm, sửa, xóa ngay tại đây. Không cần mở Google Sheet. Bấm LƯU là sinh viên thấy bản mới sau khoảng 1 phút.</p>' +
         '<div class="ql-body"></div></div>';
     box.querySelector(".ql-tabs").addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
       H.$all("button", box.querySelector(".ql-tabs")).forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      if (b.hasAttribute("data-ql-anh")) { state.kind = "ANH"; window.HA_QL_ANH.draw(box.querySelector(".ql-body"), call); return; }
       if (b.hasAttribute("data-ql-trash")) trash(); else { state.kind = b.getAttribute("data-ql-kind"); list(); }
     });
   }
@@ -248,7 +250,7 @@
       H.toast("Đã chuyển vào thùng rác"); list(true);
     }).catch(function (e) { H.toast("Chưa xóa được: " + e.message, "err"); btn.disabled = false; btn.textContent = "🗑 XÓA"; });
   }
-  var TAB_NAME = { BAI_HOC: "Bài học", BAI_TAP: "Bài tập", TAI_LIEU: "Tài liệu", THONG_BAO: "Thông báo", TRO_CHOI: "Câu hỏi game", MON_HOC: "Môn" };
+  var TAB_NAME = { BAI_HOC: "Bài học", BAI_TAP: "Bài tập", TAI_LIEU: "Tài liệu", THONG_BAO: "Thông báo", TRO_CHOI: "Câu hỏi game", MON_HOC: "Môn", THU_VIEN_ANH: "Thư viện ảnh" };
   function trash() {
     busy("Đang mở thùng rác…");
     call("admtrash").then(function (d) {

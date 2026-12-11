@@ -6,17 +6,44 @@
   var H = window.HA, I = H.icons, esc = H.esc;
   var STRIP = 8; // số ảnh ở Trang chủ
 
+  // ảnh cô tự thêm ở Góc giảng viên (Drive, qua Cổng nội dung). Cổng chậm/lỗi thì chỉ hiện ảnh có sẵn.
+  function extra() {
+    var S = window.HA_SHEET;
+    if (!S || !S.gate) return Promise.resolve([]);
+    return S.fetchGate("photos", "", 3, { timeout: 7000 }).then(function (d) { return (d && d.photos) || []; }).catch(function () { return []; });
+  }
+  function driveImg(id, w) { return "https://lh3.googleusercontent.com/d/" + encodeURIComponent(id) + "=w" + w; }
+  function merge(d, ex) {
+    var hide = {};
+    ex.forEach(function (x) { if (/^assets\//.test(x.anh) && x.an) hide[x.anh] = 1; });
+    var keep = function (p) { return p && !hide[p.src]; };
+    (d.albums || []).forEach(function (a) {
+      if (a.groups) a.groups.forEach(function (g) { g.photos = (g.photos || []).filter(keep); });
+      else a.photos = (a.photos || []).filter(keep);
+    });
+    ex.forEach(function (x) {
+      if (/^assets\//.test(x.anh) || x.an) return;
+      var a = (d.albums || []).filter(function (y) { return y.id === x.khu; })[0];
+      if (!a) return;
+      if (!a.groups) { a.groups = a.photos && a.photos.length ? [{ title: a.short || a.title, photos: a.photos }] : []; a.photos = []; }
+      var t = String(x.nhom || "").toUpperCase(), g = a.groups.filter(function (y) { return String(y.title).toUpperCase() === t; })[0];
+      if (!g) { g = { title: t, photos: [] }; a.groups.push(g); }
+      g.photos.push({ src: driveImg(x.anh, 1600), thumb: driveImg(x.anh, 560), caption: x.cap || "" });
+    });
+    return d;
+  }
   function load() {
+    var ex = extra();
     return fetch(H.resolve("content/gallery.json"), { cache: "no-cache" }).then(function (r) {
       if (!r.ok) throw new Error(r.status); return r.json();
-    }).then(function (d) {
+    }).then(function (d) { return ex.then(function (e) { return merge(d, e); }); }).then(function (d) {
       // album có nhóm (groups): gộp ảnh các nhóm, mỗi ảnh nhớ tên nhóm; nhóm chưa có ảnh thì bỏ
       return (d && d.albums || []).map(function (a) {
         if (!a || !a.groups) return a;
         var gs = a.groups.filter(function (g) { return g && g.photos && g.photos.length; });
         var ps = [];
         gs.forEach(function (g) { g.photos.forEach(function (p) { ps.push({ src: p.src, thumb: p.thumb, caption: p.caption, group: g.title }); }); });
-        return { id: a.id, title: a.title, note: a.note, kicker: a.kicker, short: a.short, always: a.always, groups: gs, photos: ps };
+        return { id: a.id, title: a.title, note: a.note, kicker: a.kicker, short: a.short, always: a.always, groups: gs.length ? gs : null, photos: ps };
       }).filter(function (a) { return a && (a.always || a.photos && a.photos.length); }); // "always": hiện cả khi chưa có ảnh (vd. BAO BÌ)
     });
   }

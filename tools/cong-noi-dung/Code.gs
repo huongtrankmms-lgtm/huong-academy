@@ -60,6 +60,7 @@ function doGet(e) {
       case 'lvme': return json_(lvMe_(p));
       case 'lvans': return json_(lvAns_(p));
       case 'file': return json_(fileFor_(who, p.id));
+      case 'photos': return json_(photosPublic_()); // THƯ VIỆN ẢNH: ảnh cô tự thêm (công khai, như trang thư viện)
       case 'unlock': return json_(unlock_(p.pin, p.dev, p.mssv, p.ten));
       case 'manual': teacherOnly_(who); return json_(manual_(p.pin, p.mssv, p.ten));
       case 'setopen': teacherOnly_(who); return json_(setOpen_(p.lesson, p.value));
@@ -1548,7 +1549,8 @@ var ADM_TABS = {
   TAI_LIEU: { sheet: CONTENT_SHEET_ID, del: true },
   THONG_BAO: { sheet: CONTENT_SHEET_ID, del: true, top: true },
   MON_HOC: { sheet: CONTENT_SHEET_ID, del: false },
-  TRO_CHOI: { sheet: GAMES_SHEET_ID, del: true }
+  TRO_CHOI: { sheet: GAMES_SHEET_ID, del: true },
+  THU_VIEN_ANH: { sheet: CONTENT_SHEET_ID, del: true }
 };
 var ADM_TRASH = 'THUNG_RAC', ADM_LOG = 'LICH_SU_SUA';
 function admin_(b) {
@@ -1558,13 +1560,14 @@ function admin_(b) {
     case 'admdel': return admDel_(b.tab, Number(b.r) || 0, b.h);
     case 'admtrash': return admTrash_();
     case 'admrestore': return admRestore_(Number(b.r) || 0, b.h);
+    case 'admphoto': return admPhoto_(b);
   }
   throw new Error('op?');
 }
 function admSheet_(tab) {
   var t = ADM_TABS[String(tab || '')];
   if (!t) throw new Error('Không quản lý được mục này');
-  var sh = SpreadsheetApp.openById(t.sheet).getSheetByName(tab);
+  var sh = tab === PHOTO_TAB ? photoSheet_() : SpreadsheetApp.openById(t.sheet).getSheetByName(tab);
   if (!sh) throw new Error('Sheet chưa có tab ' + tab);
   return { t: t, sh: sh };
 }
@@ -1608,7 +1611,7 @@ function admCheck_(sh, head, r, h) {
   if (admHash_(cur) !== h) throw new Error('Dòng này vừa được sửa ở chỗ khác. Bấm TẢI LẠI rồi thử lại.');
   return cur;
 }
-function admDone_(tab) { clearCache_('full'); if (tab === 'TRO_CHOI') clearCache_('games'); try { SpreadsheetApp.flush(); } catch (e) {} }
+function admDone_(tab) { clearCache_('full'); if (tab === PHOTO_TAB) clearCache_('photos'); if (tab === 'TRO_CHOI') clearCache_('games'); try { SpreadsheetApp.flush(); } catch (e) {} }
 function admSave_(tab, r, h, data) {
   var a = admSheet_(tab), sh = a.sh;
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -1645,7 +1648,7 @@ function admTrashSheet_() {
   if (!sh) { sh = ss.insertSheet(ADM_TRASH); sh.appendRow(['thoi_gian', 'tab', 'tieu_de', 'du_lieu']); sh.setFrozenRows(1); sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm:ss'); }
   return sh;
 }
-function admTitle_(o) { return String(o.ten_bai || o.tieu_de || o.noi_dung || o.cau_hoi || o.ten_mon || o.ma_bai || '').slice(0, 120); }
+function admTitle_(o) { return String((o.anh ? 'Ảnh · ' + (o.nhom || '') + ' · ' + (o.chu_thich || '') : '') || o.ten_bai || o.tieu_de || o.noi_dung || o.cau_hoi || o.ten_mon || o.ma_bai || '').slice(0, 120); }
 function admDel_(tab, r, h) {
   var a = admSheet_(tab), sh = a.sh;
   if (!a.t.del) throw new Error('Mục này không xóa được, chỉ sửa hoặc ẩn');
@@ -1687,6 +1690,74 @@ function admRestore_(r, h) {
     admDone_(tab);
     return { ok: true, tab: tab };
   } finally { lock.releaseLock(); }
+}
+
+
+/* ================= THƯ VIỆN ẢNH: cô tự thêm ảnh trên Góc giảng viên (11/12/2026) =================
+   Máy cô tự thu nhỏ ảnh (bỏ luôn thông tin vị trí) rồi gửi lên đây. Ảnh lưu vào Drive của cô, thư mục
+   "HUONG ACADEMY – Thư viện ảnh", để "ai có link thì xem được" (trang thư viện ảnh vốn công khai).
+   Mỗi ảnh 1 dòng ở tab THU_VIEN_ANH: khu | nhom | chu_thich | anh (mã file Drive, hoặc đường dẫn ảnh có sẵn trên web) | hien.
+   Ảnh có sẵn trên web chỉ ẨN được (dòng hien = Không); ảnh cô thêm thì ẨN hoặc XÓA (vào THÙNG RÁC). */
+var PHOTO_TAB = 'THU_VIEN_ANH', PHOTO_HEAD = ['thoi_gian', 'khu', 'nhom', 'chu_thich', 'anh', 'hien'];
+var PHOTO_FOLDER = 'HUONG ACADEMY – Thư viện ảnh', PHOTO_MAX_MB = 6;
+function photoSheet_() {
+  var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName(PHOTO_TAB);
+  if (!sh) { sh = ss.insertSheet(PHOTO_TAB); sh.appendRow(PHOTO_HEAD); sh.setFrozenRows(1); sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm:ss'); }
+  return sh;
+}
+function photoFolder_() {
+  var pr = PropertiesService.getScriptProperties(), id = pr.getProperty('PHOTO_ROOT');
+  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (x) {} }
+  var it = DriveApp.getFoldersByName(PHOTO_FOLDER), root = null;
+  while (it.hasNext()) { var c = it.next(); if (!c.isTrashed()) { root = c; break; } }
+  if (!root) root = DriveApp.createFolder(PHOTO_FOLDER);
+  pr.setProperty('PHOTO_ROOT', root.getId());
+  return root;
+}
+function admPhoto_(b) {
+  var khu = String(b.khu || '').trim(), nhom = String(b.nhom || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  var cap = String(b.chu_thich || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!/^[a-z0-9-]{1,40}$/.test(khu)) throw new Error('Cô chưa chọn khu');
+  if (!nhom) throw new Error('Cô chưa chọn nhóm');
+  var row;
+  if (b.anh) {
+    // ẩn một ảnh có sẵn trên web (chỉ ảnh trong thư mục assets/img của trang)
+    var src = String(b.anh);
+    if (!/^assets\/img\/gallery-[\w.-]+$/.test(src)) throw new Error('Ảnh không hợp lệ');
+    row = [new Date(), khu, "'" + nhom, cap ? "'" + cap : '', src, 'Không'];
+  } else {
+    var mime = /^image\/(jpeg|webp|png)$/.test(String(b.mime)) ? String(b.mime) : 'image/jpeg';
+    var bytes = Utilities.base64Decode(String(b.b64 || ''));
+    if (!bytes.length) throw new Error('Không đọc được ảnh');
+    if (bytes.length > PHOTO_MAX_MB * 1024 * 1024) throw new Error('Ảnh quá lớn');
+    var f = photoFolder_().createFile(Utilities.newBlob(bytes, mime, khu + ' · ' + nhom + ' · ' + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyyMMdd-HHmmss') + (mime === 'image/png' ? '.png' : mime === 'image/webp' ? '.webp' : '.jpg')));
+    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    row = [new Date(), khu, "'" + nhom, cap ? "'" + cap : '', f.getId(), 'Có'];
+  }
+  var sh = photoSheet_(), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var head = admHead_(sh), out = head.map(function (h) { var i = PHOTO_HEAD.indexOf(h); return i < 0 ? '' : row[i]; });
+    admAppend_(sh, out);
+    admLog_('Thêm', PHOTO_TAB, null, admObj_(head, out.map(function (x) { return String(x).replace(/^'/, ''); })));
+    admDone_(PHOTO_TAB);
+    return { ok: true, anh: row[4] };
+  } finally { lock.releaseLock(); }
+}
+function photosPublic_() {
+  var c = CacheService.getScriptCache(), hit = c.get('photos:0');
+  if (hit) return JSON.parse(hit);
+  var ss = SpreadsheetApp.openById(CONTENT_SHEET_ID), sh = ss.getSheetByName(PHOTO_TAB), out = [];
+  if (sh && sh.getLastRow() >= 2) {
+    var head = admHead_(sh), v = sh.getRange(2, 1, sh.getLastRow() - 1, head.length).getDisplayValues();
+    v.forEach(function (r) {
+      var o = {}; head.forEach(function (h, i) { o[h] = String(r[i] || '').trim(); });
+      if (!o.anh || !o.khu) return;
+      out.push({ khu: o.khu, nhom: o.nhom, cap: o.chu_thich, anh: o.anh, an: HIDE_RE.test(o.hien) ? 1 : 0 });
+    });
+  }
+  var res = { ok: true, photos: out };
+  try { c.put('photos:0', JSON.stringify(res), 300); } catch (e) {}
+  return res;
 }
 
 
