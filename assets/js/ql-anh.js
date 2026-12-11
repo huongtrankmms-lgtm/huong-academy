@@ -51,7 +51,7 @@
       call("admrows", { tab: TAB })
     ]).then(function (x) { json = x[0]; rows = x[1]; draw(); })
       .catch(function (e) {
-        var msg = e && e.notReady ? "Máy chủ chưa bật phần THƯ VIỆN ẢNH. Cô cập nhật Apps Script theo hướng dẫn rồi tải lại trang." : (e && e.message) || "Lỗi";
+        var msg = e && (e.notReady || /Không quản lý được mục này/.test(e.message)) ? "Máy chủ chưa bật phần THƯ VIỆN ẢNH. Cô cập nhật Apps Script theo hướng dẫn rồi tải lại trang." : (e && e.message) || "Lỗi";
         body.innerHTML = '<p class="gv-err" role="alert">' + esc(msg) + '</p><button type="button" class="btn btn-ghost" data-qa-retry>THỬ LẠI</button>';
         body.querySelector("[data-qa-retry]").onclick = load;
       });
