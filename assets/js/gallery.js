@@ -190,6 +190,14 @@
           }).join("") : '<div class="ga-grid" data-a="' + n + '">' + a.photos.map(tile).join("") + "</div>") + "</section>";
       }).join("");
       H.$all(".ga-grid", page).forEach(function (g) { bind(g, flat([albums[+g.dataset.a]])); });
+      // Ảnh chỉ hiện khi bấm thẻ (cô yêu cầu 11/12): chưa chọn thì chỉ thấy các thẻ; nút Back quay về các thẻ
+      function pick() {
+        var id = decodeURIComponent(location.hash.slice(1)), on = null;
+        H.$all(".ga-album", page).forEach(function (s) { s.hidden = s.id !== id; if (!s.hidden) on = s; });
+        if (on) setTimeout(function () { on.scrollIntoView({ block: "start" }); }, 30);
+      }
+      window.addEventListener("hashchange", pick);
+      pick();
     }).catch(function () {
       H.showError(page, "Không tải được thư viện ảnh. Kiểm tra mạng rồi tải lại trang.");
     });
