@@ -3,6 +3,13 @@
    Bấm ảnh → xem to toàn màn hình, nút ‹ › hoặc vuốt để qua ảnh khác, phím ← → Esc, nút Back đóng ảnh. */
 (function () {
   "use strict";
+  // ảnh toàn cảnh (rất dài ngang hoặc dọc): khung không cắt mất hai đầu
+  document.addEventListener("load", function (e) {
+    var im = e.target;
+    if (!im || im.tagName !== "IMG" || !im.closest || !im.closest(".ga-tile, .ga-cv")) return;
+    var r = im.naturalWidth / (im.naturalHeight || 1);
+    if (r > 2.1 || r < 0.5) im.classList.add("ga-fit");
+  }, true);
   var H = window.HA, I = H.icons, esc = H.esc;
   var STRIP = 8; // số ảnh ở Trang chủ
 

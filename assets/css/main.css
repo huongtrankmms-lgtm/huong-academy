@@ -1429,3 +1429,5 @@ a.ga-big:hover .ga-cv img, a.ga-sub-card:hover .ga-cv img { transform: scale(1.0
 .ga-addcard { max-width: 1100px; margin: 0 auto; padding: 20px 22px; }
 .ga-addtop { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; position: sticky; top: -24px; z-index: 3; background: inherit; padding: 6px 0; }
 .ga-addtop b { font: 800 1.35rem var(--font-head); letter-spacing: .06em; }
+/* Ảnh rất dài ngang / dọc (ảnh toàn cảnh): hiện đủ, không cắt (11/12) */
+.ga-tile img.ga-fit, .ga-cv img.ga-fit { object-fit: contain; background: #05060a; }
