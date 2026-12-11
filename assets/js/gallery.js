@@ -180,7 +180,7 @@
       // 3 thẻ đầu trang, giống 3 thẻ môn ở Trang chủ (mỗi thẻ một màu); bấm thẻ → xuống khu ảnh đó
       var chips = albums.length > 1 ? '<div class="ga-cards">' + cards(albums, function (a) { return "#ga-" + a.id; }) + "</div>" : "";
       page.innerHTML = chips + albums.map(function (a, n) {
-        return '<section class="ga-album" id="ga-' + esc(a.id) + '"><button type="button" class="btn btn-lime ga-back" data-ga-back>← QUAY LẠI</button><h2>' + esc(a.title) + (a.photos.length ? ' <span class="ga-n">' + a.photos.length + " ảnh</span>" : "") + "</h2>" +
+        return '<section class="ga-album" id="ga-' + esc(a.id) + '"><button type="button" class="btn btn-lime ga-back" data-ga-back>← BACK</button><h2>' + esc(a.title) + (a.photos.length ? ' <span class="ga-n">' + a.photos.length + " ảnh</span>" : "") + "</h2>" +
           (a.note ? '<p class="ga-note">' + esc(a.note) + "</p>" : "") +
           (!a.photos.length ? '<p class="ga-empty">CHƯA CÓ ẢNH</p>' : a.groups ? a.groups.map(function (g) {
             var start = a.photos.indexOf(a.photos.filter(function (p) { return p.group === g.title; })[0]);
