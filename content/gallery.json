@@ -96,7 +96,7 @@
       "groups": [
         {
           "id": "posm-sv",
-          "title": "POSM · LỚP 1",
+          "title": "POSM · LỚP 1 · 2026",
           "note": "",
           "photos": [
             {
@@ -131,7 +131,7 @@
         },
         {
           "id": "posm-sv-2",
-          "title": "POSM · LỚP 2",
+          "title": "POSM · LỚP 2 · 2026",
           "note": "",
           "photos": [
             {
@@ -174,7 +174,7 @@
         }
       ],
       "kicker": "SẢN PHẨM SINH VIÊN",
-      "short": "POSM · 2026"
+      "short": "POSM"
     }
   ]
 }

@@ -183,7 +183,10 @@
       });
     });
   }
-  function closeAdd() { addBox.classList.remove("open"); document.body.style.overflow = ""; if (dirty) location.reload(); }
+  function closeAdd() {
+    var busy = addBox.querySelector("[data-qa-save]:disabled");
+    if (busy) { H.toast("Đang lưu ảnh lên web, cô chờ xong rồi bấm OK"); return; }
+    addBox.classList.remove("open"); document.body.style.overflow = ""; if (dirty) location.reload(); }
 
   /* ---- Trang chủ: dải ảnh nhỏ ---- */
   var sec = H.$("#gallery");

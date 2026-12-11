@@ -62,12 +62,12 @@
     var sec = H.$("#trends"), row = H.$("#trend-row"), more = H.$("#trend-more");
     if (!sec || !row || !window.HA_TRENDS) return;
     window.HA_TRENDS.load().then(function (list) {
-      if (!list.length) { sec.hidden = true; return; }
+      if (!list.length) { sec.hidden = !H.$(".xh-add", sec); return; }
       window.HA_TRENDS.draw(row, list.slice(0, TREND_HOME));
       if (more) more.innerHTML = '<a class="btn btn-lime" href="' + H.url("xu-huong/index.html") + '">XEM TẤT CẢ (' + list.length + ")" + I.arrow + "</a>";
       sec.hidden = false;
       if (location.hash === "#trends") setTimeout(function () { sec.scrollIntoView({ behavior: "smooth" }); }, 50);
-    }).catch(function () { sec.hidden = true; });
+    }).catch(function () { sec.hidden = !H.$(".xh-add", sec); });
   }
 
   // Phần đầu trang (ảnh lớn, ô chức năng, hướng dẫn) hiện ngay khi có home.json,

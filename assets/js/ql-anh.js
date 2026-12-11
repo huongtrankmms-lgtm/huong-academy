@@ -83,6 +83,7 @@
           (g.items.length ? '<ul class="ql-list qa-list">' + g.items.map(function (it, i) {
             return '<li' + (it.an ? ' class="qa-off"' : "") + '><div class="qa-mini"><img loading="lazy" src="' + esc(it.thumb) + '" alt=""><div class="ql-t"><b>' + (it.an ? "ĐANG ẨN · " : "") + esc(it.cap || "(không chú thích)") + "</b></div></div>" +
               '<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm ql-hide" data-qa-hide="' + esc(g.title) + "|" + i + '">' + (it.an ? "HIỆN LẠI" : "ẨN") + "</button>" +
+              (!it.web && i > firstUp(g) ? '<button type="button" class="btn btn-ghost btn-sm" data-qa-top="' + esc(g.title) + "|" + i + '">LÊN ĐẦU</button>' : "") +
               (it.web ? "" : '<button type="button" class="btn btn-ghost btn-sm ql-del" data-qa-del="' + esc(g.title) + "|" + i + '">XÓA</button>') + "</div></li>";
           }).join("") + "</ul>" : '<p class="dd-empty" style="padding:0 16px">CHƯA CÓ ẢNH</p>') + "</details>";
       }).join("") +
@@ -98,6 +99,10 @@
     var sv = body.querySelector("[data-qa-save]"); if (sv) sv.onclick = function () { save(sv); };
     H.$all("[data-qa-hide]", body).forEach(function (b) { b.onclick = function () { toggle(item(b.getAttribute("data-qa-hide")), b); }; });
     H.$all("[data-qa-del]", body).forEach(function (b) { b.onclick = function () { del(item(b.getAttribute("data-qa-del")), b); }; });
+    H.$all("[data-qa-top]", body).forEach(function (b) { b.onclick = function () {
+      var k = b.getAttribute("data-qa-top").split("|"), g = A.groups.filter(function (x) { return x.title === k[0]; })[0];
+      if (g) toTop(g.items[+k[1]], g.items[firstUp(g)], b);
+    }; });
   }
 
   // đọc ảnh → thu nhỏ → JPG (bỏ thông tin vị trí)
@@ -125,28 +130,44 @@
   }
   function err(m) { var e = body.querySelector("[data-qa-err]"); if (e) { e.textContent = m; e.hidden = !m; } }
 
+  // lưu 3 ảnh cùng lúc (mỗi ảnh qua Google mất ~10 giây); ảnh lỗi giữ lại để bấm lưu lần nữa
   function save(btn) {
     var nhom = st.nhom === NEW ? String(st.ten || "").trim() : st.nhom;
     if (!nhom) return err("Cô gõ TÊN NHÓM MỚI trước nhé.");
     nhom = nhom.toUpperCase();
-    var list = st.files.slice(), done = 0;
-    btn.disabled = true;
-    (function next() {
-      if (!list.length) {
-        st.files = []; st.nhom = nhom; st.ten = "";
-        H.toast("Đã lưu " + done + " ảnh lên web"); load(); return;
-      }
-      btn.textContent = "ĐANG LƯU " + (done + 1) + " / " + (done + list.length) + "…";
-      var f = list[0];
+    var list = st.files.slice(), total = list.length, done = 0, fail = [], pos = 0, running = 0;
+    if (!total) return;
+    btn.disabled = true; err("");
+    var show = function () { btn.textContent = "ĐANG LƯU… ĐÃ XONG " + done + " / " + total + " ẢNH"; };
+    show();
+    var lastErr = "";
+    function one() {
+      if (pos >= list.length) { if (!running) finish(); return; }
+      var f = list[pos++]; running++;
       call("admphoto", { khu: st.khu, nhom: nhom, chu_thich: f.cap || "", mime: "image/jpeg", b64: f.url.split(",")[1] }).then(function () {
-        list.shift(); st.files.shift(); done++; next();
-      }).catch(function (e) {
-        btn.disabled = false; btn.textContent = "LƯU LÊN WEB (" + st.files.length + " ẢNH)";
-        err("Chưa lưu được ảnh " + (done + 1) + ": " + ((e && e.message) || "lỗi mạng") + (done ? ". " + done + " ảnh trước đã lưu." : ""));
-      });
-    })();
+        done++;
+      }, function (e) { fail.push(f); lastErr = (e && e.message) || "lỗi mạng"; }).then(function () { running--; show(); one(); });
+    }
+    function finish() {
+      st.files = fail; st.nhom = nhom; st.ten = "";
+      if (!fail.length) { H.toast("Đã lưu " + done + " ảnh lên web"); load(); return; }
+      load().then(function () { err("Đã lưu " + done + " ảnh. Còn " + fail.length + " ảnh chưa lưu được (" + lastErr + "). Cô bấm LƯU LÊN WEB lần nữa."); });
+    }
+    for (var i = 0; i < Math.min(3, total); i++) one();
   }
 
+  // vị trí ảnh cô thêm đầu tiên trong nhóm (ảnh có sẵn trên web luôn đứng trước)
+  function firstUp(g) { for (var i = 0; i < g.items.length; i++) if (!g.items[i].web) return i; return -1; }
+  // LÊN ĐẦU: đổi chỗ nội dung 2 dòng (ảnh, chú thích, ẩn/hiện) → ảnh này đứng đầu nhóm, làm ảnh bìa
+  function toTop(it, first, btn) {
+    if (!it || !first || it === first || !it.row || !first.row) return;
+    btn.disabled = true; btn.textContent = "ĐANG LƯU…";
+    var a = { anh: it.src, chu_thich: it.cap, hien: it.an ? "Không" : "Có" }, b = { anh: first.src, chu_thich: first.cap, hien: first.an ? "Không" : "Có" };
+    call("admsave", { tab: TAB, r: first.row.r, h: first.row.h, data: a })
+      .then(function () { return call("admsave", { tab: TAB, r: it.row.r, h: it.row.h, data: b }); })
+      .then(function () { H.toast("Đã đưa ảnh lên đầu"); load(); })
+      .catch(function (e) { H.toast("Chưa lưu được: " + e.message, "err"); load(); });
+  }
   function toggle(it, btn) {
     if (!it) return;
     btn.disabled = true; btn.textContent = "ĐANG LƯU…";
