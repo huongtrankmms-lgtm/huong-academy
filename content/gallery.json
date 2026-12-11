@@ -75,11 +75,22 @@
             }
           ]
         }
-      ]
+      ],
+      "kicker": "CÁC CHUYẾN ĐI",
+      "short": "THAM QUAN"
+    },
+    {
+      "id": "bao-bi",
+      "title": "SẢN PHẨM SINH VIÊN · BAO BÌ",
+      "kicker": "SẢN PHẨM SINH VIÊN",
+      "short": "BAO BÌ",
+      "note": "Bao bì sinh viên tự thiết kế và làm mẫu.",
+      "always": true,
+      "photos": []
     },
     {
       "id": "san-pham",
-      "title": "SẢN PHẨM POSM · 2026",
+      "title": "SẢN PHẨM SINH VIÊN · POSM",
       "note": "Mô hình POSM sinh viên 2 lớp tự thiết kế và làm cho các nhãn hàng.",
       "groups": [
         {
@@ -160,7 +171,9 @@
             }
           ]
         }
-      ]
+      ],
+      "kicker": "SẢN PHẨM SINH VIÊN",
+      "short": "POSM · 2026"
     }
   ]
 }

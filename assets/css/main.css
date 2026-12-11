@@ -1360,3 +1360,8 @@ details.bt-group[open] > summary.bt-kind { margin-bottom: 12px; }
 /* LƯU TRỮ điểm đã chốt (07/12/2026) */
 .gv-arch { border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
 .gv-arch > summary { cursor: pointer; font-size: 1.05rem; letter-spacing: .03em; text-transform: uppercase; }
+/* Thư viện ảnh: 3 thẻ đầu trang như thẻ môn (11/12/2026) */
+.ga-cards { margin-bottom: 12px; }
+.ga-card .cover .tag { left: 14px; right: auto; }
+.ga-card h3 { text-transform: uppercase; }
+.ga-empty { margin: 4px 0 0; font: 600 1.05rem/1.4 var(--font-head); letter-spacing: .06em; color: var(--faint); }

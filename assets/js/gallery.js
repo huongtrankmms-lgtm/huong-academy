@@ -16,8 +16,8 @@
         var gs = a.groups.filter(function (g) { return g && g.photos && g.photos.length; });
         var ps = [];
         gs.forEach(function (g) { g.photos.forEach(function (p) { ps.push({ src: p.src, thumb: p.thumb, caption: p.caption, group: g.title }); }); });
-        return { id: a.id, title: a.title, note: a.note, groups: gs, photos: ps };
-      }).filter(function (a) { return a && a.photos && a.photos.length; });
+        return { id: a.id, title: a.title, note: a.note, kicker: a.kicker, short: a.short, always: a.always, groups: gs, photos: ps };
+      }).filter(function (a) { return a && (a.always || a.photos && a.photos.length); }); // "always": hiện cả khi chưa có ảnh (vd. BAO BÌ)
     });
   }
   function thumbOf(p) { return p.thumb || String(p.src).replace(/\.(webp|jpe?g|png)$/i, "-t.$1"); }
@@ -131,14 +131,21 @@
     H.showLoading(page, "Đang tải ảnh…");
     load().then(function (albums) {
       H.done(page); ALL = flat(albums);
-      if (!albums.length) { page.innerHTML = '<div class="state"><h3>CHƯA CÓ ẢNH</h3><p>Ảnh sẽ được cập nhật sau.</p></div>'; return; }
-      var chips = albums.length > 1 ? '<div class="chip-scroll ga-jump">' + albums.map(function (a) {
-        return '<a class="chip" href="#ga-' + esc(a.id) + '">' + esc(a.title) + " (" + a.photos.length + ")</a>";
+      if (!ALL.length) { page.innerHTML = '<div class="state"><h3>CHƯA CÓ ẢNH</h3><p>Ảnh sẽ được cập nhật sau.</p></div>'; return; }
+      // 3 thẻ đầu trang, giống 3 thẻ môn ở Trang chủ (mỗi thẻ một màu); bấm thẻ → xuống khu ảnh đó
+      var chips = albums.length > 1 ? '<div class="grid grid-3 ga-cards">' + albums.map(function (a) {
+        var c = a.photos[0];
+        return '<a class="card course-card ga-card" href="#ga-' + esc(a.id) + '"><div class="cover">' +
+          (c ? '<img loading="lazy" src="' + esc(H.resolve(thumbOf(c))) + '" alt="">' : '<span class="tag">SẮP CÓ ẢNH</span>') + "</div>" +
+          '<div class="body"><span class="code">' + esc(a.kicker || "") + "</span><h3>" + esc(a.short || a.title) + "</h3>" +
+          '<div class="meta"><span>' + (a.photos.length ? a.photos.length + " ảnh" : "Chưa có ảnh") + "</span>" +
+          (a.groups && a.groups.length > 1 ? "<span>" + a.groups.length + " nhóm</span>" : "") + "</div>" +
+          '<span class="arrow">XEM ẢNH ' + I.arrow + "</span></div></a>";
       }).join("") + "</div>" : "";
       page.innerHTML = chips + albums.map(function (a, n) {
-        return '<section class="ga-album" id="ga-' + esc(a.id) + '"><h2>' + esc(a.title) + ' <span class="ga-n">' + a.photos.length + " ảnh</span></h2>" +
+        return '<section class="ga-album" id="ga-' + esc(a.id) + '"><h2>' + esc(a.title) + (a.photos.length ? ' <span class="ga-n">' + a.photos.length + " ảnh</span>" : "") + "</h2>" +
           (a.note ? '<p class="ga-note">' + esc(a.note) + "</p>" : "") +
-          (a.groups ? a.groups.map(function (g) {
+          (!a.photos.length ? '<p class="ga-empty">CHƯA CÓ ẢNH</p>' : a.groups ? a.groups.map(function (g) {
             var start = a.photos.indexOf(a.photos.filter(function (p) { return p.group === g.title; })[0]);
             return '<h3 class="ga-sub">' + esc(g.title) + ' <span class="ga-n">' + g.photos.length + " ảnh</span></h3>" +
               (g.note ? '<p class="ga-note">' + esc(g.note) + "</p>" : "") +
