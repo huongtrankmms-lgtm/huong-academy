@@ -43,7 +43,7 @@
         var gs = a.groups.filter(function (g) { return g && g.photos && g.photos.length; });
         var ps = [];
         gs.forEach(function (g) { g.photos.forEach(function (p) { ps.push({ src: p.src, thumb: p.thumb, caption: p.caption, group: g.title }); }); });
-        return { id: a.id, title: a.title, note: a.note, kicker: a.kicker, short: a.short, always: a.always, groups: gs.length ? gs : null, photos: ps };
+        return { id: a.id, title: a.title, note: a.note, kicker: a.kicker, short: a.short, always: a.always, cover: a.cover, groups: gs.length ? gs : null, photos: ps };
       }).filter(function (a) { return a && (a.always || a.photos && a.photos.length); }); // "always": hiện cả khi chưa có ảnh (vd. BAO BÌ)
     });
   }
@@ -130,7 +130,7 @@
   // Thẻ khu ảnh (cô chốt 11/12): THAM QUAN = 1 thẻ xanh; SẢN PHẨM SINH VIÊN = 1 thẻ neon chứa 2 thẻ con (BAO BÌ, POSM).
   // Màu phẳng, không pha trộn. Album cùng "kicker" SẢN PHẨM SINH VIÊN được gom vào thẻ neon.
   function cover(a) {
-    var c = a.photos[0];
+    var c = a.cover ? { src: a.cover } : a.photos[0]; // "cover" trong gallery.json = ảnh đại diện cô chọn
     return '<div class="ga-cv">' + (c ? '<img loading="lazy" src="' + esc(H.resolve(thumbOf(c))) + '" alt="">' : '<span class="ga-soon">SẮP CÓ ẢNH</span>') + "</div>";
   }
   function count(a) { return a.photos.length ? a.photos.length + " ẢNH" : "CHƯA CÓ ẢNH"; }
@@ -138,10 +138,10 @@
     var prod = albums.filter(function (a) { return /SẢN PHẨM/i.test(a.kicker || ""); });
     var other = albums.filter(function (a) { return prod.indexOf(a) < 0; });
     var html = other.map(function (a) {
-      return '<a class="ga-big ga-blue" href="' + esc(href(a)) + '">' + cover(a) +
-        '<div class="ga-bd"><span class="ga-k">' + esc(a.kicker || "") + "</span><h3>" + esc(a.short || a.title) + "</h3>" +
-        '<span class="ga-m">' + count(a) + (a.groups && a.groups.length > 1 ? " · " + a.groups.length + " NHÓM" : "") + "</span>" +
-        '<span class="ga-go">XEM ẢNH ' + I.arrow + "</span></div></a>";
+      // khung xanh, ảnh nằm lọt bên trong như thẻ neon bên cạnh (cô yêu cầu 11/12)
+      return '<a class="ga-big ga-blue" href="' + esc(href(a)) + '"><div class="ga-bd ga-bd-top"><h3>' + esc(a.short || a.title) + "</h3>" +
+        '<span class="ga-m">' + count(a) + (a.groups && a.groups.length > 1 ? " · " + a.groups.length + " NHÓM" : "") + "</span></div>" +
+        '<div class="ga-in">' + cover(a) + '<span class="ga-go">XEM ẢNH ' + I.arrow + "</span></div></a>";
     }).join("");
     if (prod.length) {
       var n = prod.reduce(function (t, a) { return t + a.photos.length; }, 0);

@@ -77,7 +77,8 @@
         }
       ],
       "kicker": "CÁC CHUYẾN ĐI",
-      "short": "THAM QUAN"
+      "short": "THAM QUAN",
+      "cover": "assets/img/gallery-fujifilm-01.webp"
     },
     {
       "id": "bao-bi",

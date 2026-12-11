@@ -1413,3 +1413,7 @@ a.ga-big:hover .ga-cv img, a.ga-sub-card:hover .ga-cv img { transform: scale(1.0
 .ga-t1 { background: #030407; color: #fff; }
 .ga-t1 .ga-cv { background: #111522; }
 .ga-soon { font: 800 1rem var(--font-head); letter-spacing: .1em; color: #d4ff24; border: 2px solid #d4ff24; border-radius: 999px; padding: 6px 14px; }
+.ga-blue { padding-bottom: 18px; }
+.ga-in { margin: 0 18px; flex: 1; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: #1f22a8; }
+.ga-in .ga-cv { flex: 1; aspect-ratio: auto; min-height: 220px; }
+.ga-in .ga-go { margin: 0; padding: 14px 16px 16px; }
